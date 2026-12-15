@@ -17,3 +17,10 @@ Layer 3 | getBoundingClientRect | convert from window then multiply local coordi
 View | CSS pixels | flipped AppKit points | Express view in backing pixels
 Testing with real input | Input.dispatchMouseEvent | local NSEvent adapter test plus separate physical session | Report injection boundary and trust
 Implementation order | trusted or injected | direct replay is deterministic only | Treat device coverage separately
+Tile sizes | 256 × 256 | one private texture with 64-pixel subregion uploads | Choose cache granularity independently of dirty units
+Performance | requestAnimationFrame | NSView display link in common run loop modes | Measure callback entry on a monotonic clock
+Benchmark | JS heap | process peak RSS in bytes | Specify peak versus current and units
+Benchmark | TopLevel.RequestAnimationFrame | CACurrentMediaTime for callbacks and work | State which clock each timestamp uses
+Benchmark | pointercancel | resign key, proximity exit or Escape | Define explicit lifecycle and cancellation signals
+Stage 0 | every brush | two colours of the same round stamp for switch, one algorithm at maximum | Separate presets from distinct brush engines
+Stage 0 | redraws only that part | dirty compute regions and a final whole image blit | State whether presentation copies count

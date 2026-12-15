@@ -5,8 +5,11 @@ class Canvas: NSView {
   override var isFlipped: Bool { true }
   let input = Input()
   var eraser = false
+  var eventWork = 0.0
   var incoming = 0
   func send(_ phase: Phase, _ s: Sample) {
+    let start = CACurrentMediaTime()
+    defer { eventWork += CACurrentMediaTime() - start }
     incoming += 1
     input.receive(phase, s)
   }

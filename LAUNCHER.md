@@ -21,3 +21,10 @@ Reviewed selected sections in this order (previewed stage 0 for dependencies, re
 1. [build-a-pen-web-app/testing-with-real-input.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/testing-with-real-input.md)
 1. [painting-app-ui/shell-spec/benchmark.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/painting-app-ui/shell-spec/benchmark.md)
 Also consulted [Corpus v8](https://github.com/TheSevenPens/StrokeCorpus/blob/main/FORMAT.md). Skipped Windows-only prerequisites, later stages, example implementations and other builds.
+
+## Commands
+
+* `./mac stage` opens the test bench. Use the recording menu or draw. Escape cancels.
+* [./run-checks.sh](run-checks.sh) runs Swift Testing and [--selftest](stage-0/main.swift). [Check report](CHECKS.md).
+* `./mac stage --gate` uses both screens in sequence. Keep the benchmark in front.
+* [Probe](probe/results/README.md) and [porting notes](ASSUMPTIONS.md).
