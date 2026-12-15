@@ -14,7 +14,10 @@ if source.resolve()==baseline.resolve():
 assert rows[-1][0]=='end', 'Session still recording'
 accepted={r[1] for r in rows if r[0]=='accept'}
 starts=[r for r in rows if r[0]=='start' and r[7] in accepted]
-assert len(starts)==8 and len({r[1] for r in starts})==8, 'Need eight accepted rounds'
+skips=[r for r in rows if r[0]=='skipRound']
+assert len(skips)<=1 and all(r[1].endswith(' #3') and r[3]=='No eraser' for r in skips)
+screen_name=starts[0][1].split(' #')[0]
+assert len(starts)+len(skips)==8 and {r[1] for r in starts+skips}=={f'{screen_name} #{i}' for i in range(8)}, 'Missing or duplicate exercises'
 def pair(values):
     a=sorted(values)
     return '—' if not a else f'{statistics.median(a):.2f} / {a[math.ceil(.95*len(a))-1]:.2f}'
@@ -35,9 +38,12 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
     for r in rows:
         if r[0]=='hold':valid[r[3]]=float(r[2])
     assert all(3<=float(r[2])-valid[r[7]] for r in starts)
-    assert len({tuple(r[4:7]) for r in starts})==8
+    assert len({tuple(r[4:7]) for r in starts})==len(starts)
     movement=[[],[]]
-    for start in starts:
+    for start in sorted(starts+skips, key=lambda r:r[1]):
+        if start[0]=='skipRound':
+            print('4 | Skipped | No eraser | — | — | — | — | — | — | —')
+            continue
         tag=start[1]
         if not tag.startswith(screen+' #'):continue
         t=float(start[2])

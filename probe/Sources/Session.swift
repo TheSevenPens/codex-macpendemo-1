@@ -49,6 +49,8 @@ final class Session: NSObject, NSWindowDelegate {
   let intro = label(440, 44, .white), descriptionLine = label(380, 26, muted, .medium),
     hint = label(110, 22, muted, .medium)
   let start = button("Start", NSRect(x: 310, y: 197, width: 500, height: 135), true)
+  let skip = button("No eraser — Skip", NSRect(x: 355, y: 7, width: 410, height: 57), true)
+  var skippedEraser = false
   let next = button("Next", NSRect(x: 575, y: 8, width: 260, height: 55), true)
   let again = button("Repeat", NSRect(x: 285, y: 8, width: 260, height: 55), false)
   let track = colorPanelView(NSRect(x: 40, y: 525, width: 1040, height: 13), .darkGray)
@@ -90,9 +92,11 @@ final class Session: NSObject, NSWindowDelegate {
     for v in [
       skyBackground(), ribbon, pad, cue, heading, detail, time, track, bar, feedback, intro,
       descriptionLine, hint, start,
-      next, again,
+      next, again, skip,
     ] as [NSView] { root.addSubview(v) }
-    for b in [start, next, again] { b.target = self }
+    for b in [start, next, again, skip] { b.target = self }
+    skip.isHidden = true
+    skip.action = #selector(skipEraser)
     start.action = #selector(begin)
     next.action = #selector(advance)
     again.action = #selector(repeatRound)
@@ -106,7 +110,11 @@ final class Session: NSObject, NSWindowDelegate {
     m.contentsScale = s.backingScaleFactor
     m.drawableSize = CGSize(width: 1120 * s.backingScaleFactor, height: 408 * s.backingScaleFactor)
     precondition(w.screen == s)
-    NSLog("Ready on %@ • waiting for Start", screenName)
+    if !checking, let path = ProcessInfo.processInfo.environment["PEN_RESUME"] {
+      resumeAtEraser(path)
+    } else {
+      NSLog("Ready on %@ • waiting for Start", screenName)
+    }
     if checking {
       Task { @MainActor in
         selfTest()
@@ -165,6 +173,42 @@ final class Session: NSObject, NSWindowDelegate {
     pad.guide = SIMD4(560, 54, 0, Float(m.contentsScale))
     if !checking { link.add(to: .main, forMode: .common) }
   }
+  // Resume only at the optional eraser boundary, retaining the original file.
+  func resumeAtEraser(_ path: String) {
+    let data = try! Data(contentsOf: URL(fileURLWithPath: path))
+    let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map {
+      $0.components(separatedBy: "\t")
+    }
+    guard let penModel, lines.contains(where: { $0.prefix(2) == ["pen", penModel] }),
+      lines.first?.prefix(2) == ["protocol", "Cintiq guided v2"],
+      !lines.contains(where: { ["end", "skipRound"].contains($0[0]) }),
+      data.last == 10
+    else { preconditionFailure("Not a matching partial session") }
+    let accepted = lines.filter { $0[0] == "accept" }.map { $0[1] }
+    let measured = lines.filter { $0[0] == "start" && accepted.contains($0[7]) }
+    precondition(
+      accepted.count == 3
+        && measured.map { $0[1] } == (0..<3).map { screenName + " #" + String($0) })
+    attempt = lines.filter { $0[0] == "hold" }.compactMap { Int($0[3]) }.max()!
+    file = openLog()
+    file?.write(data)
+    logRow("resume", screenName, now(), "before eraser")
+    if !checking { reports() }
+    for v in [intro, descriptionLine, hint, start] as [NSView] { v.isHidden = true }
+    for v in [time, track, bar, feedback, pad] as [NSView] { v.isHidden = false }
+    round = 3
+    prepare()
+    pad.last = now()
+    if !checking { link.add(to: .main, forMode: .common) }
+    NSLog("Resumed after three accepted exercises on %@ • saving to %@", screenName, out)
+  }
+  @objc func skipEraser() {
+    guard round == 3 && state == .ready else { return }
+    logRow("skipRound", screenName + " #3", now(), "No eraser", attempt)
+    skippedEraser = true
+    round = 4
+    prepare()
+  }
   func prepare() {
     state = .ready
     cue.isHidden = true
@@ -187,6 +231,14 @@ final class Session: NSObject, NSWindowDelegate {
     time.stringValue = "Ready  •  8 seconds"
     bar.frame.size.width = 1040
     feedback.stringValue = "Touch and hold the yellow target. Wait for 3 · 2 · 1 · GO."
+    skip.isHidden = round != 3
+    if round == 3 {
+      heading.stringValue = "4/8   •   Does your pen have an eraser?"
+      detail.stringValue = "If yes, turn it over and hold the yellow target. If no, tap Skip below."
+      feedback.stringValue = "Eraser exercise   •   Trace slow circles, or skip if unavailable."
+    } else if round == 4 && skippedEraser {
+      detail.stringValue = "Eraser skipped. " + action
+    }
     position(0)
   }
   func position(_ elapsed: Double) {
@@ -208,6 +260,7 @@ final class Session: NSObject, NSWindowDelegate {
     pad.guide = SIMD4(Float(x), Float(y), Float(shape), Float(m.contentsScale))
   }
   func beginHold(_ t: Double) {
+    skip.isHidden = true
     state = .holding
     began = t
     contact = true
@@ -226,6 +279,7 @@ final class Session: NSObject, NSWindowDelegate {
   }
   func cancelHold() {
     guard state == .holding else { return }
+    skip.isHidden = round != 3
     state = .ready
     cue.isHidden = true
     contact = false
@@ -378,7 +432,7 @@ final class Session: NSObject, NSWindowDelegate {
     heading.stringValue = "Session saved   •   Thank you"
     detail.stringValue = "You’re done. Return to the chat and say “done”."
     for v in [again, next, pad, feedback, time, track, bar] as [NSView] { v.isHidden = true }
-    intro.stringValue = "All 8 exercises complete"
+    intro.stringValue = skippedEraser ? "7 complete  •  Eraser skipped" : "All 8 exercises complete"
     intro.isHidden = false
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
       logRow("end", now())
@@ -433,6 +487,19 @@ final class Session: NSObject, NSWindowDelegate {
       advance()
     }
     precondition(state == .done)
+    if let path = ProcessInfo.processInfo.environment["PEN_RESUME"] {
+      resumeAtEraser(path)
+      precondition(round == 3 && !skip.isHidden && attempt == 4)
+      beginHold(now())
+      precondition(skip.isHidden)
+      cancelHold()
+      precondition(!skip.isHidden)
+      skipEraser()
+      precondition(round == 4 && attempt == 5 && skippedEraser && skip.isHidden)
+      skipEraser()
+      precondition(round == 4)
+      NSLog("Verified resume, cancelled hold and optional eraser skip")
+    }
     NSLog("Passed all guided states")
   }
 }

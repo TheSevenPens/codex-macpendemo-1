@@ -31,3 +31,7 @@ The 24-inch display made the original one-second zigzag crossing hard to follow.
 Test that the window waits indefinitely, the correct display is selected, the cue is legible beside the target, and preparation samples stay outside scored intervals. Verify the target reaches the far end at four seconds and returns at eight. Exercise early lift, focus loss, repeat, acceptance and completion. Test on the actual display with a simulated clock and a live display link. Keep injected events out of the physical results.
 
 On this Mac, build with `./mac build` and check with `probe/.build/release/Probe --guide-check`. The operator launches `./mac pen` for the participant. Each new run prints a unique TSV path at Start. Pass that path to `python3 probe/analyze.py` to analyze it. Without an argument the analyzer reads the committed v2 baseline. The participant only needs the onscreen controls.
+
+## Optional hardware
+
+Offer **No eraser — Skip** on the eraser preparation screen. Keep the original round numbers and presentation settings. Record the reason, exclude that condition from comparisons and distinguish it from an incomplete session. A skipped capability has no measured rate. For a pen without an eraser, seven accepted rounds plus this explicit skip complete the session.
