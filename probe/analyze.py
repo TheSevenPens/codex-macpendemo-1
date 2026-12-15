@@ -6,7 +6,9 @@ import math
 
 rows=[s.split('\t') for s in Path('probe/results/session.tsv').read_text().splitlines()]
 assert rows[-1][0]=='end', 'Session still recording'
-starts=[r for r in rows if r[0]=='start']
+accepted={r[1] for r in rows if r[0]=='accept'}
+starts=[r for r in rows if r[0]=='start' and r[7] in accepted]
+assert len(starts)==8 and len({r[1] for r in starts})==8, 'Need eight accepted rounds'
 def pair(values):
     a=sorted(values)
     return '—' if not a else f'{statistics.median(a):.2f} / {a[math.ceil(.95*len(a))-1]:.2f}'
@@ -26,7 +28,7 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
         tag=start[1]
         if not tag.startswith(screen+' #'):continue
         t=float(start[2])
-        group=[r for r in rows if r[1]==tag]
+        group=[r for r in rows if r[1]==tag and t<=float(r[2])<t+8]
         events=[r for r in group if r[0] in ('native','tablet','mouse') and r[4]!='5' and t<=float(r[2])<t+8]
         pen=[r for r in events if r[0]!='mouse']
         allpen+=pen

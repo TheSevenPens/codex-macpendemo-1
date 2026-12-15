@@ -6,15 +6,23 @@ import ScreenCaptureKit
 let app = NSApplication.shared
 let gpu = MTLCreateSystemDefaultDevice()!
 let queue = gpu.makeCommandQueue()!
-let pen = CommandLine.arguments.contains("--pen")
+let checking = CommandLine.arguments.contains("--guide-check")
+let pen = checking || CommandLine.arguments.contains("--pen")
 let out = "probe/results/" + (pen ? "session" : "machine") + ".tsv"
-FileManager.default.createFile(atPath: out, contents: nil)
-let file = FileHandle(forWritingAtPath: out)!
+func openLog() -> FileHandle {
+  if checking { return .nullDevice }
+  precondition(
+    !pen || !FileManager.default.fileExists(atPath: out),
+    "Preserve the previous session before starting another.")
+  FileManager.default.createFile(atPath: out, contents: nil)
+  return FileHandle(forWritingAtPath: out)!
+}
+var file: FileHandle? = pen ? nil : openLog()
 let lock = NSLock()
 func logRow(_ fields: Any...) {
   let line = fields.map { String(describing: $0) }.joined(separator: "\t") + "\n"
   lock.lock()
-  file.write(Data(line.utf8))
+  file?.write(Data(line.utf8))
   lock.unlock()
 }
 func now() -> Double { CACurrentMediaTime() }
@@ -43,9 +51,36 @@ func reports() {
 let shader = """
   #include <metal_stdlib>
   using namespace metal;
-  kernel void show(texture2d<float,access::write> dst [[texture(0)]],constant float2 &p [[buffer(0)]],uint2 q [[thread_position_in_grid]]){
-  float c=p.x<0?float((q.x^q.y)&1):float(distance(float2(q),p)>14)*0.85;
-  dst.write(float4(c,c,c,1),q);}
+  kernel void show(texture2d<float,access::write> dst [[texture(0)]],
+      constant float2 &p [[buffer(0)]], constant float4 &guide [[buffer(1)]], uint2 q [[thread_position_in_grid]]){
+    if(guide.z<0){dst.write(float4(float3(float((q.x^q.y)&1)),1),q);return;}
+    float2 a=(float2(q)+.5)/guide.w;
+    float2 rel=a-float2(560,204);
+    float3 bg=float3(.055,.087,.15);
+    float3 col=bg;
+    float d=abs(length(rel)-150);
+    if(guide.z==1){
+      float2 v=float2(clamp(rel.x,-390.f,390.f),rel.y);
+      float u=fmod(v.x+390,260.f);
+      float2 b=float2(min(u,260-u),v.y-110);
+      float2 edge=float2(130,-220);
+      d=length(b-edge*clamp(dot(b,edge)/dot(edge,edge),0.f,1.f));
+      if(abs(rel.x)>390)d=length(float2(abs(rel.x)-390.f,rel.y-110));
+    }
+    if(guide.z==2)d=abs(length(rel)-55);
+    float3 mint=float3(.21,.86,.78);
+    float3 gold=float3(1,.83,.12);
+    col=mix(col,mint,1-smoothstep(13.f,14.f,d));
+    float radius=guide.z==2? 25+guide.x:25;
+    float dist=distance(a,guide.z==2?float2(560,204):guide.xy);
+    if(dist<radius+6)col=bg;
+    if(dist<radius+3)col=float3(1);
+    if(dist<radius)col=gold;
+    float dotDist=distance(a,p);
+    if(dotDist<11)col=bg;
+    if(dotDist<8)col=float3(1,.28,.48);
+    dst.write(float4(col,1),q);
+  }
   """
 let pipeline = try! gpu.makeComputePipelineState(
   function: gpu.makeLibrary(source: shader, options: nil).makeFunction(name: "show")!)
@@ -53,7 +88,9 @@ class Pad: NSView {
   override var isFlipped: Bool { true }
   let metal = CAMetalLayer()
   var samples = [Double](), point = SIMD2<Float>(-1, 0), phase = "", last = 0.0
+  var guide = SIMD4<Float>(-1, -1, -1, 1)
   func record(_ e: NSEvent) {
+    if pen && !session.listening { return }
     let t = now()
     let mouse: [NSEvent.EventType] = [
       .leftMouseDown, .leftMouseUp, .leftMouseDragged, .mouseMoved, .rightMouseDragged,
@@ -63,15 +100,21 @@ class Pad: NSView {
       return
     }
     if e.type == .tabletProximity || (mouse.contains(e.type) && e.subtype == .tabletProximity) {
+      if pen { session.tool = e.isEnteringProximity ? e.pointingDeviceType : .unknown }
       logRow("prox", phase, t, e.isEnteringProximity, e.pointingDeviceType.rawValue)
       return
     }
     let native = e.type == .tabletPoint
     let tablet = native || e.subtype == .tabletPoint
     let p = convert(e.locationInWindow, from: nil)
-    if pen && e.type != .mouseMoved {
+    if pen {
+      guard bounds.contains(p) || e.type == .leftMouseUp else { return }
+      session.event(e, p, tablet, t)
+      guard session.running else { return }
+    }
+    if pen && tablet && e.type != .mouseMoved {
       samples.append(t)
-      point = SIMD2(Float(p.x), Float(p.y)) * Float(metal.contentsScale)
+      point = SIMD2(Float(p.x), Float(p.y))
     }
     logRow(
       native ? "native" : tablet ? "tablet" : "mouse", phase, t, e.timestamp, e.type.rawValue,
@@ -83,6 +126,7 @@ class Pad: NSView {
   }
   @objc func tick(_ link: CADisplayLink) {
     let t = now()
+    if pen && !session.update(t) { return }
     let tag = phase
     let dt = t - last
     last = t
@@ -92,14 +136,17 @@ class Pad: NSView {
     c.setComputePipelineState(pipeline)
     c.setTexture(d.texture, index: 0)
     c.setBytes(&point, length: 8, index: 0)
+    c.setBytes(&guide, length: 16, index: 1)
     c.dispatchThreads(
       .init(width: d.texture.width, height: d.texture.height, depth: 1),
       threadsPerThreadgroup: .init(width: 16, height: 16, depth: 1))
     c.endEncoding()
     let ts = samples
     samples = []
-    d.addPresentedHandler { dr in
-      logRow("present", tag, t, dr.presentedTime, ts.last ?? 0, ts.count)
+    if !pen || session.measuring {
+      d.addPresentedHandler { dr in
+        logRow("present", tag, t, dr.presentedTime, ts.last ?? 0, ts.count)
+      }
     }
     if metal.presentsWithTransaction {
       b.commit()
@@ -109,11 +156,13 @@ class Pad: NSView {
       b.present(d)
       b.commit()
     }
-    logRow("frame", tag, t, dt, now() - t)
+    if !pen || session.measuring { logRow("frame", tag, t, dt, now() - t) }
   }
 }
-let pad = Pad(frame: NSRect(x: 0, y: 0, width: 800, height: 560))
-let w = NSWindow(contentRect: pad.bounds, styleMask: [.titled], backing: .buffered, defer: false)
+let pad = Pad(frame: NSRect(x: 0, y: 0, width: pen ? 1120 : 800, height: pen ? 408 : 560))
+let w = NSWindow(
+  contentRect: pad.bounds, styleMask: pen ? [.titled, .closable] : [.titled], backing: .buffered,
+  defer: false)
 let m = pad.metal
 m.device = gpu
 m.framebufferOnly = false
@@ -182,42 +231,24 @@ func delay(_ seconds: Double) async { try? await Task.sleep(for: .seconds(second
   try rep.representation(using: .png, properties: [:])!.write(
     to: URL(fileURLWithPath: "probe/results/\(id).png"))
 }
+let session = Session()
 Task { @MainActor in
   app.activate(ignoringOtherApps: true)
-  if pen { reports() } else { uploads() }
+  if pen {
+    session.show()
+    return
+  }
+  uploads()
   link.add(to: .main, forMode: .common)
-  for s in NSScreen.screens.sorted(by: {
-    $0.localizedName.lowercased().contains("wacom")
-      && !$1.localizedName.lowercased().contains("wacom")
-  }) {
-    let name = s.localizedName
+  for s in NSScreen.screens {
     w.setFrameOrigin(.init(x: s.frame.midX - 400, y: s.frame.midY - 280))
     w.makeKeyAndOrderFront(nil)
     m.contentsScale = s.backingScaleFactor
     m.drawableSize = pad.convertToBacking(pad.bounds).size
-    pad.phase = name + " idle"
-    w.title = name + " • Get ready"
-    await delay(pen ? 6 : 2)
-    if !pen {
-      do { try await inspect(s) } catch { logRow("error", error) }
-      continue
-    }
-    for i in 0..<8 {
-      NSEvent.isMouseCoalescingEnabled = i < 4
-      m.maximumDrawableCount = 2 + i % 2
-      m.displaySyncEnabled = (i % 2 + i / 4) % 2 == 0
-      m.presentsWithTransaction = i % 4 >= 2
-      pad.phase = "\(name) #\(i)"
-      let action = [
-        "Slow circles", "Fast zigzags", "Vary pressure and tilt in place", "Erase with reverse end",
-        "Slow circles", "Fast zigzags", "Slow circles", "Fast zigzags",
-      ][i]
-      w.title = "\(name) • \(i+1)/8 • \(action) • 8 seconds"
-      logRow(
-        "start", pad.phase, now(), NSEvent.isMouseCoalescingEnabled, m.maximumDrawableCount,
-        m.displaySyncEnabled, m.presentsWithTransaction)
-      await delay(8)
-    }
+    pad.phase = s.localizedName + " idle"
+    w.title = s.localizedName + " • Get ready"
+    await delay(2)
+    do { try await inspect(s) } catch { logRow("error", error) }
   }
   link.invalidate()
   await delay(0.3)
