@@ -1,0 +1,29 @@
+{
+  "about": "The benchmark's fixed workloads, recordings and limits, the same for every platform. benchmark.md explains each field. Recordings are in strokes/, in Stroke Corpus's format.",
+  "version": "1",
+  "recordingsVersion": "1",
+  "limits": {
+    "lateFrameFactor": 1.5,
+    "penUpMs": 150,
+    "commitWaitMs": 500,
+    "secondMeanWorkUnderOneFrame": true
+  },
+  "trials": { "stage": 1, "gate": 5 },
+  "replay": { "inset": 0.1, "hoverBeforeMs": 100, "gapMs": 150, "pointerId": 31 },
+  "recordings": {
+    "fast": { "file": "fast-stroke.json", "source": "synthetic (make-synthetic.mjs)", "what": "PF5's fast stroke: a long diagonal sweep in 0.5 s, 180 readings a second in bursts of three" },
+    "figureEight": { "file": "figure-eight.json", "source": "synthetic (make-synthetic.mjs)", "what": "PF8's figure 8: traced twice in 4 s, 240 readings a second" },
+    "slowLight": { "file": "multi-stroke-intuosprolarge-2025-20261008-172050.json", "source": "Stroke Corpus: Low pressure strokes, Wacom PTK-870", "what": "Slow strokes at light pressure (mean about 0.14)" },
+    "loops": { "file": "multi-stroke-intuosprolarge-2025-20261008-172455.json", "source": "Stroke Corpus: Four loops, Wacom PTK-870", "what": "Four hand-drawn loops, about 1.5 to 1.8 s each" },
+    "long": { "file": "multi-stroke-intuosprolarge-2025-20261008-171943.json", "source": "Stroke Corpus: Smooth pressure change, Wacom PTK-870", "what": "A long stroke with pressure changing smoothly, 6.7 s" }
+  },
+  "workloads": [
+    { "id": "fast", "label": "The fast stroke (PF5)", "recording": "fast", "strokes": [0], "repeat": 3, "brush": "current", "size": "default", "zoom": "fit" },
+    { "id": "slowLight", "label": "A slow, light stroke", "recording": "slowLight", "strokes": [1], "repeat": 1, "brush": "current", "size": "default", "zoom": "fit" },
+    { "id": "loops", "label": "Four hand-drawn loops", "recording": "loops", "strokes": [0, 1, 2, 3], "repeat": 1, "brush": "current", "size": "default", "zoom": "fit" },
+    { "id": "largestFit", "label": "Every brush at its largest size, figure 8, at Fit (PF8)", "recording": "figureEight", "strokes": [0], "repeat": 1, "brush": "each", "size": "max", "zoom": "fit" },
+    { "id": "largest200", "label": "Every brush at its largest size, figure 8, at 200% (PF8)", "recording": "figureEight", "strokes": [0], "repeat": 1, "brush": "each", "size": "max", "zoom": 2 },
+    { "id": "afterSwitch", "label": "The first stroke after switching brush", "recording": "fast", "strokes": [0], "repeat": 1, "brush": "switch", "size": "default", "zoom": "fit", "firstIntervals": 15 },
+    { "id": "sustained", "label": "A sustained minute: drawing and hovering in turn", "recording": "long", "strokes": [4], "brush": "current", "size": "default", "zoom": "fit", "sustained": { "drawSeconds": 10, "hoverSeconds": 10, "cycles": 3 } }
+  ]
+}

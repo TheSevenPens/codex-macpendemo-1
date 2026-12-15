@@ -1,0 +1,23 @@
+# [Stage 0](stage-0) • Foundations
+
+[Brief](https://github.com/TheSevenPens/devnotes/issues/151) • macOS 27.2 arm64 • guide dc55a6572796baa0312613b188d98682723e1634
+Run commands from this directory. Checks and physical pen pending. Diagnostic canvas only, no editor or undo.
+
+## Reading log
+
+Reviewed selected sections in this order (previewed stage 0 for dependencies, revisited format and worked example during setup).
+1. [vision.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/vision.md)
+1. [build-a-pen-mac-app/README.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-mac-app/README.md)
+1. [build-a-pen-web-app/using-with-an-ai-agent.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/using-with-an-ai-agent.md)
+1. [build-a-pen-web-app/specs/README.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/README.md)
+1. [build-a-pen-web-app/specs/implementation-order.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/implementation-order.md)
+1. [build-a-pen-web-app/specs/stage-0-foundations.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/stage-0-foundations.md)
+1. [build-a-pen-web-app/0-is-pen-data-arriving.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/0-is-pen-data-arriving.md)
+1. [build-a-pen-web-app/4-recordings.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/4-recordings.md)
+1. [build-a-pen-web-app/3-display.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/3-display.md)
+1. [build-a-pen-web-app/painter/1-view.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/painter/1-view.md)
+1. [build-a-pen-web-app/performance.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/performance.md)
+1. [build-a-pen-web-app/tile-sizes.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/tile-sizes.md)
+1. [build-a-pen-web-app/testing-with-real-input.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/testing-with-real-input.md)
+1. [painting-app-ui/shell-spec/benchmark.md](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/painting-app-ui/shell-spec/benchmark.md)
+Also consulted [Corpus v8](https://github.com/TheSevenPens/StrokeCorpus/blob/main/FORMAT.md). Skipped Windows-only prerequisites, later stages, example implementations and other builds.
