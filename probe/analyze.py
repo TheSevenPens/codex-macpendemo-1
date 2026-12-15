@@ -17,13 +17,19 @@ def span(a):
 print('# Guided session\n')
 print('Rates count contact carriers during the full 8 seconds including lifts. Peak counts use complete one-second bins. No hidden samples inferred. Latency and work show median / p95 in ms. Presentation uses the newest sample drawn per nonempty frame with positive presented time.\n')
 for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
-    print('##',screen,'\n')
+    print('## '+screen+'\n')
     idle=[float(r[3])*1000 for r in rows if r[:2]==['frame',screen+' idle']][2:92]
     period=statistics.median(idle)
     print(f'Idle period {period:.3f} ms. Late above {1.5*period:.3f} ms.\n')
-    print('Round | Merge | Buffers / sync / transaction | Tablet mouse / native / ordinary | Pen Hz / peak | Distinct pen times | Late / frames | CPU | Presented samples | Arrival to presentation')
+    print('Round | Merge | Buffers / sync / transaction | Tablet mouse / native / ordinary | Pen Hz / peak per second | Distinct pen times | Late / frames | CPU | Valid dot presentations | Arrival to presentation')
     print('---|---|---|---|---|---|---|---|---|---')
     allpen=[]
+    valid=collections.Counter()
+    for r in rows:
+        if r[0]=='hold':valid[r[3]]=float(r[2])
+    assert all(3<=float(r[2])-valid[r[7]]<3.1 for r in starts)
+    assert len({tuple(r[4:7]) for r in starts})==8
+    movement=[[],[]]
     for start in starts:
         tag=start[1]
         if not tag.startswith(screen+' #'):continue
@@ -32,6 +38,8 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
         events=[r for r in group if r[0] in ('native','tablet','mouse') and r[4]!='5' and t<=float(r[2])<t+8]
         pen=[r for r in events if r[0]!='mouse']
         allpen+=pen
+        if int(tag[-1]) in [0,1,4,5]:
+            movement[int(start[3]=='false')]+=pen
         carriers=collections.Counter(r[0] for r in events)
         peak=max(collections.Counter(int(float(r[2])-t) for r in pen).values(),default=0)
         frames=[r for r in group if r[0]=='frame']
@@ -41,11 +49,12 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
               f"{carriers['tablet']} / {carriers['native']} / {carriers['mouse']} | {len(pen)/8:.1f} / {peak} | "
               f"{len(set(r[3] for r in pen))} | {late} / {len(frames)} | {pair(1000*float(r[4]) for r in frames)} | {len(delays)} | {pair(delays)}")
     print()
+    print(f'{len(allpen):,} tablet events in the accepted windows. For the matched circle and zigzag pair (1–2 vs 5–6), merging on and off gave {len(movement[0])}/16 = {len(movement[0])/16:.2f} Hz and {len(movement[1])}/16 = {len(movement[1])/16:.2f} Hz.\n')
     if allpen:
         for i,name in enumerate(['window x','window y','pressure','tilt x','tilt y','rotation','tangent','absolute x','absolute y'],5):
             a=sorted(set(float(r[i]) for r in allpen if math.isfinite(float(r[i]))))
             step=min((b-a for a,b in zip(a,a[1:])),default=None)
-            print(f'* {name} {span(a)}, {len(a)} levels, minimum observed difference {step if step else "—"}')
+            print(f'* {name} {span(a)}, {len(a)} levels, minimum observed difference {format(step,".6g") if step else "—"}')
         print('* Arrival minus timestamp ms',pair(1000*(float(r[2])-float(r[3])) for r in allpen))
         print('* Proximity entry and tool codes',dict(collections.Counter((r[3],r[4]) for r in rows if r[0]=='prox' and r[1].startswith(screen))))
     else:print('Pen not measured on this display.')
