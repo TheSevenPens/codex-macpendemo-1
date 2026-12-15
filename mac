@@ -1,0 +1,12 @@
+#!/bin/zsh
+set -e
+cd "${0:A:h}"
+export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+export CLANG_MODULE_CACHE_PATH=$PWD/.cache
+case "$1" in
+build) swift build --build-system native --package-path probe -c release ;;
+pen) swift run --build-system native --package-path probe -c release Probe --pen ;;
+probe) swift run --build-system native --package-path probe -c release Probe ;;
+test) swift test --build-system native ;;
+stage) shift; swift run --build-system native -c release Stage "$@" ;;
+esac
