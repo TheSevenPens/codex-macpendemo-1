@@ -1,0 +1,4589 @@
+{
+  "app" : {
+    "project" : "codex-macpendemo-1",
+    "stage" : "0"
+  },
+  "benchmarkVersion" : "1",
+  "endedAt" : "2026-12-15T21:43:07Z",
+  "passed" : false,
+  "recordingsVersion" : "1",
+  "schema" : "pen-bench-result\/1",
+  "setup" : {
+    "buildType" : "Release",
+    "display" : "Wacom DTH246",
+    "displayScale" : 1,
+    "framework" : {
+      "headless" : false,
+      "name" : "AppKit",
+      "version" : "NSAppKitVersion(rawValue: 2775.2)"
+    },
+    "gpuKind" : "integrated",
+    "graphics" : {
+      "backend" : "Metal",
+      "driver" : "not reported separately",
+      "vendor" : "Apple M4 Pro"
+    },
+    "inputPath" : "Canvas.send, in-process",
+    "os" : {
+      "name" : "macOS",
+      "version" : "Version 27.2.1 (Build 26B131)"
+    },
+    "power" : "not reported",
+    "presentation" : "callback starts, not scanout. Metal 3 sync on transaction off",
+    "refresh" : {
+      "hz" : 59.950091549119236,
+      "periodMs" : 16.680541666573845,
+      "source" : "median 90 idle view link callbacks"
+    },
+    "window" : {
+      "height" : 720,
+      "width" : 1000
+    }
+  },
+  "startedAt" : "2026-12-15T21:41:53Z",
+  "tool" : {
+    "name" : "Stage",
+    "version" : "1"
+  },
+  "trialsAsked" : 5,
+  "workloads" : [
+    {
+      "id" : "fast",
+      "label" : "The fast stroke (PF5)",
+      "passed" : false,
+      "recording" : "fast",
+      "trials" : [
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 138395648,
+            "before" : 132710400,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 1.9408749940339476,
+                "median" : 0.52270833839429542,
+                "p95" : 0.80791667278390378,
+                "reported" : true,
+                "secondMeans" : [
+                  0.44958238570622844
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 18.321249997825362,
+                "median" : 16.678833329933695,
+                "p95" : 16.706666661775671
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.735562875001051,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.47970833111321554,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.94012499903328717,
+                "median" : 0.39354166074190289,
+                "p95" : 0.8101250059553422,
+                "reported" : true,
+                "secondMeans" : [
+                  0.39899863515499612,
+                  0.37272291532038554,
+                  0.20349652792598741
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 133,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.762416664278135,
+                "median" : 16.679749998729676,
+                "p95" : 16.709083334717434
+              },
+              "label" : "fast",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 2.2164723749956465,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.33025000448105857,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.15666666877223179,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.58437500410946086,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 2
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                9,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                9,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 1
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 143884288,
+            "before" : 138395648,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 1.728000002913177,
+                "median" : 0.49012499948730692,
+                "p95" : 0.79325000115204602,
+                "reported" : true,
+                "secondMeans" : [
+                  0.41184848421173892
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.087375003029592,
+                "median" : 16.681125001923647,
+                "p95" : 16.741375002311543
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73926908333669417,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.52191666327416897,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 1.5226249961415306,
+                "median" : 0.61637500039068982,
+                "p95" : 0.88204166968353093,
+                "reported" : true,
+                "secondMeans" : [
+                  0.47213592915795743,
+                  0.5450895845569903,
+                  0.22013194635898495
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 133,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.884583332284819,
+                "median" : 16.681499997503124,
+                "p95" : 16.729874994780403
+              },
+              "label" : "fast",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 2.2150057083345018,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.60329166444716975,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.50895833555841818,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.44291666563367471,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 2
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 2
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 143884288,
+            "before" : 143884288,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.3352916614385322,
+                "median" : 0.51937500393250957,
+                "p95" : 1.2821250129491091,
+                "reported" : true,
+                "secondMeans" : [
+                  0.49220549193374941
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.668250002316199,
+                "median" : 16.680791668477468,
+                "p95" : 16.997999999148306
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73938770833046874,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.43312500201864168,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 1.766874993336387,
+                "median" : 0.5631666790577583,
+                "p95" : 1.1110416671726853,
+                "reported" : true,
+                "secondMeans" : [
+                  0.51946994492146725,
+                  0.47919166657569195,
+                  0.25682638624857645
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 133,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.298833328823093,
+                "median" : 16.680999993695877,
+                "p95" : 16.840333330037538
+              },
+              "label" : "fast",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 2.215138958330499,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.46958333405200392,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.44749999506166205,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.25995833129854873,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 2
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 3
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 143949824,
+            "before" : 143884288,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.0064999989699572,
+                "median" : 0.3867083287332207,
+                "p95" : 0.58920834271702915,
+                "reported" : true,
+                "secondMeans" : [
+                  0.38921874974303966
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.005291665554978,
+                "median" : 16.68204166344367,
+                "p95" : 16.927041666349396
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73915116666466929,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.54491667106049135,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.79620832548243925,
+                "median" : 0.34925001091323793,
+                "p95" : 0.71491667040390894,
+                "reported" : true,
+                "secondMeans" : [
+                  0.34537500049155512,
+                  0.29499444268973701,
+                  0.23844097207377976
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 133,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.860875002748799,
+                "median" : 16.680250002536923,
+                "p95" : 16.705208334315103
+              },
+              "label" : "fast",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 2.2135478749987669,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.48516666720388457,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.11475000064820051,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.57812500017462298,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 2
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                10,
+                13,
+                5,
+                5,
+                10,
+                5,
+                9,
+                9,
+                9,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 4
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 143998976,
+            "before" : 143949824,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.6095000066561624,
+                "median" : 0.47708333295304328,
+                "p95" : 0.80054167483467609,
+                "reported" : true,
+                "secondMeans" : [
+                  0.42692613715189509
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 22.851458335935604,
+                "median" : 16.680583335983101,
+                "p95" : 16.794125003798399
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73612970833346481,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.26070833700941876,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.85249999392544851,
+                "median" : 0.37899999733781442,
+                "p95" : 0.72929166344692931,
+                "reported" : true,
+                "secondMeans" : [
+                  0.38490505515956547,
+                  0.36793194388640887,
+                  0.16099652748380322
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 133,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.773125003965106,
+                "median" : 16.680583335983101,
+                "p95" : 16.702208333299495
+              },
+              "label" : "fast",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 2.2129807500023162,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.56125000264728442,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.12974999845027924,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.49470832891529426,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 2
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5,
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 5
+        }
+      ]
+    },
+    {
+      "id" : "slowLight",
+      "label" : "A slow, light stroke",
+      "passed" : false,
+      "recording" : "slowLight",
+      "trials" : [
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 145915904,
+            "before" : 143998976,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 0.99262499861652032,
+                "median" : 0.43645832920446992,
+                "p95" : 0.67829166073352098,
+                "reported" : true,
+                "secondMeans" : [
+                  0.35993371305018873
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 24.137041662470438,
+                "median" : 16.681458335369825,
+                "p95" : 16.706624999642372
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73917791666463017,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.43645832920446992,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.67429165937937796,
+                "median" : 0.37558333133347332,
+                "p95" : 0.55724999401718378,
+                "reported" : true,
+                "secondMeans" : [
+                  0.27158469966990628,
+                  0.26700694434111938,
+                  0.30309027691449347,
+                  0.27206110971746966,
+                  0.28519930613886874,
+                  0.22702884598402306
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 327,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.751041672250722,
+                "median" : 16.680583328707144,
+                "p95" : 16.698208331945352
+              },
+              "label" : "slowLight",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 5.4603055833358667,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.55037499987520278,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 1246,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                4,
+                3,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                3,
+                3,
+                3,
+                4,
+                2,
+                4,
+                3,
+                4,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                3,
+                2,
+                3,
+                4,
+                4,
+                4,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                3,
+                4,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 1
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 146046976,
+            "before" : 145915904,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.0521250044112094,
+                "median" : 0.51970832282677293,
+                "p95" : 0.75195832323515788,
+                "reported" : true,
+                "secondMeans" : [
+                  0.42994981033023744
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 20.703374997538049,
+                "median" : 16.679166663379874,
+                "p95" : 16.707333328668028
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73698204166430514,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.45645833597518504,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.85208332893671468,
+                "median" : 0.26620833523338661,
+                "p95" : 0.60249999660300091,
+                "reported" : true,
+                "secondMeans" : [
+                  0.21429029918375012,
+                  0.25923749999492429,
+                  0.25943124989377492,
+                  0.32352847192669287,
+                  0.32604236124219216,
+                  0.2391362174351413
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 327,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.464249998738524,
+                "median" : 16.68108333251439,
+                "p95" : 16.705624999303836
+              },
+              "label" : "slowLight",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 5.4650932500007912,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.47274999815272167,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 1246,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                4,
+                3,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                3,
+                3,
+                3,
+                4,
+                2,
+                4,
+                3,
+                4,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                3,
+                2,
+                3,
+                4,
+                4,
+                4,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                3,
+                4,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 2
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 146096128,
+            "before" : 146046976,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.1781249961350113,
+                "median" : 0.5270416586427018,
+                "p95" : 0.92545833467738703,
+                "reported" : true,
+                "secondMeans" : [
+                  0.46879545466667466
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 22.627583333814982,
+                "median" : 16.679291664331686,
+                "p95" : 16.77416666643694
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73922020833560964,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.45312500151339918,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 1.0252083375235088,
+                "median" : 0.23295832215808332,
+                "p95" : 0.60579166893148795,
+                "reported" : true,
+                "secondMeans" : [
+                  0.31748087444537332,
+                  0.27644930693592568,
+                  0.27643750072456896,
+                  0.21354791582173979,
+                  0.26639444343648694,
+                  0.10879326761753944
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 327,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.154250002931803,
+                "median" : 16.680791661201511,
+                "p95" : 16.730083334550727
+              },
+              "label" : "slowLight",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 5.4649037916678935,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.29679166618734598,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 1246,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                4,
+                3,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                3,
+                3,
+                3,
+                4,
+                2,
+                4,
+                3,
+                4,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                3,
+                2,
+                3,
+                4,
+                4,
+                4,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                3,
+                4,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 3
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 146407424,
+            "before" : 146096128,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.2849166562082246,
+                "median" : 0.44241666910238564,
+                "p95" : 0.71995833422988653,
+                "reported" : true,
+                "secondMeans" : [
+                  0.41877746149442496
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 22.03699999517994,
+                "median" : 16.680125001585111,
+                "p95" : 16.708083334378898
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73603337499662302,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.4702916630776599,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.70370833418564871,
+                "median" : 0.40350000199396163,
+                "p95" : 0.55791666818549857,
+                "reported" : true,
+                "secondMeans" : [
+                  0.24657035506517458,
+                  0.30428194295382127,
+                  0.28895625049093115,
+                  0.29632569276145659,
+                  0.31448870041936444,
+                  0.24209104783410482
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 327,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.745125001762062,
+                "median" : 16.680416665622033,
+                "p95" : 16.697874998499174
+              },
+              "label" : "slowLight",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 5.4650167916624923,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.49491666868561879,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 1246,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                4,
+                3,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                3,
+                3,
+                3,
+                4,
+                2,
+                4,
+                3,
+                4,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                3,
+                2,
+                3,
+                4,
+                4,
+                4,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                3,
+                4,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 4
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 146440192,
+            "before" : 146407424,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 0.7478333282051608,
+                "median" : 0.39841666875872761,
+                "p95" : 0.63308332755696028,
+                "reported" : true,
+                "secondMeans" : [
+                  0.32986837107852229
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 20.780458333319984,
+                "median" : 16.679666667187121,
+                "p95" : 16.714000004867557
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73665970833098982,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.39841666875872761,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.74937499448424205,
+                "median" : 0.26629166677594185,
+                "p95" : 0.57166667102137581,
+                "reported" : true,
+                "secondMeans" : [
+                  0.19616939840250511,
+                  0.29842638772000402,
+                  0.280053472063931,
+                  0.29010416631839081,
+                  0.30920486157507793,
+                  0.23337345892623826
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 328,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.830791668326128,
+                "median" : 16.680666667525657,
+                "p95" : 16.703374996723142
+              },
+              "label" : "slowLight",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 5.4650899999978719,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.50841666961787269,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 1246,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                4,
+                3,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                3,
+                3,
+                3,
+                4,
+                2,
+                4,
+                3,
+                4,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                1,
+                2,
+                2,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                4,
+                4,
+                2,
+                4,
+                4,
+                3,
+                3,
+                2,
+                1,
+                1,
+                2,
+                2,
+                1,
+                2,
+                2,
+                2,
+                1,
+                2,
+                3,
+                2,
+                3,
+                4,
+                4,
+                4,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                3,
+                4,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 5
+        }
+      ]
+    },
+    {
+      "id" : "loops",
+      "label" : "Four hand-drawn loops",
+      "passed" : false,
+      "recording" : "loops",
+      "trials" : [
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 146489344,
+            "before" : 146440192,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.2561666555702686,
+                "median" : 0.58320834068581462,
+                "p95" : 0.85320833750301972,
+                "reported" : true,
+                "secondMeans" : [
+                  0.49317424253042025
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 22.782874999393243,
+                "median" : 16.679916661814786,
+                "p95" : 16.904166666790843
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73957524999423185,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.74974999733967707,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 1.2418749975040555,
+                "median" : 0.44116666686022654,
+                "p95" : 0.69708332739537582,
+                "reported" : true,
+                "secondMeans" : [
+                  0.33730874279395634,
+                  0.31574305539834313,
+                  0.41550069387691718,
+                  0.3053888889553491,
+                  0.52198333287378773,
+                  0.31392499974269111,
+                  0.31440277719714987,
+                  0.23038844148921331
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 452,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 17.113374997279607,
+                "median" : 16.679958331224043,
+                "p95" : 16.736375000618864
+              },
+              "label" : "loops",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 7.5415065416673315,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.53091666632099077,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 422,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.50624999857973307,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 358,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.53554166515823454,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 356,
+                  "stroke" : 2
+                },
+                {
+                  "penUpMs" : 0.42191666580038145,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 426,
+                  "stroke" : 3
+                }
+              ],
+              "tilesCopied" : [
+                4,
+                4,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                3,
+                2,
+                1,
+                4,
+                2,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                3,
+                2,
+                3,
+                2,
+                2,
+                3,
+                3,
+                4,
+                2,
+                4,
+                6,
+                3,
+                2,
+                2,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                2,
+                2,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                2,
+                2,
+                1,
+                3,
+                2,
+                4,
+                4,
+                5,
+                4,
+                6,
+                6,
+                4,
+                3,
+                4,
+                4,
+                2,
+                1,
+                4,
+                4,
+                2,
+                4,
+                5,
+                2,
+                2,
+                2,
+                2,
+                1,
+                3,
+                4,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                6,
+                3,
+                3,
+                4,
+                3,
+                1,
+                3,
+                3,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                1,
+                4,
+                4,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                3,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                2,
+                4,
+                3,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                2,
+                2,
+                1,
+                2,
+                3,
+                4,
+                3,
+                2,
+                4,
+                4,
+                3,
+                4,
+                2,
+                2,
+                4,
+                4,
+                1,
+                3,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                2,
+                4,
+                3,
+                3,
+                3,
+                5,
+                4,
+                4,
+                4,
+                4,
+                4,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 1
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result"
+          ],
+          "heap" : {
+            "after" : 149061632,
+            "before" : 146489344,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.204833333962597,
+                "median" : 0.51204166084062308,
+                "p95" : 0.66237500141141936,
+                "reported" : true,
+                "secondMeans" : [
+                  0.43486837322151667
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 21.929791662842035,
+                "median" : 16.679791668138932,
+                "p95" : 16.702833330782596
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73922416666027857,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.51266666559968144,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.79345833364641294,
+                "median" : 0.40079166501527652,
+                "p95" : 0.6246249977266416,
+                "reported" : true,
+                "secondMeans" : [
+                  0.29007718468000959,
+                  0.28167569532039732,
+                  0.35442916535733576,
+                  0.25043125024239998,
+                  0.44458611118898261,
+                  0.29897986156962969,
+                  0.30990416804949444,
+                  0.21849059187168737
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result"
+              ],
+              "frames" : 452,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 16.826750004838686,
+                "median" : 16.680374996212777,
+                "p95" : 16.70679167000344
+              },
+              "label" : "loops",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 7.5398050416624756,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.50041666690958664,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 422,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.4605416688718833,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 358,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.36370833549881354,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 356,
+                  "stroke" : 2
+                },
+                {
+                  "penUpMs" : 0.48329166020266712,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 426,
+                  "stroke" : 3
+                }
+              ],
+              "tilesCopied" : [
+                4,
+                4,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                3,
+                2,
+                1,
+                4,
+                2,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                3,
+                2,
+                3,
+                2,
+                2,
+                3,
+                3,
+                4,
+                2,
+                4,
+                6,
+                3,
+                2,
+                2,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                2,
+                2,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                2,
+                2,
+                1,
+                3,
+                2,
+                4,
+                4,
+                5,
+                4,
+                6,
+                6,
+                4,
+                3,
+                4,
+                4,
+                2,
+                1,
+                4,
+                4,
+                2,
+                4,
+                5,
+                2,
+                2,
+                2,
+                2,
+                1,
+                3,
+                4,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                6,
+                3,
+                3,
+                4,
+                3,
+                1,
+                3,
+                3,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                1,
+                4,
+                4,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                3,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                2,
+                4,
+                3,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                2,
+                2,
+                1,
+                2,
+                3,
+                4,
+                3,
+                2,
+                4,
+                4,
+                3,
+                4,
+                2,
+                2,
+                4,
+                4,
+                1,
+                3,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                2,
+                4,
+                3,
+                3,
+                3,
+                5,
+                4,
+                4,
+                4,
+                4,
+                4,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 2
+        },
+        {
+          "appWorkReported" : true,
+          "failures" : [
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "lost focus, not a timing result",
+            "late frames"
+          ],
+          "heap" : {
+            "after" : 149258240,
+            "before" : 149061632,
+            "scope" : "process peak RSS bytes"
+          },
+          "passed" : false,
+          "revisionReported" : true,
+          "segments" : [
+            {
+              "appWork" : {
+                "max" : 2.4828333407640457,
+                "median" : 0.43141666537849233,
+                "p95" : 0.89091665722662583,
+                "reported" : true,
+                "secondMeans" : [
+                  0.42226420489235106
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result"
+              ],
+              "frames" : 44,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 19.784708332736045,
+                "median" : 16.677916668413673,
+                "p95" : 16.715958328859415
+              },
+              "label" : "warm-up",
+              "late" : {
+                "count" : 0,
+                "frames" : [
+
+                ]
+              },
+              "passed" : false,
+              "seconds" : 0.73664233332965523,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.3197083278791979,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 90,
+                  "stroke" : 0
+                }
+              ],
+              "tilesCopied" : [
+                7,
+                7,
+                8,
+                7,
+                6,
+                5,
+                6,
+                6,
+                7,
+                7,
+                5,
+                5,
+                6,
+                6,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                5,
+                7,
+                5,
+                6,
+                5,
+                6,
+                5,
+                5
+              ],
+              "warmUp" : true
+            },
+            {
+              "appWork" : {
+                "max" : 0.85041667625773698,
+                "median" : 0.38620833220193163,
+                "p95" : 0.65070833079516888,
+                "reported" : true,
+                "secondMeans" : [
+                  0.25712841509585649,
+                  0.27119375081383623,
+                  0.315154167158956,
+                  0.24574305583276632,
+                  0.57663750085339416,
+                  0.33227152768328477,
+                  0.30096249962904648,
+                  0.19387231136093877
+                ]
+              },
+              "brush" : "blue",
+              "failures" : [
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "lost focus, not a timing result",
+                "late frames"
+              ],
+              "frames" : 452,
+              "hovers" : [
+
+              ],
+              "intervals" : {
+                "max" : 31.232166664267424,
+                "median" : 16.679958338500001,
+                "p95" : 16.712958327843808
+              },
+              "label" : "loops",
+              "late" : {
+                "count" : 1,
+                "frames" : [
+                  {
+                    "appWorkMs" : 0.38345831853803247,
+                    "at" : 5164.3966249976074,
+                    "cause" : "below the app",
+                    "ms" : 31.232166664267424
+                  }
+                ]
+              },
+              "passed" : false,
+              "seconds" : 7.5375160416660947,
+              "size" : 32,
+              "strokes" : [
+                {
+                  "penUpMs" : 0.46420833677984774,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 422,
+                  "stroke" : 0
+                },
+                {
+                  "penUpMs" : 0.56891667190939188,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 358,
+                  "stroke" : 1
+                },
+                {
+                  "penUpMs" : 0.61854166415287182,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 356,
+                  "stroke" : 2
+                },
+                {
+                  "penUpMs" : 0.45904167200205848,
+                  "problems" : [
+                    "lost focus, not a timing result"
+                  ],
+                  "proof" : {
+                    "active" : true,
+                    "endedOnPenUp" : true,
+                    "keptFocus" : false,
+                    "revisionStep" : 1
+                  },
+                  "readingsSent" : 426,
+                  "stroke" : 3
+                }
+              ],
+              "tilesCopied" : [
+                4,
+                4,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                3,
+                4,
+                3,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                3,
+                2,
+                1,
+                4,
+                2,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                3,
+                2,
+                3,
+                2,
+                2,
+                3,
+                3,
+                4,
+                2,
+                4,
+                6,
+                3,
+                2,
+                2,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                2,
+                2,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                2,
+                2,
+                1,
+                3,
+                2,
+                4,
+                4,
+                5,
+                4,
+                6,
+                6,
+                4,
+                3,
+                4,
+                4,
+                2,
+                1,
+                4,
+                4,
+                2,
+                4,
+                5,
+                2,
+                2,
+                2,
+                2,
+                3,
+                4,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                6,
+                3,
+                3,
+                4,
+                3,
+                1,
+                3,
+                3,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                4,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                2,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                1,
+                4,
+                4,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                1,
+                2,
+                4,
+                4,
+                2,
+                3,
+                4,
+                3,
+                2,
+                4,
+                4,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                3,
+                2,
+                1,
+                2,
+                4,
+                4,
+                2,
+                2,
+                4,
+                4,
+                2,
+                2,
+                3,
+                2,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                2,
+                4,
+                3,
+                3,
+                4,
+                4,
+                3,
+                4,
+                3,
+                2,
+                1,
+                2,
+                3,
+                4,
+                3,
+                2,
+                5,
+                3,
+                4,
+                2,
+                2,
+                4,
+                4,
+                1,
+                3,
+                4,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2,
+                4,
+                4,
+                2,
+                4,
+                3,
+                3,
+                3,
+                5,
+                4,
+                4,
+                4,
+                4,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "warmUp" : false
+            }
+          ],
+          "trial" : 3
+        }
+      ]
+    }
+  ]
+}

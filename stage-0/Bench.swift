@@ -43,6 +43,7 @@ struct Frame { let start: Double, ms: Double, work: Double }
     win.setFrameOrigin(.init(x: screen.visibleFrame.midX - 500, y: screen.visibleFrame.midY - 360))
     canvas.wantsLayer = true
     canvas.layer = renderer.layer
+    NSApp.activate(ignoringOtherApps: true)
     win.makeKeyAndOrderFront(nil)
     win.makeFirstResponder(canvas)
     renderer.layer.contentsScale = scale
@@ -234,6 +235,11 @@ struct Frame { let start: Double, ms: Double, work: Double }
     let strokes = recording(item["recording"] as! String, item["strokes"] as! [Int], size)
     let fast = recording("fast", [0], size)
     await next(4)
+    if !win.isKeyWindow {
+      NSApp.activate(ignoringOtherApps: true)
+      win.makeKeyAndOrderFront(nil)
+      await next(10)
+    }
     var parts = [await segment("warm-up", fast, warm: true)]
     if let schedule = item["sustained"] as? [String: Int] {
       for i in 1...schedule["cycles"]! {

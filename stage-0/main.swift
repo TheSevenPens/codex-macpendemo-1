@@ -77,6 +77,9 @@ let interactive = CommandLine.arguments.count == 1
     let b = Bench(screen)
     b.period = period
     await b.next(10)
+    NSLog(
+      "before fault active %d key %d visible %d", app.isActive, b.win.isKeyWindow, b.win.isVisible)
+    precondition(b.win.isKeyWindow)
     let fast = recording("fast", [0], b.size)
     b.fault = fault
     let j = await b.segment(fault, fast)
@@ -121,6 +124,9 @@ func iso() -> String { ISO8601DateFormatter().string(from: Date()) }
   for item in workloads {
     var trials = [JSON]()
     for i in 1...n {
+      while NSWorkspace.shared.runningApplications.contains(where: {
+        $0.executableURL?.lastPathComponent == "Probe"
+      }) { await waitUntil(now() + 1) }
       let b = Bench(screen)
       b.period = period
       precondition(b.win.screen == screen)

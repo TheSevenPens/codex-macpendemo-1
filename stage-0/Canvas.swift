@@ -10,7 +10,7 @@ class Canvas: NSView {
   func send(_ phase: Phase, _ s: Sample) {
     let start = CACurrentMediaTime()
     defer { eventWork += CACurrentMediaTime() - start }
-    incoming += 1
+    if phase != .hover { incoming += 1 }
     input.receive(phase, s)
   }
   func cancel() { send(.cancel, Sample(.zero, 0, nil)) }
