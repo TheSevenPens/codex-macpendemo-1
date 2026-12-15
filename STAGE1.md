@@ -16,7 +16,7 @@ The live adapter converts tilt to projected degrees with (90x, −90y) and wraps
 * `DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 tester-faults.py` changes one expression at a time in a private copy. The checks rejected all seven regressions. The original files stay untouched.
 * [Input logic](shared/Tester.swift) · [Core checks](test/TesterTests.swift) · [AppKit adapter and readouts](stage-1/Interface.swift) · [Metal pipeline](stage-1/Ink.swift) · [Screen tests](stage-1/Checks.swift).
 * Every brush produces identical pixels for single-batch versus incremental replay at 1, 1.25, 1.5, 2, 2.25 and 3×. Those are offscreen Metal tests. The local mouse event is untrusted. No system-level pen injection or screenshot verification is claimed. The earlier probe found Accessibility and Screen Recording unavailable.
-* The tester converts view-local positions to backing pixels when stamping. A nonzero normalized rotation indicates observed movement away from zero, without inferring hardware support. Side button mappings, tilt direction, proximity and cursor alignment still need physical confirmation. A driver that converts a pen or touch to ordinary mouse input can obscure its identity.
+* The tester converts view-local positions to backing pixels when stamping. A nonzero normalized rotation indicates observed movement away from zero, without inferring hardware support. Side button mappings, proximity and cursor alignment still lack separate physical results. A driver that converts a pen or touch to ordinary mouse input can obscure its identity.
 
 ## Evaluation checklist
 
@@ -24,7 +24,7 @@ The [guide checklist](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796
 
 ID | Result | Evidence
 ---|---|---
-M0 | Pass for probe, pending in tester | Three physical pens measured in probe/results
+M0 | Pass for probe, angles confirmed in tester | Three physical pens measured in probe/results
 M1 | Pass | Canvas.resizeSurface and six backing scales
 M2 | Pass | Canvas.live converts each event from window coordinates
 M3 | Pass | I1 checks 110 fractional positions before rasterization
@@ -61,6 +61,8 @@ M36–48 | N/A | Advanced painting features excluded
 M49–50 | N/A | No shell
 M51–59 | N/A | No multi-region edits, document storage, vectors, undo or predictions
 
-## Physical acceptance pending
+## Physical acceptance
+
+On December 15, 2026, Seven confirmed that tilt and barrel rotation looked correct on the Cintiq after the fix in `266f3f1`. This is direct participant feedback. No completed walkthrough JSON was found locally. The remaining items have no individual physical verdicts, so the stage is untagged. Continue engine development using recorded samples without requiring a repeat session.
 
 The [walkthrough](stage-1/Acceptance.swift) covers the five brushes, pressure graph, hover, taps, flicks, capture, side buttons, optional eraser and palm rejection. Use the Art Pen to cover both twist and eraser in one session. Mark unavailable hardware as Skip. The eraser leaves red marks. There is no saving, zoom, layer editing, touch painting or undo. Resize rebuilds from retained stamps, which consume memory until Clear. The canvas stays on the mapped display for human tests. Moving between screens is exercised automatically. Browser launch checks E1–E4, DevTools injection and saving a stroke are outside this native tester.

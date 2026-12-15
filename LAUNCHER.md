@@ -37,7 +37,7 @@ For the final comparison, also consulted the [Windows frame guidance](https://gi
 
 Run `./mac tester` for free drawing or `./mac tester --guided` for the optional physical check. The tester opens on the Wacom if connected. Brush changes select Width, Opacity, Tilt direction, Tilt amount or Rotation. Clear removes all marks. This diagnostic has no save, undo, layers, zoom, color controls or touch drawing. The eraser end marks red.
 
-Automated checks passed. Physical acceptance pending. No Stage 1 completion tag yet. Started from f6a477f after the user explicitly moved on from the outstanding Dell baseline failure. This stage shares Core.Sample, fixtures, replay decoding and the view display-link approach with Stage 0. It uses its own GPU stroke mask and canvas rather than the fixed-size document brush.
+Automated checks passed. Seven confirmed tilt and rotation on the Cintiq. Other physical checks have no recorded verdicts. No Stage 1 completion tag yet. Started from f6a477f after the user explicitly moved on from the outstanding Dell baseline failure. This stage shares Core.Sample, fixtures, replay decoding and the view display-link approach with Stage 0. It uses its own GPU stroke mask and canvas rather than the fixed-size document brush.
 
 [Checks and limitations](STAGE1.md) · [Automated runner](run-checks.sh) · [Performance](PERFORMANCE.md) · [Spec](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md)
 
