@@ -4,9 +4,13 @@ Run ./mac probe from the repo for P4–7 or ./mac pen for the guided run. TSV ti
 
 [Guided v2 data](session.tsv) • [Round-by-round measurements](session.md) • [Protocol](../GUIDED-SESSION.md)
 
-## What reached the app
+## [Art Pen and Pro Pen 3 comparison](comparison.md)
 
-The participant identified the pen in session.tsv as the **Wacom Art Pen KP701E**. All physical measurements below apply to this pen. Compare different pens with the same guided v2 protocol and keep their logs separate.
+[Pro Pen 3 rounds](pro-pen-3.md) · [Resumed raw log](pro-pen-3.tsv). Seven accepted rounds and one explicit eraser skip.
+
+## Original Art Pen findings
+
+The participant identified the pen in session.tsv as the **Wacom Art Pen KP701E**. The physical measurements in this section apply to the Art Pen. Compare different pens with the same guided v2 protocol and keep their logs separate.
 
 **P1 measured on the Cintiq.** At 59.96 Hz refresh, matched tip circles and zigzags delivered 929 events over 16 seconds with merging on (58.06/s) and 1,847 with merging off (115.44/s). Peak full-second bins rose from 60 to 120. The second unmerged pair gave 1,877 in 16 seconds (117.31/s). Across the eight scored windows, 5,190 samples arrived in 5,190 tablet-subtype mouse drags with distinct timestamps within each round. There were zero standalone tablet point events. The raw file also includes 11 events between the eight-second cutoff and the callback that ended the round. The analyzer excludes these. Do not include the stationary hold in movement-rate comparisons. The driver report rate is unknown. The Dell was outside the tablet mapping and excluded from physical testing.
 
