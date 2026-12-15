@@ -4,7 +4,7 @@
 
 ## Start with delivery rate
 
-On this M4 Pro with macOS 27.2.1 and a Wacom DTH246, disable AppKit mouse coalescing for drawing. Capture every tablet reading immediately. Present the accumulated work once per display callback. A single display refresh can contain two useful positions. In round 6, 458 of 480 callbacks had two arrivals.
+On this M4 Pro with macOS 27.2.1 and a Wacom DTH246 with the Art Pen KP701E, disable AppKit mouse coalescing for drawing. Capture every tablet reading immediately. Present the accumulated work once per display callback. A single display refresh can contain two useful positions. In round 6, 458 of 480 callbacks had two arrivals.
 
 The matched circle and zigzag pairs yielded 58.06 events/s with merging on and 115.44/s with it off. A second unmerged pair reached 117.31/s. These wall-clock rates include the time the participant held still. Peak one-second bins were 60 and 120. The shapes repeated, but motion, trial order and layer configuration were not independently controlled. Repeat on each driver and OS combination before generalizing.
 

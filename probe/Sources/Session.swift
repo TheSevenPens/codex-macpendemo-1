@@ -53,6 +53,8 @@ final class Session: NSObject, NSWindowDelegate {
   let again = button("Repeat", NSRect(x: 285, y: 8, width: 260, height: 55), false)
   let track = colorPanelView(NSRect(x: 40, y: 525, width: 1040, height: 13), .darkGray)
   let bar = colorPanelView(NSRect(x: 40, y: 525, width: 1040, height: 13), mint)
+  // Supplied by the participant, independent of the device's proximity codes.
+  let penModel = ProcessInfo.processInfo.environment["PEN_MODEL"]
   var screenName = "", round = 0, began = 0.0, count = 0, force: Float = 0, contact = false,
     attempt = 0
   var shape: Int { round == 2 ? 2 : round % 2 == 1 && round != 3 ? 1 : 0 }
@@ -76,7 +78,7 @@ final class Session: NSObject, NSWindowDelegate {
       return
     }
     screenName = s.localizedName
-    w.title = "Pen session  •  " + screenName
+    w.title = (penModel ?? "Pen session") + "  •  " + screenName
     w.delegate = self
     w.isMovable = false
     w.setContentSize(NSSize(width: 1120, height: 724))
@@ -137,6 +139,7 @@ final class Session: NSObject, NSWindowDelegate {
   func welcome() {
     heading.stringValue = "Tap Start when you’re ready"
     detail.stringValue = "Use the pen tip on this Cintiq. You can pause between exercises."
+    if let penModel { detail.stringValue = "Use the \(penModel) on this Cintiq." }
     intro.stringValue = "8 exercises  •  8 seconds each"
     descriptionLine.stringValue = "Follow the yellow target along the solid turquoise path."
     hint.stringValue =
@@ -148,6 +151,7 @@ final class Session: NSObject, NSWindowDelegate {
     file = openLog()
     if !checking { NSLog("Saving to %@", out) }
     logRow("protocol", "Cintiq guided v2", "hold 3s", "zigzag cycle 8s")
+    if let penModel { logRow("pen", penModel, "participant identified") }
     if !checking { reports() }
     for v in [intro, descriptionLine, hint, start] as [NSView] { v.isHidden = true }
     for v in [time, track, bar, feedback, pad] as [NSView] { v.isHidden = false }

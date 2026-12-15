@@ -1,5 +1,7 @@
 # Guided session
 
+Pen identified by the participant — **Wacom Art Pen KP701E**.
+
 Rates count contact carriers during the full 8 seconds including lifts. Peak counts use complete one-second bins. No hidden samples inferred. Latency and work show median / p95 in ms. Presentation uses the newest sample drawn per nonempty frame with positive presented time.
 
 ## Wacom DTH246

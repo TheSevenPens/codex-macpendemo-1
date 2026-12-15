@@ -5,7 +5,12 @@ import collections
 import math
 import sys
 
-rows=[s.split('\t') for s in Path(sys.argv[1] if len(sys.argv)>1 else 'probe/results/session.tsv').read_text().splitlines()]
+baseline=Path('probe/results/session.tsv')
+source=Path(sys.argv[1]) if len(sys.argv)>1 else baseline
+rows=[s.split('\t') for s in source.read_text().splitlines()]
+model=next((r[1] for r in rows if r[0]=='pen'),None)
+if source.resolve()==baseline.resolve():
+    model='Wacom Art Pen KP701E'
 assert rows[-1][0]=='end', 'Session still recording'
 accepted={r[1] for r in rows if r[0]=='accept'}
 starts=[r for r in rows if r[0]=='start' and r[7] in accepted]
@@ -16,6 +21,7 @@ def pair(values):
 def span(a):
     return f'{min(a):g}…{max(a):g}' if a else '—'
 print('# Guided session\n')
+if model: print(f'Pen identified by the participant — **{model}**.\n')
 print('Rates count contact carriers during the full 8 seconds including lifts. Peak counts use complete one-second bins. No hidden samples inferred. Latency and work show median / p95 in ms. Presentation uses the newest sample drawn per nonempty frame with positive presented time.\n')
 for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
     print('## '+screen+'\n')
