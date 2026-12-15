@@ -7,6 +7,6 @@ case "$1" in
 build) swift build --build-system native --package-path probe -c release ;;
 pen) swift run --build-system native --package-path probe -c release Probe --pen ;;
 probe) swift run --build-system native --package-path probe -c release Probe ;;
-test) swift test --build-system native ;;
+test) swift test --build-system native --disable-xctest -Xswiftc -F -Xswiftc "$DEVELOPER_DIR/Library/Developer/Frameworks" -Xlinker -rpath -Xlinker "$DEVELOPER_DIR/Library/Developer/Frameworks" ;;
 stage) shift; swift run --build-system native -c release Stage "$@" ;;
 esac

@@ -61,10 +61,10 @@ class Pad: NSView {
     }
     let native = e.type == .tabletPoint
     let tablet = native || e.subtype == .tabletPoint
-    let p = convertToBacking(convert(e.locationInWindow, from: nil))
+    let p = convert(e.locationInWindow, from: nil)
     if pen {
       samples.append(t)
-      point = SIMD2(Float(p.x), Float(p.y))
+      point = SIMD2(Float(p.x), Float(p.y)) * Float(metal.contentsScale)
     }
     logRow(
       native ? "native" : tablet ? "tablet" : "mouse", phase, t, e.timestamp, e.type.rawValue,
@@ -147,7 +147,7 @@ func delay(_ seconds: Double) async { try? await Task.sleep(for: .seconds(second
     logRow("posted", now())
     await delay(0.3)
   } else {
-    logRow("skip", "Accessibility or foreground",AXIsProcessTrusted(),app.isActive,w.isKeyWindow)
+    logRow("skip", "Accessibility or foreground", AXIsProcessTrusted(), app.isActive, w.isKeyWindow)
   }
   guard CGPreflightScreenCaptureAccess() else {
     logRow("skip", "Screen Recording")
