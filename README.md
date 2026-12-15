@@ -8,3 +8,7 @@ From this checkout, run `./mac stage` to open the canvas and `./run-checks.sh` f
 ## Pen tester
 
 Run `./mac tester` for the Stage 1 canvas or `./mac tester --guided` for the optional walkthrough. See [Stage 1 checks and status](STAGE1.md).
+
+## Painter engine
+
+[Stage 2A engine checkpoint](stage-2a/README.md) runs headlessly with `./mac test`.
