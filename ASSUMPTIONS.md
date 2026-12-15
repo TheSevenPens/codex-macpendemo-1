@@ -24,3 +24,24 @@ Benchmark | TopLevel.RequestAnimationFrame | CACurrentMediaTime for callbacks an
 Benchmark | pointercancel | resign key, proximity exit or Escape | Define explicit lifecycle and cancellation signals
 Stage 0 | every brush | two colours of the same round stamp for switch, one algorithm at maximum | Separate presets from distinct brush engines
 Stage 0 | redraws only that part | dirty compute regions and a final whole image blit | State whether presentation copies count
+Specs overview | --force-device-scale-factor | fixed NSScreen backing scale | Record real scale and mark an unmet minimum
+Specs overview | Page.captureScreenshot | read persistent Metal image with getBytes | Name the last component verified
+Specs overview | temporary folder | explicit runtime fault switches in selftest | Require an independent failure for each mutation
+Stage 0 | /stage-0/ | SwiftPM executable from repository root | Give working directory and asset root
+Stage 0 | bench.mjs | compiled runner in Stage | Publish fixtures and schema independently
+Benchmark | element under the point | NSView tracking and mouse drag delivery | Describe capture semantics per phase
+Benchmark | Deactivated | key status on every trial window | Prove a normal trial keeps focus before testing loss
+Benchmark | browser | display link on the view | Give the clock, screen and callback source
+Benchmark | afterSwitch | use two color presets | Define single-brush behavior explicitly
+Benchmark | 150 ms | first callback work after lift | Also report synchronous work before callback separately in a future schema
+Windows frames | WriteableBitmap | blit subregions of one persistent texture | Measure bytes at the actual upload boundary
+Windows frames | resource cache | explicit texture lifetimes | Report cache policy or allocated surfaces
+Windows frames | ANGLE | native Metal | Record backend, driver visibility and unified memory
+Testing with real input | injected input | permission-gated process-local CGEvent and separate direct replay | State when a skipped system test leaves an evidence gap
+Stage 0 | Cancel | Escape via cancelOperation and loss of key status | Specify the action and give platform key equivalents separately
+
+## Where Mac experience affected the design
+
+I chose a view-local display link in common run loop modes so dragging continues to drive frames. A persistent backing image makes incremental shading independent of which drawable arrives next. The guide should name both requirements. I also chose a private document texture and ordered staging blits to avoid a CPU write racing an earlier draw. The serialized transfer winner alone cannot settle that choice. The guide should require a measurement with a sampling consumer and a separate measurement of CPU submission.
+
+I used the existing Command Line Tools with a per-process environment, SwiftPM's native build engine, and explicit Swift Testing framework paths. Those are launcher details for this installation. The portable guide should ask for a build, a failing test and a visible key window before work begins. The Mac page should include the exact commands and a warning that an agent's workspace permissions do not determine macOS privacy preflights.

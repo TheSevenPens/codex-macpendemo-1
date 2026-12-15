@@ -18,6 +18,7 @@ func logRow(_ fields: Any...) {
   lock.unlock()
 }
 func now() -> Double { CACurrentMediaTime() }
+var senders = [UInt: Int]()
 let hid = IOHIDManagerCreate(nil, 0)
 func reports() {
   guard IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted else {
@@ -25,10 +26,16 @@ func reports() {
     return
   }
   IOHIDManagerSetDeviceMatching(hid, ["DeviceUsagePage": 13] as CFDictionary)
-  IOHIDManagerRegisterInputReportCallback(
+  IOHIDManagerRegisterInputReportWithTimeStampCallback(
     hid,
-    { _, _, sender, _, id, _, length in
-      logRow("hid", now(), String(describing: sender), id, length)
+    { _, _, sender, _, id, _, length, stamp in
+      let arrival = now()
+      let key = UInt(bitPattern: sender)
+      if senders[key] == nil { senders[key] = senders.count }
+      var info = mach_timebase_info_data_t()
+      mach_timebase_info(&info)
+      let seconds = Double(stamp) * Double(info.numer) / Double(info.denom) / 1e9
+      logRow("hid", arrival, senders[key]!, id, length, seconds)
     }, nil)
   IOHIDManagerScheduleWithRunLoop(hid, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
   logRow("open", IOHIDManagerOpen(hid, 0))
@@ -62,13 +69,14 @@ class Pad: NSView {
     let native = e.type == .tabletPoint
     let tablet = native || e.subtype == .tabletPoint
     let p = convert(e.locationInWindow, from: nil)
-    if pen {
+    if pen && e.type != .mouseMoved {
       samples.append(t)
       point = SIMD2(Float(p.x), Float(p.y)) * Float(metal.contentsScale)
     }
     logRow(
       native ? "native" : tablet ? "tablet" : "mouse", phase, t, e.timestamp, e.type.rawValue,
-      e.locationInWindow.x, e.locationInWindow.y, e.pressure, tablet ? e.tilt.x : 0,
+      e.locationInWindow.x, e.locationInWindow.y, e.type == .mouseMoved ? Float.nan : e.pressure,
+      tablet ? e.tilt.x : 0,
       tablet ? e.tilt.y : 0, tablet ? e.rotation : 0, tablet ? e.tangentialPressure : 0,
       tablet ? e.absoluteX : 0, tablet ? e.absoluteY : 0,
       e.cgEvent?.getIntegerValueField(.eventSourceUserData) ?? 0)
@@ -136,7 +144,7 @@ func delay(_ seconds: Double) async { try? await Task.sleep(for: .seconds(second
   {
     let p = w.convertPoint(toScreen: NSPoint(x: 220, y: 220))
     let e = CGEvent(
-      mouseEventSource: nil, mouseType: .mouseMoved,
+      mouseEventSource: nil, mouseType: .leftMouseDragged,
       mouseCursorPosition: CGPoint(x: p.x, y: NSScreen.screens[0].frame.height - p.y),
       mouseButton: .left)!
     e.setIntegerValueField(.mouseEventSubtype, value: 1)

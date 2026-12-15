@@ -1,7 +1,7 @@
 # [Stage 0](stage-0) • Foundations
 
 [Brief](https://github.com/TheSevenPens/devnotes/issues/151) • macOS 27.2 arm64 • guide dc55a6572796baa0312613b188d98682723e1634
-Run commands from this directory. Checks and physical pen pending. Diagnostic canvas only, no editor or undo.
+Run commands from this directory. Automated checks passed. [Speed gate](PERFORMANCE.md) failed on the Dell. Physical pen pending. Diagnostic canvas only, no editor or undo.
 
 ## Reading log
 
@@ -28,3 +28,5 @@ Also consulted [Corpus v8](https://github.com/TheSevenPens/StrokeCorpus/blob/mai
 * [./run-checks.sh](run-checks.sh) runs Swift Testing and [--selftest](stage-0/main.swift). [Check report](CHECKS.md).
 * `./mac stage --gate` uses both screens in sequence. Keep the benchmark in front.
 * [Probe](probe/results/README.md) and [porting notes](ASSUMPTIONS.md).
+
+For the final comparison, also consulted the [Windows frame guidance](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-windows-app/3-frames-and-speed.md) on uploads and cache costs.
