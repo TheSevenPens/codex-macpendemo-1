@@ -4,7 +4,9 @@ Run ./mac probe from the repo for P4–7 or ./mac pen for the guided run. TSV ti
 
 [Guided v2 data](session.tsv) • [Round-by-round measurements](session.md) • [Protocol](../GUIDED-SESSION.md)
 
-## [Art Pen and Pro Pen 3 comparison](comparison.md)
+## [Art Pen, Pro Pen 2 and Pro Pen 3 comparison](comparison.md)
+
+[Pro Pen 2 rounds](pro-pen-2.md) · [Raw log](pro-pen-2.tsv). All eight rounds accepted.
 
 [Pro Pen 3 rounds](pro-pen-3.md) · [Resumed raw log](pro-pen-3.tsv). Seven accepted rounds and one explicit eraser skip.
 

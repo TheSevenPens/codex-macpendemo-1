@@ -1,24 +1,24 @@
 # What the Mac track should teach
 
-[Two-pen comparison](probe/results/comparison.md) · [Probe methods and limits](probe/results/README.md) · [Stage 0 timings](PERFORMANCE.md) · [Porting notes](ASSUMPTIONS.md)
+[Three-pen comparison](probe/results/comparison.md) · [Probe methods and limits](probe/results/README.md) · [Stage 0 timings](PERFORMANCE.md) · [Porting notes](ASSUMPTIONS.md)
 
 ## Start with delivery rate
 
 On this M4 Pro with macOS 27.2.1 and a Wacom DTH246, disable AppKit mouse coalescing for drawing. Capture every tablet reading immediately. Present the accumulated work once per display callback.
 
-The pen model matters. With merging on, the Art Pen KP701E and Pro Pen 3 ACP500 delivered 58.06 and 59.00 events/s. Across all four unmerged movement rounds they delivered 116.38 and 210.28 events/s. In round 6 the most common batch was two arrivals for the Art Pen and four for the Pro Pen 3. Avoid a fixed per-frame sample limit. See the [matched exercises and limitations](probe/results/comparison.md).
+The pen model matters. With merging on, the Art Pen KP701E, Pro Pen 2 and Pro Pen 3 ACP500 delivered 58.06, 58.69 and 59.00 events/s. Across all four unmerged movement rounds they delivered 116.38, 170.50 and 210.28 events/s. In round 6 the most common batch was two arrivals for the Art Pen, three for the Pro Pen 2 and four for the Pro Pen 3. Avoid a fixed per-frame sample limit. See the [matched exercises and limitations](probe/results/comparison.md).
 
 ## Which reports survived?
 
 Draft report | Verdict on this setup | Evidence and limits
 ---|---|---
 Movement limited to one event per refresh | Consistent with default pen delivery | 60 events in the busiest second at 59.96 Hz. Mouse-only motion was outside the scored protocol.
-Disabling merging fails to restore higher rates | Refuted for these pen drags | Peaks of 120/s for the Art Pen and 232/s for the Pro Pen 3 with merging disabled. The tablet’s raw rate remains unknown.
+Disabling merging fails to restore higher rates | Refuted for these pen drags | Peaks of 120/s for the Art Pen, 180/s for the Pro Pen 2 and 232/s for the Pro Pen 3 with merging disabled. The tablet’s raw rate remains unknown.
 A blocked main thread drops pen readings | Unresolved | The stall controls proved late-frame attribution during replay. They cannot establish real hardware packet loss.
 Simulated pressure always arrives as zero | Unresolved | Accessibility preflight failed, so no simulated event was sent.
-Presentation can take two refresh periods | Consistent with observed latency | Round 6 medians were 32.34 ms for the Art Pen and 32.20 ms for the Pro Pen 3. Round 5 reached 49.05 ms on the Art Pen. The probe did not record GPU completion or photons, so it cannot attribute the delay to a completed frame sitting in a queue.
+Presentation can take two refresh periods | Consistent with observed latency | Round 6 medians were 32.34 ms for the Art Pen, 48.95 ms for the Pro Pen 2 and 32.20 ms for the Pro Pen 3. Round 5 reached 49.05 ms on the Art Pen. The probe did not record GPU completion or photons, so it cannot attribute the delay to a completed frame sitting in a queue.
 
-All scored events used tablet-subtype drags. Keep native tablet point handling for other devices and interaction states. Art Pen proximity identified both ends. Pro Pen 3 eraser testing was skipped. Raw rotation varied on the Art Pen and stayed at zero on the Pro Pen 3, but this session had no controlled roll experiment. Stage 0 leaves live twist missing. A constant zero for tangent likewise cannot establish support. The observed pressure step is a property of this delivered sample set.
+All scored events used tablet-subtype drags. Keep native tablet point handling for other devices and interaction states. Proximity identified both ends of the Art Pen and Pro Pen 2. Pro Pen 3 eraser testing was skipped. Raw rotation varied on the Art Pen and stayed at zero on both Pro Pens, but this session had no controlled roll experiment. Stage 0 leaves live twist missing. A constant zero for tangent likewise cannot establish support. The observed pressure step is a property of this delivered sample set.
 
 ## Showing a 4000 × 3000 document
 
@@ -45,4 +45,4 @@ The functional checks passed, including cancellation, 30 partial versus full bac
 
 ## Is a Mac pen library worthwhile?
 
-Build a small AppKit adapter first. It should centralize coalescing policy, event carrier selection, tool identity and proximity, axis validity, timestamps, coordinate conversion, cancellation and diagnostic recording. Keep the guided participant experience and replay fixtures portable. The measured peaks of 120/s and 232/s makes a raw HID replacement premature. Revisit it if simultaneous, permissioned hardware and AppKit captures reveal missing samples or useful axes. Avoid requiring Input Monitoring for ordinary painting.
+Build a small AppKit adapter first. It should centralize coalescing policy, event carrier selection, tool identity and proximity, axis validity, timestamps, coordinate conversion, cancellation and diagnostic recording. Keep the guided participant experience and replay fixtures portable. The measured peaks of 120/s, 180/s and 232/s make a raw HID replacement premature. Revisit it if simultaneous, permissioned hardware and AppKit captures reveal missing samples or useful axes. Avoid requiring Input Monitoring for ordinary painting.
