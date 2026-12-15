@@ -9,6 +9,6 @@ From this checkout, run `./mac stage` to open the canvas and `./run-checks.sh` f
 
 Run `./mac tester` for the Stage 1 canvas or `./mac tester --guided` for the optional walkthrough. See [Stage 1 checks and status](STAGE1.md).
 
-## Painter engine
+## Stage 2A · Native Mac painter
 
-[Stage 2A engine checkpoint](stage-2a/README.md) runs headlessly with `./mac test`.
+Run `./mac studio` or `./mac bundle` for a local Studio.app. See [controls, limitations and checks](stage-2a/README.md). Paintings remain in memory until the window closes.

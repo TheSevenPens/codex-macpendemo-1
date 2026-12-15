@@ -12,7 +12,8 @@ public struct ViewMap {
   private func rotate(_ p: P, _ a: Double) -> P {
     P(cos(a) * p.x - sin(a) * p.y, sin(a) * p.x + cos(a) * p.y)
   }
-  var scale: P { P(mirror ? -zoom : zoom, zoom) }
+  public var vertical = false
+  package var scale: P { P(mirror ? -zoom : zoom, vertical ? -zoom : zoom) }
   public func screen(_ p: P) -> P { rotate(p * scale, angle) + pan }
   public func doc(_ p: P) -> P { rotate(p - pan, -angle) / scale }
 }
@@ -57,8 +58,11 @@ public final class Input {
 }
 public typealias JSON = [String: Any]
 public func read(_ file: String) -> JSON {
-  try! JSONSerialization.jsonObject(
-    with: Data(contentsOf: URL(fileURLWithPath: "shell/spec/" + file))) as! JSON
+  let base =
+    Bundle.main.url(forResource: "spec", withExtension: nil)
+    ?? URL(fileURLWithPath: "shell/spec", isDirectory: true)
+  return try! JSONSerialization.jsonObject(
+    with: Data(contentsOf: base.appendingPathComponent(file))) as! JSON
 }
 public let spec = read("benchmark.json")
 public func recording(_ key: String, _ indices: [Int], _ size: P) -> [[Sample]] {

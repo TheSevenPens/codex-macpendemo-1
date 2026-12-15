@@ -1,0 +1,188 @@
+import Cocoa
+import Core
+import MacShell
+
+final class Canvas: NSView {
+  weak var host: Studio!
+  let display = Display()
+  var link: CADisplayLink?
+  var scale = 1.0, oldSize = P.zero, pan = false, drag: P?, owner: Int?
+  var previousTime: Double?
+  var tools = [Int: Bool](), samples = [(Core.Phase, Sample)]()
+  var center: P { P(bounds.midX, bounds.midY) }
+  var doc: PaintDocument { host.model.current }
+  override var isFlipped: Bool { true }
+  override var acceptsFirstResponder: Bool { true }
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    wantsLayer = true
+    layer?.addSublayer(display.layer)
+  }
+  required init?(coder: NSCoder) { fatalError() }
+  override func viewDidMoveToWindow() {
+    link?.invalidate()
+    guard let window else { return }
+    link = displayLink(target: self, selector: #selector(tick))
+    link?.add(to: .main, forMode: .common)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(cancel), name: NSWindow.didResignKeyNotification, object: window)
+    resize()
+  }
+  override func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    resize()
+  }
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    resize()
+  }
+  func resize() {
+    guard let window, bounds.width > 0, bounds.height > 0, host != nil else { return }
+    let new = window.backingScaleFactor
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    display.layer.frame = bounds
+    display.layer.contentsScale = new
+    display.layer.drawableSize = convertToBacking(bounds).size
+    CATransaction.commit()
+    if oldSize == .zero {
+      scale = new
+      fit()
+    } else {
+      let p = doc.view.doc(oldSize / 2)
+      doc.view.zoom *= scale / new
+      scale = new
+      doc.view.pan += center - doc.view.screen(p)
+      doc.view.snap(scale)
+    }
+    oldSize = center * 2
+    display.pending = true
+  }
+  func fit() {
+    let dim = P(Double(doc.width), Double(doc.height))
+    let z = min((bounds.width - 32) / dim.x, (bounds.height - 32) / dim.y)
+    doc.view = ViewMap(z, 0, false, center - dim * z / 2)
+    display.pending = true
+  }
+  @objc func tick() {
+    drain()
+    if bounds.width > 0 { display.render(doc, scale) }
+  }
+  func drain() {
+    guard !samples.isEmpty else { return }
+    var finished = false
+    var i = 0
+    while i < samples.count {
+      if samples[i].0 == .down { previousTime = nil }
+      let t = samples[i].1.time
+      var end = i + 1
+      while end < samples.count && samples[end].0 == .move && samples[end].1.time == t { end += 1 }
+      if let start = previousTime, t > start && end - i > 1 {
+        for j in i..<end {
+          samples[j].1.time = start + (t - start) * Double(j - i + 1) / Double(end - i)
+        }
+      }
+      previousTime = t
+      i = end
+    }
+    for (phase, s) in samples {
+      switch phase {
+      case .down:
+        if !doc.layers[doc.selected].visible {
+          host.shell.message("Show the selected layer before painting.")
+        } else {
+          host.used = true
+          host.model.begin(s)
+        }
+      case .move: doc.append(s)
+      case .up:
+        doc.commit()
+        finished = true
+      case .cancel:
+        doc.cancel()
+        finished = true
+      case .hover: break
+      }
+    }
+    samples.removeAll(keepingCapacity: true)
+    display.pending = true
+    if finished { host.shell.refresh() }
+  }
+  @objc func cancel() {
+    samples.removeAll()
+    doc.cancel()
+    owner = nil
+    drag = nil
+    display.pending = true
+  }
+  override func cancelOperation(_ sender: Any?) { cancel() }
+  func proximity(_ e: NSEvent) {
+    let id = Int(e.deviceID)
+    tools[id] = e.isEnteringProximity ? e.pointingDeviceType == .eraser : nil
+    if !e.isEnteringProximity && owner == id { cancel() }
+  }
+  override func tabletProximity(with e: NSEvent) { proximity(e) }
+  func input(_ e: NSEvent) {
+    if e.type != .tabletPoint && e.subtype == .tabletProximity {
+      proximity(e)
+      return
+    }
+    let q = convert(e.locationInWindow, from: nil)
+    let p = P(q.x, q.y)
+    let tablet = e.type == .tabletPoint || e.subtype == .tabletPoint
+    let id = tablet ? Int(e.deviceID) : -1
+    let lift = e.type == .leftMouseUp
+    let pressure = tablet ? Double(e.pressure) : 0
+    let contact =
+      tablet
+      ? (!lift && (pressure > 0 || e.buttonMask.rawValue & 1 != 0))
+      : e.type == .leftMouseDown || e.type == .leftMouseDragged
+    if let start = drag {
+      if contact {
+        doc.view.pan += p - start
+        doc.view.snap(scale)
+        drag = p
+        display.pending = true
+        host.shell.refresh()
+      } else {
+        drag = nil
+      }
+      return
+    }
+    if owner == nil {
+      guard contact, bounds.contains(q), tablet || e.type == .leftMouseDown else { return }
+      window?.makeFirstResponder(self)
+      if pan {
+        drag = p
+        return
+      }
+    } else if owner != id {
+      return
+    }
+    let eraser = tools[id] == true
+    let s = Sample(
+      p, e.timestamp, tablet ? pressure : nil, tablet ? P(e.tilt.x, -e.tilt.y) * 90 : nil,
+      tablet ? (360 - Double(e.rotation)).truncatingRemainder(dividingBy: 360) : nil,
+      eraser ? 32 : 1, eraser ? "eraser" : tablet ? "pen" : "mouse", id)
+    samples.append((contact ? (owner == nil ? .down : .move) : .up, s))
+    owner = contact ? id : nil
+  }
+  override func mouseDown(with e: NSEvent) { input(e) }
+  override func mouseDragged(with e: NSEvent) { input(e) }
+  override func mouseUp(with e: NSEvent) { input(e) }
+  override func tabletPoint(with e: NSEvent) { input(e) }
+  override func rightMouseDown(with e: NSEvent) { if e.subtype == .tabletPoint { input(e) } }
+  override func rightMouseDragged(with e: NSEvent) { if e.subtype == .tabletPoint { input(e) } }
+  override func rightMouseUp(with e: NSEvent) { if e.subtype == .tabletPoint { input(e) } }
+  override func scrollWheel(with e: NSEvent) {
+    guard owner == nil else { return }
+    let q = convert(e.locationInWindow, from: nil)
+    doc.view.adjust(
+      about: P(q.x, q.y), scale: scale,
+      zoom: doc.view.zoom * scale
+        * exp(e.scrollingDeltaY * (e.hasPreciseScrollingDeltas ? 0.004 : 0.1)))
+    display.pending = true
+    host.shell.refresh()
+  }
+  override func resetCursorRects() { addCursorRect(bounds, cursor: pan ? .openHand : .crosshair) }
+}

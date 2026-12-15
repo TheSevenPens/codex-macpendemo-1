@@ -1,18 +1,31 @@
-# Stage 2A • First engine checkpoint
+# Stage 2A · Studio for Mac
 
-Run `./mac test` from the repository root. This checkpoint runs without a window or tablet. It follows the [engine order](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/implementation-order.md) from the Stage 1 working tree at 82bc1b1. Seven confirmed the two angle fixes. The full Stage 1 physical checklist remains untagged.
+Run `./mac studio` from the repository root or build a local application with `./mac bundle` and open `.build/Studio.app`. The bundle includes its own resources and uses an ad hoc signature for this Mac. It does not require Xcode's GUI. The build uses the Command Line Tools. No system settings or driver remapping are required.
 
-[Painter.swift](../shared/Painter.swift) uses the existing Sample, ViewMap and recording decoder. Each document owns its view, layer stack, active stroke and history. Brush settings and color follow the user across documents. A stroke accumulates maximum coverage in sparse 64 × 64 masks. Preview and commit use the same premultiplied RGBA calculation. Cancel discards the masks. History holds before and after tile data for changed tiles only, and retains deleted layers. The budget tracks pixel payloads plus estimates for layer operations, not total process memory.
+**Paintings live in memory.** The close dialog lets you keep painting or discard the document. There is no file saving or export at this stage. Theme, folded sections and window geometry persist separately. Studio prefers the Wacom display.
 
-[PainterTests.swift](../test/PainterTests.swift) covers the following cases.
+## Using Studio
 
-* Replay the fast fixture at 4000 × 3000 and compare a painted pixel across preview, commit, undo and redo.
-* Measure 0, 16 and 32 painted pixels at 5%, 45% and 80% pressure with a 10–80% curve. Check that a separate eraser curve leaves those widths intact.
-* Cross a 20% stroke and verify 20% coverage, then overlay another stroke for approximately 36%.
-* Erase through a rotated, mirrored and zoomed view. Check the red layer below, cancel, commit, undo, redo and resume painting.
-* Change focus to a 1001 × 777 document. Exercise layer operations, an edge tile and history eviction without changing the first document.
-* Paint 60 separate marks, then undo and redo 50. This is a focused history test. The full long-session workload remains outstanding.
+The document starts at 4000 × 3000 pixels with three transparent layers on white paper and the middle layer selected. Press B for Round. Tap E to toggle the eraser or hold E while drawing to erase temporarily. Use [ and ] for brush size. Round and Eraser remember separate pressure curves, smoothing, taper and opacity. Click the color swatch to adjust RGB or enter a six-digit hex color. Double-click the paper swatch for paper color.
 
-## Remaining work
+Hold Space and drag to pan. Scroll to zoom about the cursor. Use ⌘0 to fit and ⌘1 for one device pixel per document pixel. The 4 and 6 keys rotate by 15°, 5 resets rotation, and M mirrors horizontally. The status bar includes vertical mirroring and an editable angle. Undo and redo use ⌘Z and ⇧⌘Z.
 
-Smoothing, taper, complete view controls, saved-state tracking, live canvas integration, native shell, conformance, performance and physical qualification remain open. The guide provides web and Avalonia shells. No Mac shell was present in the pinned guide or in the upstream tree at f7e262a. A native window decision is needed before UI integration.
+## Implementation
+
+The [shell spec](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/painting-app-ui/shell-spec/README.md) supplied the [tokens, commands and icon paths](../shell/spec). The native [MacShell target](../shell/mac) uses AppKit. The menu bar belongs to macOS. Quit lives in the app menu. File has no other 2A command. The [client](main.swift) supplies a snapshot, command handling, values, held keys, and an app-owned canvas. The shell owns preferences, keyboard dispatch, the fixed regions, notices and popovers. The [control gallery](../shell/mac/Gallery.swift) opens with `./mac studio --gallery`.
+
+The [engine](../shared/Painter.swift) keeps a sparse 64 × 64 stroke mask, applies stroke opacity once and stores before and after tiles. End taper replays the smoothed path into a fresh mask on lift. The [canvas](Canvas.swift) queues input, spreads equal-time bursts within a frame and drains on a display link. It also drains before command changes to preserve ordering. The [Metal presenter](Display.swift) uploads changed tiles into a document-sized texture. The same [view](../shared/Navigation.swift) maps input and display. Brush settings follow the user, while view, layer stack and history belong to each document.
+
+## Verification on December 15, 2026
+
+Run `./run-checks.sh` for all 16 core tests, the Stage 0 and 1 native self-tests and Studio. Run `./mac studio --selftest` for Studio only. It uses temporary preferences, synthetic events and recorded strokes. It exits automatically. The packaged executable passed from a working directory outside the repository root's normal launch context.
+
+* [Shell checks](../shell/mac/Checks.swift) exercise both themes at 1240 × 800 and 960 × 600. They cover region and control dimensions, command labels and keys, tooltips and accessible names, number widths, fixed canvas geometry, picker containment and dismissal, key routing, stable rows and the status prefix. The Mac canvas is 758 × 742 at the reference size. AppKit manages menu, tooltip and sheet geometry. C15 applies from 2B.
+* Run `python3 shell/check-faults.py` after building Studio. The checks rejected changes to dock width, layer height, number field width, the eraser shortcut and the light panel color in isolated copies of the specs.
+* [Studio checks](Checks.swift) compare Metal output with document pixels at 100% and 90° rotation at 1, 1.25, 1.5, 2, 2.25 and 3× backing scales. They also exercise recorded replay, exact redo, a local AppKit mouse event through a transformed view, a hidden layer, E tap and hold, opacity drag grouping, and document isolation at 1001 × 777. These are offscreen texture comparisons and local events. They do not establish physical pen accuracy or screenshot fidelity.
+* [Core checks](../test/PainterTests.swift) cover pressure, smoothing, catch-up, taper, view navigation, opacity, layer edits, cancellation, erasing and tile history.
+* [Long history](History.swift) replays a fixed sequence of 50 placed strokes four times from 17 source recordings, with three opacity changes. After 203 edits, undoing 50 restored the entire layer array at edit 153. Redo restored the final layer array. The 512 MiB run peaked at 39,715,200 accounted bytes and kept all 203 edits. The 20 MiB run peaked at 20,955,392 bytes and kept 90, dropping 113. Figures count tile payloads and estimates for layer edits, excluding process overhead.
+
+## Qualification still open
+
+The native checks cover a subset of shell conformance. OS-owned surfaces, full fault coverage, accessibility at larger text sizes, a physical screen capture, the remaining pressure and performance workloads and the full speed gate have not been qualified. The gallery exercises representative controls. The app has no saved-document format. No Stage 2A completion tag. Real-pen acceptance is deferred until the end of the painting app run, after 2B. The earlier Stage 1 feedback on angle fixes is recorded separately.

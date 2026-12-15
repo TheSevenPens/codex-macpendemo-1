@@ -42,3 +42,7 @@ Automated checks passed. Seven confirmed tilt and rotation on the Cintiq. Other 
 [Checks and limitations](STAGE1.md) · [Automated runner](run-checks.sh) · [Performance](PERFORMANCE.md) · [Spec](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md)
 
 Additional reading in the pinned guide, under docs/build-a-pen-web-app. Reviewed stage-1-pen-tester, checklist, 6-live-input, performance, the applicable check tables for Layers 0–5, and implementation-order. No other implementation used.
+
+## [Stage 2A · Studio](stage-2a/README.md)
+
+Use `./mac studio` for the native AppKit window, `./mac studio --gallery` for the control gallery and `./mac studio --selftest` for unattended checks. Build a standalone copy with `./mac bundle`. The 2A engine checkpoint at 995da7b continues from the Stage 1 working tree. The Mac shell was built locally at Seven’s request because the pinned guide supplied only web and Windows implementations. It reads the pinned shell JSON files unchanged. Shell and canvas regression checks passed. Full qualification remains open. Physical testing waits until after 2B.

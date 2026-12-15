@@ -1,0 +1,109 @@
+import Cocoa
+import Core
+
+extension Shell {
+  package func exercise(_ theme: String) {
+    func check(_ ok: Bool, _ reason: String) {
+      if !ok {
+        NSLog("FAILED %@", reason)
+        exit(1)
+      }
+    }
+    run("view.theme" + theme)
+    let canvas = client.canvas
+    let frame = canvas.frame
+    Gallery(self).check()
+    run("view.theme" + theme)
+    check(
+      frame.width >= 744 && frame.height >= 700 && scroll.frame.width == 240
+        && right.frame.width == 240 && tabs.frame.height == 30 && status.frame.height == 28, "C1")
+    var keys = Set<String>()
+    for c in table {
+      let id = c["id"] as! String
+      if c["menu"] is String {
+        let expected = id == "file.quit" ? "Studio" : c["menu"] as! String
+        let item = items[id]!
+        check(
+          item.title == c["label"] as! String
+            && (item.menu?.title == expected || id == "file.quit"), "C2 " + id)
+        check(
+          item.keyEquivalent == shortcut((c["keys"] as! [String]).first ?? "").0, "C2 key " + id)
+      }
+      for k in c["keys"] as! [String] { check(keys.insert(k).inserted, "C9 " + k) }
+    }
+    for (id, b) in buttons {
+      if command(id)["icon"] != nil {
+        check(b.image != nil && b.toolTip != nil && b.accessibilityLabel() == b.toolTip, "C3 " + id)
+        check(b.frame.height == (id.hasPrefix("tool") ? 28 : 24), "C4 " + id)
+      }
+    }
+    check(
+      headers.values.allSatisfy { $0.frame.height == 28 }
+        && layers.allSatisfy { $0.frame.height == 40 }, "C4 headers")
+    for s in settings + [opacity] {
+      check(s.frame.height == 28 && s.frame.maxX <= 240, "C4 row")
+      if s.field.superview != nil {
+        let widest =
+          String(Int(s.slider.minValue < 0 ? s.slider.minValue : s.slider.maxValue)) + s.unit
+        let w = (widest as NSString).size(withAttributes: [.font: s.field.font!]).width
+        check(s.field.frame.width >= w + 4 && s.field.frame.width == 48, "C5 " + widest)
+      }
+    }
+    let first = settings[0]
+    buttons["tool.eraser"]!.performClick(nil)
+    run("brush.larger")
+    check(
+      first === settings[0] && first.slider.doubleValue == current.values["size"]
+        && current.checked.contains("tool.eraser"), "C13")
+    run("tool.brush")
+    for section in sections {
+      fold(section)
+      check(canvas.frame == frame, "C6 fold")
+      fold(section)
+    }
+    for _ in 0..<10 { run("layer.new") }
+    message("Test notice")
+    line.stringValue = String(repeating: "text", count: 400)
+    layout()
+    check(canvas.frame == frame && current.layers.count == 13, "C6 layers")
+    for _ in 0..<10 { run("edit.undo") }
+    for key in ["color.fg", "paper.color"] {
+      choose(key)
+      check(root.bounds.contains(picker.frame) && canvas.frame == frame, "C7")
+      let p = NSPoint(x: frame.midX, y: frame.midY)
+      check(
+        consume(.leftMouseDown, p) && picker.isHidden && consume(.leftMouseDragged, p)
+          && consume(.leftMouseUp, p) && !blocking, "C8")
+    }
+    check(palette["panel"] == (theme == "Dark" ? "#22262e" : "#f7f8fa"), "C10")
+    window.setContentSize(NSSize(width: 960, height: 600))
+    layout()
+    check(
+      left.frame.width == 240 && left.frame.height >= scroll.frame.height
+        && settings.allSatisfy {
+          $0.frame.maxX <= left.bounds.width && $0.frame.maxY <= left.bounds.height
+        } && line.frame.width > 0, "C11")
+    window.setContentSize(NSSize(width: 1240, height: 800))
+    layout()
+    let keyEvent = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: [], timestamp: 1,
+      windowNumber: window.windowNumber, context: nil, characters: "]",
+      charactersIgnoringModifiers: "]", isARepeat: false, keyCode: 30)!
+    first.field.selectText(nil)
+    check(!key(keyEvent), "C12 editing")
+    window.makeFirstResponder(first.slider)
+    let value = first.slider.doubleValue
+    check(key(keyEvent) && first.slider.doubleValue > value, "C12 slider")
+    window.makeFirstResponder(canvas)
+    check(line.stringValue.hasPrefix("\(current.width) × \(current.height) px"), "C14")
+    check(canvas.frame == frame, "C6 end")
+    notice.isHidden = true
+    print("Shell \(theme) passed native layout, command, control, picker and focus checks")
+  }
+  package func capture(_ path: String) {
+    root.layoutSubtreeIfNeeded()
+    let rep = root.bitmapImageRepForCachingDisplay(in: root.bounds)!
+    root.cacheDisplay(in: root.bounds, to: rep)
+    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+  }
+}

@@ -150,3 +150,71 @@ private func tap(_ app: Painter, _ p: P, _ pressure: Double = 1, _ kind: String 
   }
   #expect(d.historyBytes == bytes && bytes == 60 * 64 * 64 * 4)
 }
+
+@Test func viewNavigation() {
+  for scale in [1.0, 1.25, 1.5, 2, 2.25, 3] {
+    var v = ViewMap(0.59 / scale)
+    let p = P(130, 210)
+    v.step(true, center: p, scale: scale)
+    #expect(abs(v.zoom * scale - 2 / 3) < 1e-10)
+    v.step(true, center: p, scale: scale)
+    #expect(abs(v.zoom * scale - 1) < 1e-10)
+    #expect(abs(v.pan.x * scale - (v.pan.x * scale).rounded()) < 1e-9)
+    let anchor = v.doc(p)
+    v.adjust(about: p, scale: scale, zoom: 2.5, degrees: 30, flipX: true, flipY: true)
+    let q = v.screen(anchor)
+    #expect(abs(q.x - p.x) + abs(q.y - p.y) < 1e-8)
+    v.adjust(about: p, scale: scale, degrees: 90, flipX: true)
+    let axis = v.documentVector(P(1, 0))
+    #expect(abs(axis.x) < 1e-10 && abs(axis.y - 1) < 1e-10)
+  }
+}
+@Test func smoothingAndCatchUp() {
+  let a = Painter()
+  let d = a.current
+  func jitter(_ amount: Double) -> (Double, Double) {
+    a.round.smoothing = 1
+    a.round.pressureMode = 1
+    a.round.amount = amount
+    a.round.pressureAmount = amount
+    var dy = 0.0
+    var dp = 0.0
+    for i in 0..<100 {
+      let s = Sample(
+        P(10 + Double(i), i % 2 == 0 ? 95 : 105), Double(i) * 0.004, i % 2 == 0 ? 0.1 : 0.3)
+      let prev = d.smoothed
+      if i == 0 { a.begin(s) } else { d.append(s) }
+      if let prev, let now = d.smoothed {
+        dy += abs(now.0.y - prev.0.y)
+        dp += abs(now.1 - prev.1)
+      }
+    }
+    d.cancel()
+    return (dy, dp)
+  }
+  let full = jitter(0)
+  let smooth = jitter(50)
+  #expect(full.0 == 990 && abs(full.1 - 19.8) < 1e-6)
+  #expect(smooth.0 < full.0 / 2 && smooth.1 < full.1 / 2)
+  a.round.smoothing = 2
+  a.round.amount = 100
+  a.begin(Sample(P(30, 30), 0, 1))
+  d.append(Sample(P(140, 30), 0.02, 1))
+  #expect(d.pixel(140, 30) == white)
+  d.append(Sample(P(250, 30), 0.03, 0))
+  d.commit()
+  #expect(d.pixel(140, 30) == black && d.pixel(180, 30) == white)
+}
+@Test func taperJoins() {
+  let a = Painter()
+  let d = a.current
+  a.round.size = 200
+  a.round.taper = 150
+  a.round.endTaper = true
+  a.begin(Sample(P(20.5, 150.5), 0, 1))
+  d.append(Sample(P(720.5, 150.5), 1, 1))
+  #expect(d.pixel(22, 170) == white && d.pixel(400, 170) == black)
+  d.commit()
+  #expect(d.pixel(718, 170) == white)
+  #expect((20...720).allSatisfy { d.pixel($0, 150) != white })
+}

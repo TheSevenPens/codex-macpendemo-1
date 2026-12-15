@@ -1,8 +1,10 @@
 import Foundation
 
-struct PaintBrush {
-  var size = 16.0, opacity = 1.0, low = 0.0, high = 1.0, bend = 0.0, minimum = 0.0
-  func diameter(_ pressure: Double) -> Double {
+package struct PaintBrush {
+  package var size = 16.0, opacity = 1.0, low = 0.0, high = 1.0, bend = 0.0, minimum = 0.0
+  package var smoothing = 0, pressureMode = 0
+  package var amount = 50.0, pressureAmount = 30.0, taper = 0.0, endTaper = false
+  package func diameter(_ pressure: Double) -> Double {
     guard pressure > low else { return 0 }
     let t = pressure >= high ? 1 : pow((pressure - low) / (high - low), pow(4, -bend))
     return max(minimum, size * t)
@@ -10,7 +12,7 @@ struct PaintBrush {
 }
 
 // Premultiplied 8-bit RGBA. Blank tiles are absent.
-typealias Pixel = SIMD4<UInt8>
+package typealias Pixel = SIMD4<UInt8>
 private typealias Tile = [Pixel]
 private let edge = 64
 private let area = edge * edge
@@ -24,15 +26,65 @@ private final class PaintStroke {
   let brush: PaintBrush, color: Pixel, erase: Bool
   var masks = [Int: [UInt8]]()
   var last: (P, Double)?
-  var remaining = 0.0
+  var remaining = 0.0, travel = 0.0
+  var changed = Set<Int>()
+  var lastTime: Double?, filtered: P?, filteredForce = 0.0, tip: P?
+  var points = [(P, Double)]()
+  var total: Double?
+  func receive(_ sample: Sample, view: ViewMap, width: Int, height: Int) {
+    let f = sample.kind == "mouse" ? 1 : sample.pressure ?? 0
+    guard f > 0, sample.p.x.isFinite, sample.p.y.isFinite else { return }
+    let p = view.doc(sample.p)
+    let dt = max(0, sample.time - (lastTime ?? sample.time))
+    func gain(_ ms: Double, _ amount: Double) -> Double {
+      if lastTime == nil || amount == 0 { return 1 }
+      return 1 - exp(-dt / (ms * 0.001 * pow(amount / 100, 1.6)))
+    }
+    let previous = filtered ?? p
+    var q = p
+    if brush.smoothing == 1 { q = previous + (p - previous) * gain(160, brush.amount) }
+    filteredForce +=
+      (f - filteredForce) * (brush.pressureMode == 1 ? gain(120, brush.pressureAmount) : 1)
+    lastTime = sample.time
+    tip = p
+    if brush.smoothing == 2 {
+      let v = p - previous
+      let length = hypot(v.x, v.y)
+      let slack = brush.amount * 0.5 / view.zoom
+      if length <= slack {
+        filtered = previous
+        return
+      }
+      q = p - v * (slack / length)
+    }
+    filtered = q
+    append(q, filteredForce, width: width, height: height)
+  }
+  func finish(width: Int, height: Int) {
+    if let tip, tip != last?.0 { append(tip, filteredForce, width: width, height: height) }
+    guard brush.endTaper, brush.taper > 0, travel > 0 else { return }
+    total = travel
+    let path = points
+    changed.formUnion(masks.keys)
+    masks.removeAll()
+    last = nil
+    travel = 0
+    for (p, f) in path { append(p, f, width: width, height: height) }
+  }
   init(_ brush: PaintBrush, _ color: Pixel, _ erase: Bool) {
     self.brush = brush
     self.color = erase ? Pixel(repeating: 255) : color
     self.erase = erase
   }
   func append(_ point: P, _ force: Double, width: Int, height: Int) {
-    func dab(_ p: P, _ pressure: Double) {
-      let d = brush.diameter(pressure)
+    if brush.endTaper && brush.taper > 0 && total == nil { points.append((point, force)) }
+    func dab(_ p: P, _ pressure: Double, _ distance: Double = 0) {
+      var d = brush.diameter(pressure)
+      if brush.taper > 0 && d > 0 {
+        let arc = travel + distance
+        let t = max(0, min(1, min(arc, (total ?? .infinity) - arc) / brush.taper))
+        d = max(brush.minimum, max(min(1, d), d * t * t * (3 - 2 * t)))
+      }
       remaining = max(0.5, d * 0.15)
       guard d > 0 else { return }
       let r = d / 2 + 0.5
@@ -41,15 +93,22 @@ private final class PaintStroke {
       let top = max(0, Int(floor(p.y - r)))
       let bottom = min(height, Int(ceil(p.y + r)))
       guard left < right, top < bottom else { return }
-      for y in top..<bottom {
-        for x in left..<right {
-          let a = r - hypot(Double(x) + 0.5 - p.x, Double(y) + 0.5 - p.y)
-          guard a > 0 else { continue }
-          let id = y / edge * ((width + edge - 1) / edge) + x / edge
-          let i = y % edge * edge + x % edge
-          let value = UInt8((min(1, a) * 255).rounded())
-          if (masks[id]?[i] ?? 0) < value {
-            masks[id, default: Array(repeating: 0, count: area)][i] = value
+      for ty in top / edge...(bottom - 1) / edge {
+        for tx in left / edge...(right - 1) / edge {
+          let id = ty * ((width + edge - 1) / edge) + tx
+          changed.insert(id)
+          masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
+            mask in
+            for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
+              for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
+                let a = r - hypot(Double(x) + 0.5 - p.x, Double(y) + 0.5 - p.y)
+                guard a > 0 else { continue }
+
+                let i = y % edge * edge + x % edge
+                let value = UInt8((min(1, a) * 255).rounded())
+                mask[i] = max(mask[i], value)
+              }
+            }
           }
         }
       }
@@ -68,17 +127,18 @@ private final class PaintStroke {
     var distance = remaining
     while distance <= length {
       let t = distance / length
-      dab(start + v * t, f + (force - f) * t)
+      dab(start + v * t, f + (force - f) * t, distance)
       distance += remaining
     }
     remaining = distance - length
+    travel += length
   }
 }
 
-final class PaintDocument {
-  struct Layer {
-    let name: String
-    var opacity = 1.0, visible = true
+package final class PaintDocument {
+  package struct Layer: Equatable {
+    package let name: String
+    package var opacity = 1.0, visible = true
     fileprivate var tiles = [Int: Tile]()
   }
   private struct Change {
@@ -90,6 +150,7 @@ final class PaintDocument {
     case delete(Int, Layer)
     case opacity(Int, Double, Double)
     case visibility(Int, Bool)
+    case paper(Pixel, Bool, Pixel, Bool)
     var bytes: Int {
       switch self {
       case .paint(_, let changes):
@@ -100,64 +161,134 @@ final class PaintDocument {
     }
   }
   private var nextNumber = 4
-  func addLayer() {
+  package func addLayer() {
     guard stroke == nil else { return }
     record(.insert(selected + 1, Layer(name: "Layer \(nextNumber)")))
     nextNumber += 1
   }
-  func deleteLayer() {
+  package func deleteLayer() {
     guard stroke == nil, layers.count > 1 else { return }
     record(.delete(selected, layers[selected]))
   }
-  func setOpacity(_ value: Double) {
+  package func setOpacity(_ value: Double) {
     let clipped = max(0, min(1, value))
     guard stroke == nil, layers[selected].opacity != clipped else { return }
     record(.opacity(selected, layers[selected].opacity, clipped))
   }
-  func toggleVisibility() {
+  package func toggleVisibility() {
     guard stroke == nil else { return }
     record(.visibility(selected, layers[selected].visible))
   }
-  let width: Int, height: Int, budget: Int
-  var view = ViewMap()
-  private(set) var layers = (1...3).map { Layer(name: "Layer \($0)") }, selected = 1
+  package let width: Int, height: Int, budget: Int
+  package var view = ViewMap()
+  package private(set) var layers = (1...3).map { Layer(name: "Layer \($0)") }, selected = 1
   private var stroke: PaintStroke?
   private var past = [Edit](), future = [Edit]()
-  private(set) var historyBytes = 0
-  init(_ width: Int = 4000, _ height: Int = 3000, budget: Int = 512 * 1024 * 1024) {
+  package private(set) var historyBytes = 0
+  package init(_ width: Int = 4000, _ height: Int = 3000, budget: Int = 512 * 1024 * 1024) {
     self.width = width
     self.height = height
     self.budget = budget
   }
-  func select(_ i: Int) {
+  package func select(_ i: Int) {
     if stroke == nil && layers.indices.contains(i) { selected = i }
   }
-  func begin(_ brush: PaintBrush, color: Pixel, erase: Bool) {
+  package func begin(_ brush: PaintBrush, color: Pixel, erase: Bool) {
+    guard layers[selected].visible else { return }
     stroke = PaintStroke(brush, color, erase)
   }
-  func append(_ sample: Sample) {
+  package func append(_ sample: Sample) {
     guard sample.kind != "touch" else { return }
-    stroke?.append(
-      view.doc(sample.p), sample.kind == "mouse" ? 1 : sample.pressure ?? 0, width: width,
-      height: height)
+    stroke?.receive(sample, view: view, width: width, height: height)
   }
-  func pixel(_ x: Int, _ y: Int) -> Pixel {
+  package func pixel(_ x: Int, _ y: Int) -> Pixel {
     precondition((0..<width).contains(x) && (0..<height).contains(y))
     let id = y / edge * ((width + edge - 1) / edge) + x / edge
     let i = y % edge * edge + x % edge
-    var result = Pixel(repeating: 255)
+    var result = showPaper ? paper : Pixel(repeating: ((x / 12 + y / 12) % 2 == 0 ? 212 : 242))
+    result.w = 255
     for (n, layer) in layers.enumerated() where layer.visible {
       var color = layer.tiles[id]?[i] ?? .zero
       if n == selected, let s = stroke, let mask = s.masks[id] {
         color = composite(color, s.color, s.brush.opacity * Double(mask[i]) / 255, erase: s.erase)
       }
-      result = composite(result, color, layer.opacity, erase: false)
+      result = composite(
+        result, color, n == selected ? previewOpacity ?? layer.opacity : layer.opacity, erase: false
+      )
     }
     return result
   }
-  func cancel() { stroke = nil }
-  func commit() {
+  private var invalid = Set<Int>()
+  package var canUndo: Bool { !past.isEmpty }
+  package var canRedo: Bool { !future.isEmpty }
+  package var dirty: Bool { !past.isEmpty || dropped || stroke != nil }
+  private var dropped = false
+  package var active: Bool { stroke != nil }
+  package private(set) var paper = Pixel(repeating: 255), showPaper = true
+  package func setPaper(_ color: Pixel, visible: Bool) {
+    guard stroke == nil && (color != paper || visible != showPaper) else { return }
+    record(.paper(paper, showPaper, color, visible))
+  }
+  package var historyCount: Int { past.count }
+  package var smoothed: (P, Double)? {
+    guard let s = stroke, let p = s.filtered else { return nil }
+    return (p, s.filteredForce)
+  }
+  package var previewOpacity: Double?
+  package func invalidateAll() {
+    for layer in layers { invalid.formUnion(layer.tiles.keys) }
+  }
+  package func flush(_ upload: (Int, Int, Int, Int, [Pixel]) -> Void) {
+    if let s = stroke {
+      invalid.formUnion(s.changed)
+      s.changed.removeAll(keepingCapacity: true)
+    }
+    let columns = (width + edge - 1) / edge
+    var buffer = Tile(repeating: .zero, count: area)
+    for id in invalid {
+      let x = id % columns * edge
+      let y = id / columns * edge
+      let w = min(edge, width - x)
+      let h = min(edge, height - y)
+      // Resolve dictionary entries once per tile. Untouched layers cost no pixel loop.
+      if showPaper {
+        buffer.withUnsafeMutableBufferPointer { $0.update(repeating: paper) }
+      } else {
+        for j in 0..<h {
+          for i in 0..<w {
+            let v: UInt8 = ((x + i) / 12 + (y + j) / 12) % 2 == 0 ? 212 : 242
+            buffer[j * edge + i] = Pixel(v, v, v, 255)
+          }
+        }
+      }
+      for (n, layer) in layers.enumerated() where layer.visible {
+        let tile = layer.tiles[id]
+        let live = n == selected ? stroke : nil
+        let mask = live?.masks[id]
+        guard tile != nil || mask != nil else { continue }
+        let opacity = n == selected ? previewOpacity ?? layer.opacity : layer.opacity
+        for i in 0..<area {
+          var c = tile?[i] ?? .zero
+          if let live, let mask, mask[i] > 0 {
+            c = composite(
+              c, live.color, live.brush.opacity * Double(mask[i]) / 255, erase: live.erase)
+          }
+          if c.w > 0 { buffer[i] = composite(buffer[i], c, opacity, erase: false) }
+        }
+      }
+      upload(x, y, w, h, buffer)
+    }
+    invalid.removeAll(keepingCapacity: true)
+  }
+  package func cancel() {
+    if let s = stroke { invalid.formUnion(s.masks.keys) }
+    stroke = nil
+  }
+  package func commit() {
     guard let s = stroke else { return }
+    s.finish(width: width, height: height)
+    invalid.formUnion(s.masks.keys)
+    invalid.formUnion(s.changed)
     stroke = nil
     var changes = [Change]()
     for (id, mask) in s.masks {
@@ -180,12 +311,28 @@ final class PaintDocument {
     future.removeAll()
     past.append(edit)
     historyBytes += edit.bytes
-    while historyBytes > budget && !past.isEmpty { historyBytes -= past.removeFirst().bytes }
+    while historyBytes > budget && !past.isEmpty {
+      dropped = true
+      historyBytes -= past.removeFirst().bytes
+    }
   }
   private func apply(_ edit: Edit, _ forward: Bool) {
     switch edit {
     case .paint(let i, let changes):
+      invalid.formUnion(changes.map { $0.index })
+      selected = i
+    case .opacity(let i, _, _), .visibility(let i, _):
+      invalid.formUnion(layers[i].tiles.keys)
+      selected = i
+    case .delete(_, let layer): invalid.formUnion(layer.tiles.keys)
+    case .insert, .paper: break
+    }
+    switch edit {
+    case .paint(let i, let changes):
       for c in changes { layers[i].tiles[c.index] = forward ? c.after : c.before }
+    case .paper(let a, let b, let c, let d):
+      paper = forward ? c : a
+      showPaper = forward ? d : b
     case .insert(let i, let layer):
       if forward {
         layers.insert(layer, at: i)
@@ -206,34 +353,39 @@ final class PaintDocument {
     case .visibility(let i, let visible): layers[i].visible = forward ? !visible : visible
     }
   }
-  func undo() {
+  package func undo() {
     guard stroke == nil, let e = past.popLast() else { return }
     apply(e, false)
     future.append(e)
   }
-  func redo() {
+  package func redo() {
     guard stroke == nil, let e = future.popLast() else { return }
     apply(e, true)
     past.append(e)
   }
 }
 
-final class Painter {
-  private(set) var documents = [PaintDocument()]
-  private(set) var front = 0
-  var current: PaintDocument { documents[front] }
-  var round = PaintBrush(), eraser = PaintBrush(), erasing = false
-  var color = Pixel(0, 0, 0, 255)
-  func add(_ doc: PaintDocument) {
+package final class Painter {
+  package init() {}
+  package private(set) var documents = [PaintDocument()]
+  package private(set) var front = 0
+  package var current: PaintDocument { documents[front] }
+  package var round = PaintBrush(), eraser = PaintBrush(), erasing = false
+  package var brush: PaintBrush {
+    get { erasing ? eraser : round }
+    set { if erasing { eraser = newValue } else { round = newValue } }
+  }
+  package var color = Pixel(0, 0, 0, 255)
+  package func add(_ doc: PaintDocument) {
     documents.append(doc)
     focus(documents.count - 1)
   }
-  func focus(_ i: Int) {
+  package func focus(_ i: Int) {
     guard documents.indices.contains(i), i != front else { return }
     current.cancel()
     front = i
   }
-  func begin(_ s: Sample) {
+  package func begin(_ s: Sample) {
     guard s.kind != "touch" else { return }
     let erase = erasing || s.isEraser
     current.begin(erase ? eraser : round, color: color, erase: erase)
