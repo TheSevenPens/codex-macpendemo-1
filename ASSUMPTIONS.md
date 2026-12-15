@@ -45,3 +45,15 @@ Stage 0 | Cancel | Escape via cancelOperation and loss of key status | Specify t
 I chose a view-local display link in common run loop modes so dragging continues to drive frames. A persistent backing image makes incremental shading independent of which drawable arrives next. The guide should name both requirements. I also chose a private document texture and ordered staging blits to avoid a CPU write racing an earlier draw. The serialized transfer winner alone cannot settle that choice. The guide should require a measurement with a sampling consumer and a separate measurement of CPU submission.
 
 I used the existing Command Line Tools with a per-process environment, SwiftPM's native build engine, and explicit Swift Testing framework paths. Those are launcher details for this installation. The portable guide should ask for a build, a failing test and a visible key window before work begins. The Mac page should include the exact commands and a warning that an agent's workspace permissions do not determine macOS privacy preflights.
+
+## What changed after physical use
+
+Page or brief | Assumption | Observed problem | Portable revision
+---|---|---|---
+Mac probe, “single command” | The participant should launch the test | Terminal work interrupted drawing | The operator launches a ready screen and verifies the mapped display
+Mac probe, “on each display” | Moving the window moves the pen | The Dell is outside the Cintiq mapping | Separate display-only workloads from physical input targets
+Mac probe, original implementation | Window chrome can carry instructions | The participant missed timed prompts | Put the action and remaining time inside the participant’s field of view
+Mac probe, “fast zigzags” | A fixed traversal time suits any display | One second across a 24-inch display was too fast | Calibrate physical reach and speed, and log the protocol version
+Mac probe, original implementation | An initial wait implies readiness | A person needs a predictable movement cue | Use contact, a visible countdown and an explicit scoring boundary in guided tests
+
+I initially treated the window title as an adequate prompt and assumed the second display was reachable. Both choices failed in use. The final [participant protocol](probe/GUIDED-SESSION.md) belongs in the shared guide. The AppKit and Metal code belongs in the Mac implementation.

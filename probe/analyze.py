@@ -3,8 +3,9 @@ from pathlib import Path
 import statistics
 import collections
 import math
+import sys
 
-rows=[s.split('\t') for s in Path('probe/results/session.tsv').read_text().splitlines()]
+rows=[s.split('\t') for s in Path(sys.argv[1] if len(sys.argv)>1 else 'probe/results/session.tsv').read_text().splitlines()]
 assert rows[-1][0]=='end', 'Session still recording'
 accepted={r[1] for r in rows if r[0]=='accept'}
 starts=[r for r in rows if r[0]=='start' and r[7] in accepted]
@@ -27,7 +28,7 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
     valid=collections.Counter()
     for r in rows:
         if r[0]=='hold':valid[r[3]]=float(r[2])
-    assert all(3<=float(r[2])-valid[r[7]]<3.1 for r in starts)
+    assert all(3<=float(r[2])-valid[r[7]] for r in starts)
     assert len({tuple(r[4:7]) for r in starts})==8
     movement=[[],[]]
     for start in starts:

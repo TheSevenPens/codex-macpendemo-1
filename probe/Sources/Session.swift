@@ -146,6 +146,7 @@ final class Session: NSObject, NSWindowDelegate {
   @objc func begin() {
     guard state == .welcome else { return }
     file = openLog()
+    if !checking { NSLog("Saving to %@", out) }
     logRow("protocol", "Cintiq guided v2", "hold 3s", "zigzag cycle 8s")
     if !checking { reports() }
     for v in [intro, descriptionLine, hint, start] as [NSView] { v.isHidden = true }
@@ -388,6 +389,7 @@ final class Session: NSObject, NSWindowDelegate {
       try! rep.representation(using: .png, properties: [:])!.write(
         to: URL(fileURLWithPath: ".cache/start.png"))
     }
+    precondition(out != "probe/results/session.tsv" && !FileManager.default.fileExists(atPath: out))
     precondition(root.bounds.height == 724)
     precondition(state == .welcome && file == nil && !start.isHidden)
     begin()

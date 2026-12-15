@@ -1,7 +1,7 @@
 # [Stage 0](stage-0) • Foundations
 
 [Brief](https://github.com/TheSevenPens/devnotes/issues/151) • macOS 27.2 arm64 • guide dc55a6572796baa0312613b188d98682723e1634
-Run commands from this directory. Automated checks passed. [Speed gate](PERFORMANCE.md) failed on the Dell. Physical pen pending. Diagnostic canvas only, no editor or undo.
+Run commands from this directory. Automated checks passed. [Speed gate](PERFORMANCE.md) failed on the Dell. [Cintiq probe completed](probe/results/session.md). Stage 0 remains untagged pending speed qualification. [Final review](REVIEW.md). Diagnostic canvas only, no editor or undo.
 
 ## Reading log
 

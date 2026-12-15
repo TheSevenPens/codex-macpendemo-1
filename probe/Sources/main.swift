@@ -8,13 +8,14 @@ let gpu = MTLCreateSystemDefaultDevice()!
 let queue = gpu.makeCommandQueue()!
 let checking = CommandLine.arguments.contains("--guide-check")
 let pen = checking || CommandLine.arguments.contains("--pen")
-let out = "probe/results/" + (pen ? "session" : "machine") + ".tsv"
+let out = pen ? "probe/results/session-\(UUID().uuidString).tsv" : "probe/results/machine.tsv"
 func openLog() -> FileHandle {
   if checking { return .nullDevice }
-  precondition(
-    !pen || !FileManager.default.fileExists(atPath: out),
-    "Preserve the previous session before starting another.")
-  FileManager.default.createFile(atPath: out, contents: nil)
+  if pen {
+    try! Data().write(to: URL(fileURLWithPath: out), options: .withoutOverwriting)
+  } else {
+    FileManager.default.createFile(atPath: out, contents: nil)
+  }
   return FileHandle(forWritingAtPath: out)!
 }
 var file: FileHandle? = pen ? nil : openLog()

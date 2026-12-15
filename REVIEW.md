@@ -1,0 +1,48 @@
+# What the Mac track should teach
+
+[Physical evidence](probe/results/session.md) · [Probe methods and limits](probe/results/README.md) · [Stage 0 timings](PERFORMANCE.md) · [Porting notes](ASSUMPTIONS.md)
+
+## Start with delivery rate
+
+On this M4 Pro with macOS 27.2.1 and a Wacom DTH246, disable AppKit mouse coalescing for drawing. Capture every tablet reading immediately. Present the accumulated work once per display callback. A single display refresh can contain two useful positions. In round 6, 458 of 480 callbacks had two arrivals.
+
+The matched circle and zigzag pairs yielded 58.06 events/s with merging on and 115.44/s with it off. A second unmerged pair reached 117.31/s. These wall-clock rates include the time the participant held still. Peak one-second bins were 60 and 120. The shapes repeated, but motion, trial order and layer configuration were not independently controlled. Repeat on each driver and OS combination before generalizing.
+
+## Which reports survived?
+
+Draft report | Verdict on this setup | Evidence and limits
+---|---|---
+Movement limited to one event per refresh | Consistent with default pen delivery | 60 events in the busiest second at 59.96 Hz. Mouse-only motion was outside the scored protocol.
+Disabling merging fails to restore higher rates | Refuted for these pen drags | 120 events in peak seconds with merging disabled. The tablet’s raw rate remains unknown.
+A blocked main thread drops pen readings | Unresolved | The stall controls proved late-frame attribution during replay. They cannot establish real hardware packet loss.
+Simulated pressure always arrives as zero | Unresolved | Accessibility preflight failed, so no simulated event was sent.
+Presentation can take two refresh periods | Consistent with observed latency | Round 6 median latest arrival to presentation was 32.34 ms. Round 5 reached 49.05 ms. The probe did not record GPU completion or photons, so it cannot attribute the delay to a completed frame sitting in a queue.
+
+All scored events used tablet-subtype drags. Keep native tablet point handling for other devices and interaction states. Proximity identified both pen ends. Raw rotation changed, but this session had no controlled roll experiment. Stage 0 leaves live twist missing. A constant zero for tangent likewise cannot establish support. The observed pressure step is a property of this delivered sample set.
+
+## Showing a 4000 × 3000 document
+
+For the isolated transfers, shared texture writes won on serialized completion. With the 300 px figure eight, the means were 0.076 ms direct and 0.382 ms staged. For CPU submission, staged blits won at 0.030 ms versus 0.058 ms. A serialized wait exaggerates costs a pipelined app can overlap. Only the staged path ran the complete gate, so there is no measured end-to-end winner.
+
+Keep the verified arrangement for now. The CPU stamps 64 × 64 dirty tiles. A command buffer uploads only those subregions to a private texture, computes affected 16 × 16 screen blocks into a persistent image, then copies the image into the next drawable. This last copy covers the whole drawable. Use three drawables, sync on, transactions off. Its low median and p95 in round 6 support that choice. Changing one setting at a time with the same replay and a sampling consumer would give stronger evidence.
+
+The Windows guidance splits dirty tracking from 256 × 256 display tiles because a changed Avalonia bitmap can be uploaded whole. It also budgets Skia’s cache. Metal permits subregion blits into a retained document texture. Here the corresponding questions are which resources stay resident, which bytes move and when it is safe to reuse memory. No Windows versus Mac speed ratio follows from these measurements.
+
+## Stage 0 disposition
+
+The functional checks passed, including cancellation, 30 partial versus full backing-image comparisons and five runner fault controls. The physical exercise tested the probe. The Stage canvas was tested with replay and a local NSEvent adapter. Screen Recording was unavailable for a compositor check.
+
+**The speed gate failed.** Wacom passed 35/35 at its installed 1× scale, below the requested 2× minimum. Dell at 2× passed 33/35. Two strokes lost focus in sustained trial 2. Trial 3 recorded a 25.28 ms interval with 0.40 ms of app work. The benchmark classifies this as below the app. The cause remains unidentified. The [reproduction issue](https://github.com/TheSevenPens/codex-macpendemo-1/issues/1) tracks both failures. Preserve the original limits and results. Withhold the stage-0-done tag until qualification passes.
+
+## Recommended Mac pages
+
+1. **Launch and permissions.** Pin the target and guide revision. Smoke-test SwiftPM, runtime shader compilation, focus and a deliberately failing test. Record privacy preflights under the process actually running.
+2. **Tablet input.** Show mouse subtypes, standalone points, proximity, missing axes, tilt conventions and monotonic timestamps. Include the paired merging experiment and distinguish observed samples from hardware reports.
+3. **Displays and mapping.** Separate points, backing pixels and native panel mode. Show the flipped local offset conversion and the 2.25× worked example. Check tablet mapping before selecting a physical target.
+4. **Metal presentation.** Walk through tile invalidation, resource ownership, display links, drawable rotation and the difference between frame work, callback interval, presentation and scanout.
+5. **Checks and performance.** Publish an implementation-independent replay schema, proof-of-work rules, positive focus control, fault tests, and evidence requirements for failed and ineligible trials.
+6. **Physical qualification.** Link the [reusable guided session](probe/GUIDED-SESSION.md) from every OS track. Run it after automated work. Put the operator in control of Start, Repeat and Finish.
+
+## Is a Mac pen library worthwhile?
+
+Build a small AppKit adapter first. It should centralize coalescing policy, event carrier selection, tool identity and proximity, axis validity, timestamps, coordinate conversion, cancellation and diagnostic recording. Keep the guided participant experience and replay fixtures portable. The measured 120/s peak makes a raw HID replacement premature. Revisit it if simultaneous, permissioned hardware and AppKit captures reveal missing samples or useful axes. Avoid requiring Input Monitoring for ordinary painting.
