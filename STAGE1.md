@@ -2,13 +2,21 @@
 
 A tablet owner can draw and see which values reach this Mac before troubleshooting a painting app. This is a local SwiftPM executable. Launch it with `./mac tester` from the repository root. The ordinary tester has only Brush and Clear. The optional `--guided` flag adds a self-paced acceptance ribbon. There is no timer or input recording in that walkthrough. It saves only the participant’s answers to a unique local `.cache/stage-1-acceptance-*.json` file.
 
+For a three-step tilt and barrel recheck on the Cintiq, run `./mac tester --guided --angles` with the Art Pen. Results go to `.cache/stage-1-angles-*.json` separately from full acceptance.
+
+## Angle conventions
+
+The first physical check found mirrored diagonals and reversed barrel motion. A reflection leaves horizontal and vertical ovals unchanged, so include both diagonals in physical checks. With the pen leaning northwest the long axis should run NW–SE. Rolling the barrel right should turn the preview and ink right.
+
+The live adapter converts tilt to projected degrees with (90x, −90y) and wraps negated barrel degrees into [0, 360). The canvas uses clockwise angles from the right. Raw probe data and replay samples retain their original conventions. The self-test checks eight compass directions for both tilt brushes and seven barrel inputs including wraparound. It compares readouts, hover and contact outlines, and Metal pixels before and after lift.
+
 ## Evidence
 
 * `./run-checks.sh` runs seven Swift Testing checks, Stage 0 self-tests, and the release tester self-test. The latter checks the native mouse adapter, actual controls, guide transitions, Metal pixels, display changes and [timings](PERFORMANCE.md). It uses both displays on this Mac.
 * `DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 tester-faults.py` changes one expression at a time in a private copy. The checks rejected all seven regressions. The original files stay untouched.
 * [Input logic](shared/Tester.swift) · [Core checks](test/TesterTests.swift) · [AppKit adapter and readouts](stage-1/Interface.swift) · [Metal pipeline](stage-1/Ink.swift) · [Screen tests](stage-1/Checks.swift).
 * Every brush produces identical pixels for single-batch versus incremental replay at 1, 1.25, 1.5, 2, 2.25 and 3×. Those are offscreen Metal tests. The local mouse event is untrusted. No system-level pen injection or screenshot verification is claimed. The earlier probe found Accessibility and Screen Recording unavailable.
-* The tester converts view-local positions to backing pixels when stamping. AppKit tilt components are scaled by 90 for projected degrees. Azimuth uses clockwise screen coordinates. A nonzero rotation reading is reported as observed, without inferring hardware support. Side button mappings, tilt direction, proximity and cursor alignment still need physical confirmation. A driver that converts a pen or touch to ordinary mouse input can obscure its identity.
+* The tester converts view-local positions to backing pixels when stamping. A nonzero normalized rotation indicates observed movement away from zero, without inferring hardware support. Side button mappings, tilt direction, proximity and cursor alignment still need physical confirmation. A driver that converts a pen or touch to ordinary mouse input can obscure its identity.
 
 ## Evaluation checklist
 

@@ -16,7 +16,7 @@ class Controller: NSObject, NSWindowDelegate {
       contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable],
       backing: .buffered, defer: false)
     super.init()
-    window.title = "Pen tester"
+    window.title = Acceptance.angles ? "Pen tester • Angle recheck" : "Pen tester"
     window.contentMinSize = NSSize(width: 1060, height: 635)
     window.contentView = view
     window.delegate = self

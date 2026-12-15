@@ -10,7 +10,59 @@ private func verify(_ condition: Bool, _ name: String) {
 private func pen(_ x: Double, _ y: Double, _ f: Double, _ bits: Int = 0) -> Sample {
   Sample(P(x, y), 0, f, P(20, 45), 60, bits)
 }
+// Raw tablet vectors are specified independently of the y-down sample format.
+private func checkAngles() {
+  let canvas = Canvas(Tester())
+  let model = canvas.model
+  let ink = canvas.ink
+  ink.resize(NSSize(width: 81, height: 81), 1)
+  func checkAxis(_ brush: Brush, _ tilt: NSPoint, _ rotation: Double, _ degrees: Double) {
+    model.clear()
+    model.brush = brush
+    var s = Sample(P(40.5, 40.5), 0, 0, TabletAxes.tilt(tilt), TabletAxes.twist(rotation), 0)
+    let angle = degrees * Double.pi / 180
+    if brush == .rotation {
+      verify(s.twist == degrees, "normalized barrel angle")
+    } else {
+      verify(abs(s.orientation!.x - degrees) < 1e-6, "azimuth expected \(degrees) for \(tilt)")
+    }
+    let dx = Int((12 * cos(angle)).rounded())
+    let dy = Int((12 * sin(angle)).rounded())
+    model.receive(s, at: 0)
+    canvas.preview()
+    let matrix = canvas.outline.affineTransform()
+    verify(
+      abs(matrix.a - cos(angle)) < 1e-6 && abs(matrix.b - sin(angle)) < 1e-6,
+      "hover axis \(brush) \(degrees)")
+    s.pressure = 0.7
+    model.receive(s, at: 1)
+    canvas.preview()
+    verify(canvas.outline.affineTransform() == matrix, "contact matches hover")
+    ink.render(test: true)
+    let pixels = ink.pixels()
+    verify(
+      pixels[(40 + dy) * 81 + 40 + dx] != .max && pixels[(40 + dx) * 81 + 40 - dy] == .max,
+      "Metal long and short axes \(brush) \(degrees)")
+    s.pressure = 0
+    model.receive(s, at: 2)
+    ink.render(test: true)
+    verify(ink.pixels() == pixels, "lift preserves orientation")
+  }
+  for brush in [Brush.direction, .amount] {
+    for (x, y, degrees) in [
+      (-1, 1, 225), (1, 1, 315), (-1, -1, 135), (1, -1, 45), (0, 1, 270), (1, 0, 0), (0, -1, 90),
+      (-1, 0, 180),
+    ] {
+      checkAxis(brush, NSPoint(x: Double(x) / 2, y: Double(y) / 2), 30, Double(degrees))
+    }
+  }
+  for (raw, expected) in [(315, 45), (45, 315), (360, 0), (0, 0), (1, 359), (359, 1), (-45, 45)] {
+    checkAxis(.rotation, NSPoint(x: -0.5, y: 0.5), Double(raw), Double(expected))
+  }
+  print("Passed tablet orientation checks for readouts, preview and Metal ink")
+}
 func pixelChecks() {
+  checkAngles()
   for scale in [1.0, 1.25, 1.5, 2, 2.25, 3] {
     let ink = Ink()
     let t = Tester()
@@ -143,7 +195,8 @@ private func percentile(_ a: [Double], _ p: Double) -> Double {
     guided.act(step.optional ? guided.skip : guided.go)
   }
   verify(
-    guided.results.count == 12 && guided.results.filter { $0 == "Skip" }.count == 5, "acceptance")
+    guided.results.count == (Acceptance.angles ? 3 : 12)
+      && guided.results.filter { $0 == "Skip" }.count == (Acceptance.angles ? 1 : 5), "acceptance")
 
   for scale in [2.0, 3.0] {
     guard let screen = NSScreen.screens.first(where: { $0.backingScaleFactor == 2 }) else {

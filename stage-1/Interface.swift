@@ -107,6 +107,16 @@ final class Panel: Flipped {
     text("No save or undo  ·  Eraser draws red", 22, h - 30, 12, muted)
   }
 }
+// Convert tablet axes once, before readouts, preview and ink share the y-down sample.
+enum TabletAxes {
+  static func tilt(_ raw: NSPoint) -> P { P(raw.x, raw.y == 0 ? 0 : -raw.y) * 90 }
+  static func twist(_ raw: Double) -> Double {
+    let turn = (-raw).truncatingRemainder(dividingBy: 360)
+    if turn == 0 { return 0 }
+    return turn < 0 ? turn + 360 : turn
+  }
+}
+
 final class Canvas: Flipped {
   let model: Tester, ink = Ink()
   let outline = CAShapeLayer()
@@ -240,8 +250,8 @@ final class Canvas: Flipped {
     }
     let pressure: Double? =
       tablet ? (e.type == .mouseMoved || e.type == .leftMouseUp ? 0 : Double(e.pressure)) : nil
-    let tilt = tablet ? P(e.tilt.x, e.tilt.y) * 90 : nil
-    let twist = tablet ? Double(e.rotation) : nil
+    let tilt = tablet ? TabletAxes.tilt(e.tilt) : nil
+    let twist = tablet ? TabletAxes.twist(Double(e.rotation)) : nil
     send(
       Sample(
         P(p.x, p.y), e.timestamp, pressure, tilt, twist, buttons,
