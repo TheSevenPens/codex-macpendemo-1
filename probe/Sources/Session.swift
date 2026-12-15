@@ -36,7 +36,7 @@ private func button(_ text: String, _ rect: NSRect, _ primary: Bool) -> NSButton
   return b
 }
 final class Session: NSObject, NSWindowDelegate {
-  enum State { case welcome, calibrating, ready, drawing, review, done }
+  enum State { case welcome, calibrating, ready, holding, drawing, review, done }
   var state = State.welcome
   var listening: Bool { state != .welcome && state != .done }
   var running: Bool { state == .drawing }
@@ -45,6 +45,7 @@ final class Session: NSObject, NSWindowDelegate {
   let root = colorPanelView(NSRect(x: 0, y: 0, width: 1120, height: 724), navy)
   let heading = label(656, 39, .black, .heavy), detail = label(614, 26, .black, .semibold)
   let time = label(542, 40, .white, .heavy), feedback = label(67, 23, mint)
+  let cue = label(0, 60, yellow, .heavy)
   let intro = label(440, 44, .white), descriptionLine = label(380, 26, muted, .medium),
     hint = label(110, 22, muted, .medium)
   let start = button("Start", NSRect(x: 310, y: 197, width: 500, height: 135), true)
@@ -60,7 +61,7 @@ final class Session: NSObject, NSWindowDelegate {
     shape == 2
       ? "Stay still. Vary pressure and tilt."
       : shape == 1
-        ? "Trace fast zigzags back and forth."
+        ? "Trace the zigzag out and back."
         : round == 3 ? "Erase in slow circles." : "Draw slow circles."
   }
   func show() {
@@ -85,13 +86,19 @@ final class Session: NSObject, NSWindowDelegate {
     pad.frame = NSRect(x: 0, y: 105, width: 1120, height: 408)
     let ribbon = colorPanelView(NSRect(x: 0, y: 604, width: 1120, height: 120), yellow)
     for v in [
-      ribbon, pad, heading, detail, time, track, bar, feedback, intro, descriptionLine, hint, start,
+      skyBackground(), ribbon, pad, cue, heading, detail, time, track, bar, feedback, intro,
+      descriptionLine, hint, start,
       next, again,
     ] as [NSView] { root.addSubview(v) }
     for b in [start, next, again] { b.target = self }
     start.action = #selector(begin)
     next.action = #selector(advance)
     again.action = #selector(repeatRound)
+    cue.isHidden = true
+    cue.wantsLayer = true
+    cue.layer!.backgroundColor =
+      NSColor(srgbRed: 0.06, green: 0.02, blue: 0.14, alpha: 0.92).cgColor
+    cue.layer!.cornerRadius = 22
     welcome()
     w.makeKeyAndOrderFront(nil)
     m.contentsScale = s.backingScaleFactor
@@ -102,11 +109,14 @@ final class Session: NSObject, NSWindowDelegate {
       Task { @MainActor in
         selfTest()
         state = .ready
-        round = 0
+        round = 1
         prepare()
+        let testContact = now()
+        beginHold(testContact)
         pad.last = 0
         link.add(to: .main, forMode: .common)
-        await delay(0.45)
+        await delay(3.35)
+        precondition(running && began >= testContact + 3 && cue.stringValue == "GO")
         precondition(pad.last > began && pad.metal.drawableSize.width == 1120)
         link.invalidate()
         NSLog("Verified display link and surface size")
@@ -116,6 +126,7 @@ final class Session: NSObject, NSWindowDelegate {
   }
   func windowWillClose(_ notification: Notification) { app.terminate(nil) }
   func windowDidResignKey(_ notification: Notification) {
+    cancelHold()
     if running { review(interrupted: true) }
   }
   func windowDidChangeScreen(_ notification: Notification) {
@@ -128,12 +139,14 @@ final class Session: NSObject, NSWindowDelegate {
     detail.stringValue = "Use the pen tip on this Cintiq. You can pause between exercises."
     intro.stringValue = "8 exercises  •  8 seconds each"
     descriptionLine.stringValue = "Follow the yellow target along the solid turquoise path."
-    hint.stringValue = "Each timer waits for you to touch the target. You can repeat any exercise."
+    hint.stringValue =
+      "Hold the target through 3 · 2 · 1. Begin on GO. Repeat any exercise if needed."
     for v in [time, track, bar, feedback, pad, next, again] as [NSView] { v.isHidden = true }
   }
   @objc func begin() {
     guard state == .welcome else { return }
     file = openLog()
+    logRow("protocol", "Cintiq guided v2", "hold 3s", "zigzag cycle 8s")
     if !checking { reports() }
     for v in [intro, descriptionLine, hint, start] as [NSView] { v.isHidden = true }
     for v in [time, track, bar, feedback, pad] as [NSView] { v.isHidden = false }
@@ -149,6 +162,7 @@ final class Session: NSObject, NSWindowDelegate {
   }
   func prepare() {
     state = .ready
+    cue.isHidden = true
     attempt += 1
     NSEvent.isMouseCoalescingEnabled = round < 4
     m.maximumDrawableCount = 2 + round % 2
@@ -167,7 +181,7 @@ final class Session: NSObject, NSWindowDelegate {
       (round == 3 ? "Turn the pen over. " : round == 4 ? "Switch back to the tip. " : "") + action
     time.stringValue = "Ready  •  8 seconds"
     bar.frame.size.width = 1040
-    feedback.stringValue = "Hover to line up, then touch and keep contact. The timer waits for you."
+    feedback.stringValue = "Touch and hold the yellow target. Wait for 3 · 2 · 1 · GO."
     position(0)
   }
   func position(_ elapsed: Double) {
@@ -178,7 +192,8 @@ final class Session: NSObject, NSWindowDelegate {
       x += 150 * sin(a)
       y -= 150 * cos(a)
     } else if shape == 1 {
-      let u = 6 * elapsed.truncatingRemainder(dividingBy: 2)
+      // Six segments in four seconds, then four seconds to return.
+      let u = 1.5 * elapsed.truncatingRemainder(dividingBy: 8)
       let v = min(u, 12 - u)
       x = 170 + 130 * v
       y = 94 + 220 * abs(v.truncatingRemainder(dividingBy: 2) - 1)
@@ -187,7 +202,46 @@ final class Session: NSObject, NSWindowDelegate {
     }
     pad.guide = SIMD4(Float(x), Float(y), Float(shape), Float(m.contentsScale))
   }
+  func beginHold(_ t: Double) {
+    state = .holding
+    began = t
+    contact = true
+    heading.stringValue = "\(round+1)/8   •   \(endName)   •   Hold still"
+    detail.stringValue = "Keep touching the target. Begin on GO."
+    feedback.stringValue = action
+    cue.frame = NSRect(
+      x: shape == 1 ? 12 : shape == 2 ? 305 : 490, y: shape == 1 ? 254 : 267, width: 140, height: 85
+    )
+    cue.textColor = yellow
+    cue.stringValue = "3"
+    cue.isHidden = false
+    time.stringValue = "Get ready   •   3"
+    bar.frame.size.width = 0
+    logRow("hold", pad.phase, t, attempt)
+  }
+  func cancelHold() {
+    guard state == .holding else { return }
+    state = .ready
+    cue.isHidden = true
+    contact = false
+    heading.stringValue = "\(round+1)/8   •   \(endName)   •   Touch the yellow target"
+    detail.stringValue = action
+    feedback.stringValue = "Lift, then hold the target again for the full countdown."
+    time.stringValue = "Ready  •  8 seconds"
+    bar.frame.size.width = 1040
+  }
   func event(_ e: NSEvent, _ p: NSPoint, _ tablet: Bool, _ t: Double) {
+    if state == .holding {
+      let x = shape == 2 ? 560 : Double(pad.guide.x)
+      if e.type == .leftMouseUp
+        || (tablet
+          && (e.type == .mouseMoved || e.pressure <= 0
+            || hypot(p.x - x, p.y - Double(pad.guide.y)) > 65))
+      {
+        cancelHold()
+      }
+      return
+    }
     guard state == .ready || running else { return }
     if state == .ready {
       guard e.type == .leftMouseDown || (e.type == .tabletPoint && e.pressure > 0) else { return }
@@ -205,7 +259,9 @@ final class Session: NSObject, NSWindowDelegate {
         feedback.stringValue = "Lift and touch the yellow target to start."
         return
       }
-      startRound(t)
+      force = e.pressure
+      beginHold(t)
+      return
     }
     if tablet && e.type != .mouseMoved {
       count += 1
@@ -218,7 +274,10 @@ final class Session: NSObject, NSWindowDelegate {
     began = t
     state = .drawing
     pad.phase = screenName + " #\(round)"
-    pad.last = t
+    cue.stringValue = "GO"
+    cue.textColor = mint
+    time.stringValue = "GO   •   8 seconds"
+    bar.frame.size.width = 1040
     heading.stringValue = "\(round+1)/8   •   \(endName)   •   Keep touching"
     detail.stringValue =
       action + (shape == 2 ? " Press harder as the yellow dot grows." : " Follow the yellow dot.")
@@ -236,6 +295,17 @@ final class Session: NSObject, NSWindowDelegate {
         time.stringValue = "Getting ready   \(Int(ceil(2-elapsed)))"
         bar.frame.size.width = 1040 * (1 - elapsed / 2)
       }
+    case .holding:
+      if elapsed >= 3 {
+        startRound(t)
+      } else {
+        let digit = String(Int(ceil(3 - elapsed)))
+        if cue.stringValue != digit {
+          cue.stringValue = digit
+          time.stringValue = "Get ready   •   " + digit
+        }
+        bar.frame.size.width = 1040 * elapsed / 3
+      }
     case .drawing:
       if elapsed >= 8 {
         review(interrupted: false)
@@ -243,7 +313,10 @@ final class Session: NSObject, NSWindowDelegate {
       }
       position(elapsed)
       let left = Int(ceil(8 - elapsed))
-      time.stringValue = left == 1 ? "1 second left" : "\(left) seconds left"
+      if elapsed >= 0.72 {
+        cue.isHidden = true
+        time.stringValue = left == 1 ? "1 second left" : "\(left) seconds left"
+      }
       bar.frame.size.width = 1040 * (1 - elapsed / 8)
       feedback.stringValue =
         contact
@@ -255,6 +328,7 @@ final class Session: NSObject, NSWindowDelegate {
     return true
   }
   func review(interrupted: Bool) {
+    cue.isHidden = true
     state = .review
     logRow("stop", pad.phase, now(), attempt, interrupted)
     pad.phase = screenName + " pause"
@@ -319,13 +393,29 @@ final class Session: NSObject, NSWindowDelegate {
     begin()
     update(began + 2.1)
     precondition(state == .ready)
+    beginHold(now())
+    cancelHold()
+    precondition(state == .ready && !measuring)
     startRound(now())
     review(interrupted: true)
     precondition(next.isHidden)
     repeatRound()
     for i in 0..<8 {
       precondition(round == i && !running)
-      startRound(now())
+      let hold = now()
+      beginHold(hold)
+      for second in 0..<3 {
+        update(hold + Double(second) + 0.1)
+        precondition(!measuring && cue.stringValue == String(3 - second) && count == 0)
+      }
+      update(hold + 3)
+      precondition(running && began == hold + 3 && cue.stringValue == "GO")
+      if shape == 1 {
+        for (sec, x) in [(0.0, 170), (2, 560), (4, 950), (6, 560), (8, 170)] {
+          position(sec)
+          precondition(pad.guide.x == Float(x))
+        }
+      }
       count = 50
       for j in 0..<80 {
         update(began + Double(j) / 10)

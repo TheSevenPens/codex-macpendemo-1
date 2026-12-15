@@ -30,3 +30,5 @@ Also consulted [Corpus v8](https://github.com/TheSevenPens/StrokeCorpus/blob/mai
 * [Probe](probe/results/README.md) and [porting notes](ASSUMPTIONS.md).
 
 For the final comparison, also consulted the [Windows frame guidance](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-windows-app/3-frames-and-speed.md) on uploads and cache costs.
+
+[Reusable guided pen session](probe/GUIDED-SESSION.md) covers the participant experience, timing, retry rules and preparation for other platforms.

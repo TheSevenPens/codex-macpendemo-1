@@ -11,6 +11,6 @@ Accessibility and Screen Recording preflights still returned false after the Cod
 
 ## Guided Cintiq session
 
-The abandoned two-display pen run is excluded. The revised session waits for Start on the Wacom DTH246, measures two seconds of idle callbacks, then waits for tablet contact on each yellow target. Trace the solid path in contact. Hover only to line up. The timer runs eight seconds from contact, even if the pen lifts. Repeat discards a round from the analysis. Next and Finish accept it. The final column in each start row identifies its attempt. A completed session has eight accepted attempts and an end row. The Dell remains an automated benchmark target only.
+The abandoned two-display pen run is excluded. The revised session waits for Start on the Wacom DTH246, measures two seconds of idle callbacks, then waits for tablet contact on each yellow target. Trace the solid path in contact. Hover only to line up. Hold the target through 3, 2, 1. Lifting early resets the countdown. The eight-second measurement begins at GO and continues even if the pen lifts. The zigzag takes four seconds each way. See [the portable session design](../GUIDED-SESSION.md). Repeat discards a round from the analysis. Next and Finish accept it. The final column in each start row identifies its attempt. A completed session has eight accepted attempts and an end row. The Dell remains an automated benchmark target only.
 
 Run the built probe with --guide-check to exercise the state transitions and display link without writing session data.

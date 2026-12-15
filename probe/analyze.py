@@ -37,7 +37,7 @@ for screen in sorted(set(r[1].split(' #')[0] for r in starts)):
         frames=[r for r in group if r[0]=='frame']
         late=sum(1000*float(r[3])>1.5*period for r in frames)
         delays=[1000*(float(r[3])-float(r[4])) for r in group if r[0]=='present' and float(r[3])>=float(r[4])>0]
-        print(f"{int(tag[-1])+1} | {start[3]} | {' / '.join(start[4:])} | "
+        print(f"{int(tag[-1])+1} | {start[3]} | {' / '.join(start[4:7])} | "
               f"{carriers['tablet']} / {carriers['native']} / {carriers['mouse']} | {len(pen)/8:.1f} / {peak} | "
               f"{len(set(r[3] for r in pen))} | {late} / {len(frames)} | {pair(1000*float(r[4]) for r in frames)} | {len(delays)} | {pair(delays)}")
     print()

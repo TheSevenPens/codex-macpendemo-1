@@ -52,11 +52,13 @@ let shader = """
   #include <metal_stdlib>
   using namespace metal;
   kernel void show(texture2d<float,access::write> dst [[texture(0)]],
-      constant float2 &p [[buffer(0)]], constant float4 &guide [[buffer(1)]], uint2 q [[thread_position_in_grid]]){
+      texture2d<float,access::read> sky [[texture(1)]], constant float &clock [[buffer(2)]], constant float2 &p [[buffer(0)]], constant float4 &guide [[buffer(1)]], uint2 q [[thread_position_in_grid]]){
     if(guide.z<0){dst.write(float4(float3(float((q.x^q.y)&1)),1),q);return;}
     float2 a=(float2(q)+.5)/guide.w;
     float2 rel=a-float2(560,204);
-    float3 bg=float3(.055,.087,.15);
+    float3 bg=sky.read(uint2(a)+uint2(0,91)).rgb;
+    float shimmer=sin(a.x*.021+clock*.86+sin(a.y*.017));
+    bg*=1+.11*shimmer*smoothstep(0.f,48.f,min(a.y,408-a.y));
     float3 col=bg;
     float d=abs(length(rel)-150);
     if(guide.z==1){
@@ -100,7 +102,10 @@ class Pad: NSView {
       return
     }
     if e.type == .tabletProximity || (mouse.contains(e.type) && e.subtype == .tabletProximity) {
-      if pen { session.tool = e.isEnteringProximity ? e.pointingDeviceType : .unknown }
+      if pen {
+        session.tool = e.isEnteringProximity ? e.pointingDeviceType : .unknown
+        if !e.isEnteringProximity { session.cancelHold() }
+      }
       logRow("prox", phase, t, e.isEnteringProximity, e.pointingDeviceType.rawValue)
       return
     }
@@ -108,7 +113,10 @@ class Pad: NSView {
     let tablet = native || e.subtype == .tabletPoint
     let p = convert(e.locationInWindow, from: nil)
     if pen {
-      guard bounds.contains(p) || e.type == .leftMouseUp else { return }
+      guard bounds.contains(p) || e.type == .leftMouseUp else {
+        session.cancelHold()
+        return
+      }
       session.event(e, p, tablet, t)
       guard session.running else { return }
     }
@@ -135,6 +143,9 @@ class Pad: NSView {
     let c = b.makeComputeCommandEncoder()!
     c.setComputePipelineState(pipeline)
     c.setTexture(d.texture, index: 0)
+    c.setTexture(skyTexture, index: 1)
+    var clock = Float(t.truncatingRemainder(dividingBy: 10000))
+    c.setBytes(&clock, length: 4, index: 2)
     c.setBytes(&point, length: 8, index: 0)
     c.setBytes(&guide, length: 16, index: 1)
     c.dispatchThreads(
