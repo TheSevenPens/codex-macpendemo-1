@@ -40,3 +40,17 @@ sustained | 5/5 | 18143 | 0 / 0 | 17.42 | 0.62 | 1.04 | 0.599 | 168.5
 
 Failures by segment or stroke — none
 
+
+## Stage 1 • Pen tester
+
+[Release run](bench-results/stage-1-2026-12-15.txt) · [After guide layout polish](bench-results/stage-1-2026-12-15-guided.txt). M4 Pro, macOS 27.2.1, Swift 6.4, Metal. The second file reports the final build. The tester moved from the Wacom to the Dell, measuring about 16.68 ms per display callback. The 942 × 668 point drawing surface was rendered at native 2× and with a 3× backing texture on the same 2× screen. The latter stresses pixels and does not certify 3× panel fidelity.
+
+Check | Method | Final observation
+---|---|---
+PF1 surface | 100 instanced stamps per shape through GPU completion | 0.0132 ms round and 0.0077 ms elliptical per stamp
+PF2 layers | Warm diagonal across 2048 × 1536, then lift after last submitted batch | 0.0010 ms with no redundant presentation
+PF3 display | 64 px mark, median CPU encode and submit, fenced between measurements | 0.0345 ms at 1× and 0.0339 ms at 3×
+PF4 preview | 200 rotated hover updates at 3×, no ink operations | 0.0805 ms mean, zero late callbacks
+PF5 recorded input | 90 readings and lift per brush, one warm-up then one measured replay per size | Worst p95 app work 0.696 ms, worst p95 arrival to submission 0.351 ms, zero late callbacks
+
+PF5 rows in the raw files give brush, frame work p95 in ms, arrival to ink submission p95 in ms, late callback count and verdict. The screens use live view callbacks. Equal timestamps are sent together at recorded speed. Work includes input handling, offscreen command submission, preview updates, readout invalidation and presentation submission. Deferred AppKit drawing, GPU completion and scanout are outside those CPU timings. PF3 is a submission measurement only. The mask is drawn by region, but the composite and final blit cover the full texture. These tester measurements are separate from the 4000 × 3000 painting baseline and do not resolve the Dell gate.

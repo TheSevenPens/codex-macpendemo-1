@@ -1,0 +1,18 @@
+PF1 50 × 50 mean 0.0132 ms/dab
+PF1 70 × 20 mean 0.0077 ms/dab
+PF2 lift 0.0010 ms
+PF3 1x 64px update median CPU submission 0.0345 ms
+PF3 3x 64px update median CPU submission 0.0339 ms
+2x • 1884 × 1336 backing pixels • 16.680 ms idle period
+Width | 0.509 | 0.321 | 0 | pass
+Opacity | 0.548 | 0.271 | 0 | pass
+Tilt direction | 0.512 | 0.174 | 0 | pass
+Tilt amount | 0.489 | 0.195 | 0 | pass
+Rotation | 0.461 | 0.204 | 0 | pass
+3x • 2826 × 2004 backing pixels • 16.682 ms idle period
+PF4 hover mean 0.0805 ms, 0 late
+Width | 0.696 | 0.351 | 0 | pass
+Opacity | 0.623 | 0.299 | 0 | pass
+Tilt direction | 0.500 | 0.299 | 0 | pass
+Tilt amount | 0.555 | 0.273 | 0 | pass
+Rotation | 0.455 | 0.173 | 0 | pass

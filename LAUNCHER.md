@@ -32,3 +32,13 @@ Also consulted [Corpus v8](https://github.com/TheSevenPens/StrokeCorpus/blob/mai
 For the final comparison, also consulted the [Windows frame guidance](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-windows-app/3-frames-and-speed.md) on uploads and cache costs.
 
 [Reusable guided pen session](probe/GUIDED-SESSION.md) covers the participant experience, timing, retry rules and preparation for other platforms.
+
+## [Stage 1 • Pen tester](stage-1)
+
+Run `./mac tester` for free drawing or `./mac tester --guided` for the optional physical check. The tester opens on the Wacom if connected. Brush changes select Width, Opacity, Tilt direction, Tilt amount or Rotation. Clear removes all marks. This diagnostic has no save, undo, layers, zoom, color controls or touch drawing. The eraser end marks red.
+
+Automated checks passed. Physical acceptance pending. No Stage 1 completion tag yet. Started from f6a477f after the user explicitly moved on from the outstanding Dell baseline failure. This stage shares Core.Sample, fixtures, replay decoding and the view display-link approach with Stage 0. It uses its own GPU stroke mask and canvas rather than the fixed-size document brush.
+
+[Checks and limitations](STAGE1.md) · [Automated runner](run-checks.sh) · [Performance](PERFORMANCE.md) · [Spec](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md)
+
+Additional reading in the pinned guide, under docs/build-a-pen-web-app. Reviewed stage-1-pen-tester, checklist, 6-live-input, performance, the applicable check tables for Layers 0–5, and implementation-order. No other implementation used.
