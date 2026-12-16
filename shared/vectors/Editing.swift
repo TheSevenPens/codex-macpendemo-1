@@ -82,8 +82,75 @@ extension InkPath {
     for i in marks.indices { marks[i].p += v }
   }
   package mutating func simplify(_ tolerance: Double) {
+    guard nodes.count > 2, tolerance > 0 else { return }
     let old = self
-    nodes = Self.fit(flattened(min(0.05, tolerance / 4)), tolerance * 0.75)
+    let samples = flattened(min(0.05, tolerance / 8))
+    let last = samples.count - 1
+    // Use the original stroke to estimate the tangent at every potential split.
+    // Sharing this direction across both handles avoids a kink at retained anchors.
+    func unit(_ v: P) -> P { v / max(1e-12, length(v)) }
+    var tangents = [P]()
+    var breaks = [0]
+    for i in samples.indices {
+      let node = samples[i]
+      let a = samples[i == 0 ? (closed ? last - 1 : 0) : i - 1].p
+      let b = samples[i == last ? (closed ? 1 : last) : i + 1].p
+      let enter = unit(node.p - a)
+      let leave = unit(b - node.p)
+      // Captured freehand samples also have the corner flag. Preserve sharp
+      // direction changes, not every straight segment in the original fit.
+      let sharp = node.corner && dot2(enter, leave) < 0.42
+      if sharp && i > 0 && i < last { breaks.append(i) }
+      tangents.append(sharp ? .zero : unit(enter + leave))
+    }
+    if closed && breaks.count < 3 {
+      breaks = Set(breaks + [last / 3, 2 * last / 3]).sorted()
+    }
+    breaks.append(last)
+    var work = Array(zip(breaks, breaks.dropFirst()).reversed())
+    var reduced = [Anchor]()
+    while let (i, j) = work.popLast() {
+      var a = samples[i]
+      var b = samples[j]
+      let handle = length(b.p - a.p) / 3
+      a.outgoing = tangents[i] == .zero ? nil : a.p + tangents[i] * handle
+      b.incoming = tangents[j] == .zero ? nil : b.p - tangents[j] * handle
+      let curve = InkPath([a, b], brush, color)
+      var worst = 1.0
+      var split = i
+      if j > i + 1 {
+        for k in (i + 1)...j {
+          for u in [0.5, 1.0] {
+            let x = samples[k - 1]
+            let y = samples[k]
+            let n = curve.at(x.t + (y.t - x.t) * u)
+            let delta = length(n.p - mix2(x.p, y.p, u))
+            let force = x.pressure + (y.pressure - x.pressure) * u
+            let error = max(delta / (tolerance * 0.9), abs(n.pressure - force) / 0.05)
+            if error > worst {
+              worst = error
+              split = min(j - 1, k)
+            }
+          }
+        }
+      }
+      if split != i {
+        work.append((split, j))
+        work.append((i, split))
+        continue
+      }
+      if reduced.isEmpty {
+        a.incoming = nil
+        reduced.append(a)
+      }
+      reduced[reduced.count - 1].outgoing = a.outgoing
+      reduced[reduced.count - 1].corner = tangents[i] == .zero
+      b.outgoing = nil
+      b.corner = tangents[j] == .zero
+      reduced.append(b)
+      if reduced.count >= nodes.count { return }
+    }
+    nodes = reduced
     remap(old)
   }
   mutating func remap(_ old: InkPath) {

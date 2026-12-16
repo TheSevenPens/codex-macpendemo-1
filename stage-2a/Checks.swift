@@ -94,7 +94,10 @@ extension Studio {
       paintingChecks()
       if depth { depthChecks() }
       if brushes { brushChecks() }
-      if selections { selectionChecks() }
+      if selections {
+        selectionChecks()
+        eraserChecks()
+      }
       if tabMode { tabChecks() }
       if fileMode { try! await fileChecks() }
       if vectorMode { inkUI.checks() }
@@ -149,5 +152,46 @@ extension Studio {
     surface.fit()
     shell.refresh()
     verify(doc === original, "return to original")
+  }
+}
+
+extension Studio {
+  func eraserChecks() {
+    let d = PaintDocument(100, 100)
+    model.add(d)
+    d.view = ViewMap()
+    let point = P(50, 50)
+    var brush = model.round
+    brush.size = 35
+    d.begin(brush, color: Pixel(20, 40, 60, 255), erase: false)
+    d.append(Sample(point, 0, 1))
+    d.commit()
+    let before = d.layers
+    shell.refresh()
+    for tool in ["tool.fill", "tool.select", "tool.eyedropper"]
+      + (editingMode ? ["tool.shape"] : [])
+    {
+      shell.depthAction(tool)
+      precondition(snapshot().checked.contains(tool))
+      surface.proximity(777, true)
+      let state = snapshot()
+      precondition(state.checked.contains("tool.eraser") && !state.checked.contains(tool))
+      for force in [1.0, 0.0] {
+        surface.route(
+          Sample(point, 1 - force, force, nil, nil, 32, "eraser", 777), contact: force > 0)
+      }
+      surface.drain()
+      precondition(d.planeAt(d.selected)[5050].w == 0)
+      surface.proximity(777, nil)
+      precondition(snapshot().checked.contains(tool))
+      d.undo()
+      precondition(d.layers == before)
+    }
+    shell.depthAction("tool.brush")
+    model.removeTestDocument()
+    shell.refresh()
+    print(
+      "Physical eraser routing, temporary palette, tool restore and undo passed with simulated input"
+    )
   }
 }

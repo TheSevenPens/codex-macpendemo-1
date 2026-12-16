@@ -31,3 +31,7 @@ The [ink tests](stage-5a/InkTests.swift) compare three brushes against pixel pai
 The editing self-test drives the shell commands and editing input handler. It draws a rectangle, selects it, changes size, copies, checks blocked paste, pastes and deletes, transforms, moves a closed anchor, inserts and drags with one undo, joins two lines and reopens the result. It bypasses the physical event source. The two packaged app modes also accept `--selftest`.
 
 The isolated fault run caught 28 mutations. The five new faults disable touched-part cutting, distort cubic ellipses, reverse the wrong end, omit the path boundary and change the saved brush engine identifier. The full earlier-stage run also checked save interruption and the foreign archive. The final Swift run passed 78 tests after adding a separate pixel-locality check.
+
+## Final Cintiq follow-up
+
+See [the operator record](PEN-SESSION.md) for the distinction between physical and simulated results. The Swift suite now contains 80 tests. The two new curve tests exercise wave tangents, explicit bends, an unchanged rectangle, pressure-varying captured samples, document round-trip and Undo. The native checks dispatch simulated eraser events while Fill, Selection, Eyedropper and Shape are active and verify the temporary tool indication, erased pixels and restoration of the prior tool. The connection checks invoke both panel buttons, reject a missed endpoint and compare the snapped drag with the two-tap result.

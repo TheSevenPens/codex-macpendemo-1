@@ -9,6 +9,8 @@ import MacShell
   var r: RegionUI { host.regionUI }
   var tool: String { r.tool }
   var active: Bool { ["tool.shape", "tool.object", "tool.controlPoint"].contains(tool) }
+  let targets = CAShapeLayer()
+  var snap: SIMD2<Int>?
   let overlay = CAShapeLayer(), handles = CAShapeLayer()
   var settings: [String: Double] = [
     "ed.width": 1, "ed.size": 16, "ed.opacity": 100, "ed.tolerance": 2, "ed.include": 1,
@@ -23,11 +25,14 @@ import MacShell
   let tips: [PaintBrush.Tip] = [.round, .pencil, .airbrush]
   init(_ host: Studio) {
     self.host = host
-    for l in [overlay, handles] {
+    for l in [overlay, handles, targets] {
       host.surface.layer?.addSublayer(l)
       l.fillColor = nil
       l.lineWidth = 1.5
     }
+    targets.strokeColor = NSColor.systemGreen.cgColor
+    targets.fillColor = NSColor.systemGreen.withAlphaComponent(0.22).cgColor
+    targets.lineWidth = 3
     overlay.strokeColor = NSColor.systemBlue.cgColor
     handles.strokeColor = NSColor.systemOrange.cgColor
     handles.fillColor = NSColor.white.cgColor
@@ -49,6 +54,7 @@ import MacShell
     trace = []
     down = false
     drag = false
+    snap = nil
     beginEnd = nil
   }
   func choose(_ ids: Set<Int>) {
@@ -65,6 +71,7 @@ import MacShell
     doc.replaceInk(lines)
     lastVersion = doc.layers[doc.selected].version
     ends = []
+    snap = nil
     hover = nil
     choose(ids)
   }
@@ -112,11 +119,12 @@ import MacShell
     default:
       s.regionNote =
         [
-          "Drag a point or handle. Tap a line to insert a point.", "Tap the point to remove.",
+          "Drag to reshape. To join strokes, choose Drag to connect or Tap two ends.",
+          "Tap the point to remove.",
           "Tap an anchor to switch between a corner and a smooth curve.",
           "Drag an anchor up to thicken or down to thin.",
-          "Tap two ends, then choose Connect selected ends.",
-          "Drag from one end to another to join them.",
+          "\(ends.count) of 2 ends selected. Tap each end, then choose Connect selected ends.",
+          "Start on an orange dot. Drag to another end and lift when the green ring appears.",
         ][option("action")]
     }
   }
@@ -186,6 +194,8 @@ import MacShell
     settings[key] = value
     if key == "ed.action" || key == "ed.shape" {
       ends = []
+      snap = nil
+      beginEnd = nil
       trace = []
     }
     if tool == "tool.object", phase == .end, ["ed.size", "ed.opacity", "ed.brush"].contains(key),
@@ -230,12 +240,17 @@ import MacShell
     }
     return result
   }
+  func position(_ e: SIMD2<Int>, _ paths: [InkPath]) -> P {
+    let line = paths[e.x]
+    return e.y == 0 ? line.nodes[0].p : line.nodes.last!.p
+  }
   func connect() {
     if ends.count == 2, let lines = doc.visibleInk,
       let result = InkPath.connect(lines, ends[0], ends[1])
     {
+      let closing = ends[0].x == ends[1].x
       commit(result, [])
-      ends = []
+      host.shell.message(closing ? "Stroke closed." : "Strokes connected.")
     }
   }
   func shapePoints(_ p: P, _ flags: NSEvent.ModifierFlags) -> [P] {
@@ -259,7 +274,11 @@ import MacShell
     let p = doc.view.doc(screen)
     if !contact && !down {
       if tool == "tool.controlPoint" {
-        hover = nearest(p, doc.visibleInk ?? [])
+        if option("action") >= 4 {
+          snap = endpoint(p, doc.visibleInk ?? [])
+        } else {
+          hover = nearest(p, doc.visibleInk ?? [])
+        }
         draw()
       }
       return
@@ -354,6 +373,8 @@ import MacShell
     if action >= 4 {
       if first {
         beginEnd = endpoint(p, paths)
+        snap = nil
+        if beginEnd == nil { host.shell.message("Start on an orange endpoint.") }
         if action == 4, let end = beginEnd {
           if ends.contains(end) {
             ends.removeAll { $0 == end }
@@ -364,13 +385,18 @@ import MacShell
         }
       }
       if action == 5, let beginEnd {
-        trace = [origin, p]
+        let nearest = endpoint(p, paths)
+        snap = nearest == beginEnd ? nil : nearest
+        trace = [position(beginEnd, paths), snap.map { position($0, paths) } ?? p]
         if !contact {
-          if let last = endpoint(p, paths) {
-            ends = [beginEnd, last]
+          if let snap {
+            ends = [beginEnd, snap]
             connect()
+          } else {
+            host.shell.message("No join. Lift over another endpoint when the ring turns green.")
           }
           trace = []
+          self.beginEnd = nil
         }
       }
       return
@@ -436,7 +462,10 @@ extension EditingUI {
     defer { CATransaction.commit() }
     overlay.isHidden = !active
     handles.isHidden = !active
+    targets.isHidden = !active
     guard active else { return }
+    targets.frame = host.surface.bounds
+    let rings = CGMutablePath()
     overlay.frame = host.surface.bounds
     handles.frame = host.surface.bounds
     let path = CGMutablePath()
@@ -451,6 +480,9 @@ extension EditingUI {
         in: CGRect(x: q.x - radius, y: q.y - radius, width: 2 * radius, height: 2 * radius))
     }
     let lines = working ?? doc.visibleInk ?? []
+    handles.fillColor =
+      (tool == "tool.controlPoint" && option("action") >= 4 ? NSColor.systemOrange : NSColor.white)
+      .cgColor
     if !trace.isEmpty {
       if tool == "tool.shape", trace.count == 2, option("shape") >= 2 {
         let a = trace[0]
@@ -469,12 +501,14 @@ extension EditingUI {
     }
     if tool == "tool.controlPoint" && option("action") >= 4 {
       for l in lines where !l.closed {
-        dot(l.nodes[0].p)
-        dot(l.nodes.last!.p)
+        dot(l.nodes[0].p, 6)
+        dot(l.nodes.last!.p, 6)
       }
-      for e in ends where lines.indices.contains(e.x) {
-        let l = lines[e.x]
-        dot(e.y == 0 ? l.nodes[0].p : l.nodes.last!.p, 9)
+      var highlighted = Set(ends)
+      if let snap { highlighted.insert(snap) }
+      for e in highlighted where lines.indices.contains(e.x) {
+        let q = pt(position(e, lines))
+        rings.addEllipse(in: CGRect(x: q.x - 12, y: q.y - 12, width: 24, height: 24))
       }
     } else {
       var ids = selected
@@ -495,6 +529,7 @@ extension EditingUI {
         }
       }
     }
+    targets.path = rings
     overlay.path = path
     handles.path = dots
   }
@@ -551,10 +586,21 @@ extension EditingUI {
     gesture(P(20, 130), P(60, 130))
     gesture(P(120, 130), P(180, 130))
     command("tool.controlPoint", nil)
-    command("ed.action", "4")
+    host.shell.checkJoinMode(drag: false)
     for p in [P(60, 130), P(120, 130)] { gesture(p, p) }
     command("ed.connect", nil)
     precondition(d.visibleInk!.count == 2 && d.visibleInk![1].nodes.count == 4)
+    let joined = d.visibleInk!
+    command("edit.undo", nil)
+    host.shell.checkJoinMode(drag: true)
+    gesture(P(60, 130), P(90, 130))
+    precondition(d.visibleInk!.count == 3 && ends.isEmpty)
+    input(P(60, 130), true, [], false)
+    input(P(114, 133), true, [], false)
+    draw()
+    precondition(trace.last == P(120, 130) && targets.path?.isEmpty == false)
+    input(P(114, 133), false, [], false)
+    precondition(d.visibleInk == joined && snap == nil)
     let (copy, _) = try! ORAReader.read(ORAWriter().encode(d))
     precondition(copy.layers == d.layers)
     command("tool.brush", nil)

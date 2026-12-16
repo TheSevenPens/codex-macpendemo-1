@@ -53,7 +53,7 @@ Depth added compositing and editable masks, Brushes added wet sampling and dynam
 
 Three checks changed the implementation. Repeated quarter turns moved odd boxes because a fresh half-pixel tie always rounded up. The transform history now carries the previous corner when it remains a nearest corner. A deliberate broken forward flip initially passed the output tests because resampling uses the inverse mapping. The new test also checks transformed handle positions. The large fill check found and fixed a faint canvas border. See [timings and measurement limitations](PERFORMANCE.md#selections-on-wacom-dth246).
 
-The scripted workflow covers mirrored and rotated views and six zoom settings. Trusted physical input, hardware latency, the full five-trial gates and final artist review are outstanding. No completion tags were created. The [guided pen session](probe/GUIDED-SESSION.md) should stay on the mapped Cintiq. At the end, include group shading, a wet stroke across two colors, a lasso across the mirrored view, pen-only selection modes and a clipped transform followed by Undo. Keep eraser checks skippable for pens without an eraser.
+The scripted workflow covers mirrored and rotated views and six zoom settings. Trusted physical input, hardware latency, the full five-trial gates and final artist review are outstanding. No completion tags were created. The [guided pen session](probe/GUIDED-SESSION.md) should stay on the mapped Cintiq. Seven completed these painting workflows in the [final Cintiq session](PEN-SESSION.md). Keep eraser checks skippable for pens without an eraser.
 
 ## Stage 4 review on the Mac
 
@@ -67,7 +67,7 @@ The reader preserves unknown layer data and checks fallback CRCs. A changed fall
 
 Python's ZIP reader and the system unzip tool accepted the native writer's output. The separate fixture tests a deflated archive created without the Swift writer. Two Krita command-line attempts, one with a temporary profile, blocked in macOS security-scoped bookmark resolution during Krita startup. Neither produced a converted image. No conclusion about the appearance in Krita follows from these tests. No existing Krita documents or preferences were changed by the test harness.
 
-Final artist qualification remains pending. Use the mapped Cintiq at the end of development. Check a reference-to-drawing transfer, saving while painting, reopening layers after restarting Documents and recovering an interrupted session using a disposable drawing. The earlier five-trial performance and trusted-input qualifications remain separate. No stage completion tags were added.
+Seven checked transfer across documents, painting during save and reopening an editable file. A restart and interrupted-session recovery remain outside that physical session. The earlier five-trial performance and trusted-input qualifications remain separate. No stage completion tags were added.
 
 ## Stage 5 · Vector layers and editing
 
@@ -79,4 +79,4 @@ The [timing results](PERFORMANCE.md) cover the requested 500-stroke restyle and 
 
 ### Final Cintiq session
 
-Use Editing on the mapped Cintiq only. In a disposable document, ink a figure on a reference vector layer. Try intersection erasing, draw a rectangle and ellipse, move and thin the ellipse, then insert, move and taper an anchor at high zoom. Join hair ends both ways and simplify one line. Fill beneath scattered ink up to its path. Save, close, reopen and check that the controls still edit the same shapes. Combine this with the pending earlier-stage checks. Skip hardware features absent from the pen in use.
+The [20 operator checks](PEN-SESSION.md) cover painting through high-zoom vector editing. Brush Settings and group dragging were corrected and retested during the session. Temporary eraser routing, Connect feedback and curve-preserving simplification were revised afterward and checked automatically.

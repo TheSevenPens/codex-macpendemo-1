@@ -133,3 +133,58 @@ private func shape(_ kind: Int, _ a: P, _ b: P) -> InkPath {
   d.undo()
   #expect(d.visibleInk == [before])
 }
+
+@Test func smoothSimplification() throws {
+  let points = (0...180).map { i in P(Double(i) * 2, 65 + 30 * sin(Double(i) / 12)) }
+  var wave = try #require(InkPath.shape(1, points, PaintBrush(size: 9), black))
+  let original = wave
+  wave.simplify(10)
+  #expect(wave.nodes.count < original.nodes.count && wave.nodes.count > 2)
+  #expect(wave.nodes.first?.p == points.first && wave.nodes.last?.p == points.last)
+  for n in wave.nodes.dropFirst().dropLast() {
+    let a = n.p - (try #require(n.incoming))
+    let b = (try #require(n.outgoing)) - n.p
+    #expect(!n.corner && dot2(a, b) > 0 && abs(cross2(a, b)) < 1e-8)
+  }
+  let maxError = original.nodes.map { length(wave.at($0.t).p - $0.p) }.max()!
+  #expect(maxError <= 10)
+  var corner = try #require(
+    InkPath.shape(1, [P(0, 0), P(25, 0), P(50, 0), P(50, 25), P(50, 50)], PaintBrush(), black))
+  corner.simplify(10)
+  #expect(corner.nodes.count == 3 && corner.nodes[1].corner && corner.nodes[1].p == P(50, 0))
+  var rect = shape(2, P(20, 20), P(80, 80))
+  let before = rect
+  rect.simplify(30)
+  #expect(rect == before)
+}
+
+@Test func simplifyCapturedStroke() throws {
+  let d = PaintDocument(450, 170)
+  d.addVector()
+  d.begin(PaintBrush(size: 14), color: black, erase: false)
+  for i in 0...400 {
+    let x = Double(i)
+    d.append(Sample(P(x + 20, 80 + 39 * sin(x / 27)), x / 240, 0.55 + 0.25 * sin(x / 40)))
+  }
+  d.commit()
+  let original = try #require(d.visibleInk?.first)
+  var line = original
+  line.simplify(10)
+  #expect(line.nodes.count < original.nodes.count)
+  let smooth = line.nodes.dropFirst().dropLast().allSatisfy {
+    !$0.corner && $0.incoming != nil && $0.outgoing != nil
+  }
+  #expect(smooth)
+  let match = (0...800).allSatisfy { i in
+    let t = original.end * Double(i) / 800
+    let a = original.at(t)
+    let b = line.at(t)
+    return length(a.p - b.p) <= 10 && abs(a.pressure - b.pressure) <= 0.051
+  }
+  #expect(match)
+  d.replaceInk([line])
+  let (copy, _) = try ORAReader.read(ORAWriter().encode(d))
+  #expect(copy.layers == d.layers)
+  d.undo()
+  #expect(d.visibleInk == [original])
+}

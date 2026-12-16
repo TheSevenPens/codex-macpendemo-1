@@ -6,4 +6,4 @@ Smudge carries a premultiplied patch along the stroke. Length controls how much 
 
 The stabilizer distance is measured before smoothing in screen points. Catch up brings the brush to the last contact on lift. Symmetry lives in document space. Drag the circular handle at the center of the guides to reposition them. These stroke controls are shared across brushes in the current document.
 
-See [motion tests](MotionTests.swift) and [performance](../PERFORMANCE.md#brushes-on-wacom-dth246). Physical pen checks are pending. The app still exports flattened PNGs and has no editable file format.
+See [motion tests](MotionTests.swift) and [performance](../PERFORMANCE.md#brushes-on-wacom-dth246). See the [combined pen session](../PEN-SESSION.md). Trusted input checks remain separate. The app still exports flattened PNGs and has no editable file format.

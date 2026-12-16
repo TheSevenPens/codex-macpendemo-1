@@ -15,12 +15,17 @@ import Cocoa
     Setting("To paths", "ed.barrier", choices: ["Off", "On"]),
     Setting("Include path", "ed.include", choices: ["No", "Yes"]),
   ]
+  let modes = [Button("Drag to connect") {}, Button("Tap two ends") {}]
   let note = NSTextField(wrappingLabelWithString: "")
   var buttons = [Button]()
   unowned let shell: Shell
   init(_ s: Shell) {
     shell = s
     s.left.addSubview(note)
+    for (i, button) in modes.enumerated() {
+      s.left.addSubview(button)
+      button.click = { [weak s] in s?.set("ed.action", i == 0 ? "5" : "4", .end) }
+    }
     for field in fields {
       s.left.addSubview(field)
       let key = field.path
@@ -53,16 +58,25 @@ import Cocoa
       shell.left.place(f, pad, y, w, row)
       y += row
     }
+    let action = Int(state.values["ed.action"] ?? 0)
+    for (i, button) in modes.enumerated() {
+      button.isHidden = !open || !control
+      if button.isHidden { continue }
+      shell.style(button, action == (i == 0 ? 5 : 4))
+      shell.left.place(button, pad, y, w, 28)
+      y += 32
+    }
     var x = 0
     for (i, b) in buttons.enumerated() {
-      let show = i == 0 ? (shape && state.values["ed.shape"] == 1) : i == 7 ? control : object
+      let show =
+        i == 0 ? (shape && state.values["ed.shape"] == 1) : i == 7 ? control && action == 4 : object
       b.isHidden = !open || !show
       if b.isHidden { continue }
       b.isEnabled =
         i == 7
         ? state.values["ed.ends"] == 2
         : i == 6 ? state.values["ed.clip"] == 1 : i == 0 || (state.values["ed.count"] ?? 0) > 0
-      shell.style(b, i == 1 || i == 7)
+      shell.style(b, i == 1 || (i == 7 && b.isEnabled))
       let full = i == 0 || i == 7
       shell.left.place(b, pad + CGFloat(x) * (w + gap) / 2, y, full ? w : (w - gap) / 2, 28)
       if x == 1 || full {

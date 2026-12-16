@@ -141,8 +141,23 @@ final class Canvas: NSView {
   override func cancelOperation(_ sender: Any?) { cancel() }
   func proximity(_ e: NSEvent) {
     let id = Int(e.deviceID)
-    tools[id] = e.isEnteringProximity ? e.pointingDeviceType == .eraser : nil
-    if !e.isEnteringProximity && owner == id { cancel() }
+    proximity(id, e.isEnteringProximity ? e.pointingDeviceType == .eraser : nil)
+  }
+  var eraserNearby: Bool { tools.values.contains(true) }
+  func proximity(_ id: Int, _ eraser: Bool?) {
+    let was = eraserNearby
+    tools[id] = eraser
+    if eraser == nil && owner == id { cancel() }
+    guard was != eraserNearby else { return }
+    if eraserNearby {
+      picking = false
+      movingAxis = false
+      if selections && host.regionUI.down {
+        if editingMode && host.editUI.down { host.editUI.interrupt() }
+        host.regionUI.interrupt()
+      }
+    }
+    host.shell.refresh()
   }
   override func tabletProximity(with e: NSEvent) { proximity(e) }
   func input(_ e: NSEvent) {
@@ -160,15 +175,36 @@ final class Canvas: NSView {
       tablet
       ? (!lift && (pressure > 0 || e.buttonMask.rawValue & 1 != 0))
       : e.type == .leftMouseDown || e.type == .leftMouseDragged
-    if selections && owner == nil && !pan && drag == nil && !host.regionUI.tool.isEmpty {
-      if editingMode && host.editUI.active {
-        host.editUI.input(p, contact, e.modifierFlags, e.type == .leftMouseDown && e.clickCount > 1)
-        return
-      }
-      host.regionUI.input(p, contact, e.modifierFlags, e.type == .leftMouseDown && e.clickCount > 1)
+    let eraser = tools[id] == true
+    let s = Sample(
+      p, e.timestamp, tablet ? pressure : nil, tablet ? P(e.tilt.x, -e.tilt.y) * 90 : nil,
+      tablet ? (360 - Double(e.rotation)).truncatingRemainder(dividingBy: 360) : nil,
+      eraser ? 32 : 1, eraser ? "eraser" : tablet ? "pen" : "mouse", id)
+    route(
+      s, contact: contact, flags: e.modifierFlags, mouseDown: e.type == .leftMouseDown,
+      twice: e.type == .leftMouseDown && e.clickCount > 1)
+  }
+  func route(
+    _ s: Sample, contact: Bool, flags: NSEvent.ModifierFlags = [], mouseDown: Bool = false,
+    twice: Bool = false
+  ) {
+    let p = s.p
+    let id = s.id
+    let tablet = s.kind != "mouse"
+    let eraser = s.isEraser
+    if eraser && doc.floating != nil {
+      if contact { host.shell.message("Apply or cancel the transform before erasing.") }
       return
     }
-    if brushes && doc.guides.symmetry != 0 && owner == nil && !pan {
+    if !eraser && selections && owner == nil && !pan && drag == nil && !host.regionUI.tool.isEmpty {
+      if editingMode && host.editUI.active {
+        host.editUI.input(p, contact, flags, twice)
+        return
+      }
+      host.regionUI.input(p, contact, flags, twice)
+      return
+    }
+    if !eraser && brushes && doc.guides.symmetry != 0 && owner == nil && !pan {
       let v = p - doc.view.screen(origin)
       if movingAxis || (contact && hypot(v.x, v.y) < 11) {
         movingAxis = contact
@@ -191,9 +227,9 @@ final class Canvas: NSView {
       }
       return
     }
-    if painting
+    if !eraser && painting
       && (picking
-        || (owner == nil && contact && (host.dropper || e.modifierFlags.contains(.option))))
+        || (owner == nil && contact && (host.dropper || flags.contains(.option))))
     {
       picking = contact
       let point = doc.view.doc(p)
@@ -210,7 +246,7 @@ final class Canvas: NSView {
       return
     }
     if owner == nil {
-      guard contact, bounds.contains(q), tablet || e.type == .leftMouseDown else { return }
+      guard contact, bounds.contains(NSPoint(x: p.x, y: p.y)), tablet || mouseDown else { return }
       window?.makeFirstResponder(self)
       if pan {
         drag = p
@@ -219,11 +255,6 @@ final class Canvas: NSView {
     } else if owner != id {
       return
     }
-    let eraser = tools[id] == true
-    let s = Sample(
-      p, e.timestamp, tablet ? pressure : nil, tablet ? P(e.tilt.x, -e.tilt.y) * 90 : nil,
-      tablet ? (360 - Double(e.rotation)).truncatingRemainder(dividingBy: 360) : nil,
-      eraser ? 32 : 1, eraser ? "eraser" : tablet ? "pen" : "mouse", id)
     send(contact ? (owner == nil ? .down : .move) : .up, s)
     owner = contact ? id : nil
   }

@@ -6,9 +6,9 @@ Launch with `./mac editing` or package the local app with `./mac editing-bundle`
 | --- | --- |
 | Shape (U) | Drag a line, rectangle or ellipse. Shift constrains the angle or proportions. Option draws from the center. For a polyline, tap each corner and choose Finish polyline or double-click. On a pixel layer these shapes become paint. |
 | Object (O) | Tap a center line or enclose whole strokes with a rectangle or lasso. Shift adds strokes. Drag a selected line to move it. Choose whether to scale line widths before using Transform. Apply or cancel in the transform controls. |
-| Object options | Change brush, size or opacity. Use foreground recolors the strokes. Simplify uses the chosen tolerance in document pixels. Copy and Paste keep the strokes editable in the app. |
+| Object options | Change brush, size or opacity. Use foreground recolors the strokes. Simplify fits smooth curves using the chosen tolerance in document pixels and retains sharp turns. Copy and Paste keep the strokes editable in the app. |
 | Control point (P) | Hover to see anchors. Drag an anchor or its handle. Tap between anchors to insert one. Switch corner changes the tangent behavior. With Line width, drag an anchor up to thicken or down to thin it. |
-| Connect | In Control point, choose Connect and drag from one end to another. For close ends, zoom in, choose Select ends, tap the two ends and choose Connect selected ends. A straight segment joins the two positions. Choose both ends of one stroke to close it. |
+| Connect | In Control point, choose Drag to connect. Drag from an orange dot and lift when the other end has a green ring. For close ends, zoom in, choose Tap two ends, tap both ends and choose Connect selected ends. A straight segment joins the two positions. Choose both ends of one stroke to close it. |
 | Fill (G) | Mark the ink layer as a reference. Select a pixel layer under it. Set Sample to References and To paths to On. Tap inside the outline. Include path also colors the adjacent boundary pixels. |
 
 Save as OpenRaster with Command-S. PNG flattens the result. Other apps see a picture of each vector layer. See [vector storage and eraser behavior](../stage-5a/README.md).

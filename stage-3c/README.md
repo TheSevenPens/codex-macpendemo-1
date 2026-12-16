@@ -20,4 +20,4 @@ Export a PNG before closing. Editable layers and history remain in memory only.
 
 ## Checks
 
-Run `./mac test --filter SelectionChecks`, `./mac selections --selftest` and `./mac selections --selftest --stress`. The [core tests](Regions.swift) cover the six brushes, shape coverage, region operations, masks, line gaps, clipboard source pixels, flipping, quarter turns, preview, clipping and undo. The native workflow uses scripted events in a mirrored and rotated view at six zoom levels. Physical pen testing and trusted input checks remain pending. See [timings](../PERFORMANCE.md#selections-on-wacom-dth246).
+Run `./mac test --filter SelectionChecks`, `./mac selections --selftest` and `./mac selections --selftest --stress`. The [core tests](Regions.swift) cover the six brushes, shape coverage, region operations, masks, line gaps, clipboard source pixels, flipping, quarter turns, preview, clipping and undo. The native workflow uses scripted events in a mirrored and rotated view at six zoom levels. See the [combined pen session](../PEN-SESSION.md). Trusted input checks remain separate. See [timings](../PERFORMANCE.md#selections-on-wacom-dth246).

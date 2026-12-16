@@ -321,3 +321,13 @@ extension Shell {
     print("Layer name and thumbnail drags, folder expansion, indentation and undo passed")
   }
 }
+
+extension Shell {
+  package func checkJoinMode(drag: Bool) {
+    precondition(testing && editingMode)
+    let button = editingPanel.modes[drag ? 0 : 1]
+    precondition(!button.isHidden)
+    button.performClick(nil)
+    precondition(current.values["ed.action"] == (drag ? 5 : 4))
+  }
+}

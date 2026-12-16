@@ -51,15 +51,15 @@ Use `./mac studio` for the native AppKit window, `./mac studio --gallery` for th
 
 Run `./mac paint` for the editor, `./mac paint --selftest` for functional checks and `./mac paint --selftest --stress` for accelerated workload measurements. Use `./mac painting-bundle` to package the local app. Studio remains available separately.
 
-Painting exports a flat PNG. Closing loses the layer stack and history. Touch input, blend modes, layer groups, masks, selections, transforms and fill are unavailable. [Performance results](PERFORMANCE.md) are separate from the pending real-pen session.
+Painting exports a flat PNG. Closing loses the layer stack and history. Touch input, blend modes, layer groups, masks, selections, transforms and fill are unavailable. [Performance results](PERFORMANCE.md) are separate from the [combined pen session](PEN-SESSION.md).
 
 ## [Stage 3A · Depth](stage-3a/README.md)
 
-Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`. The signed local app is `.build/Depth.app`. The previous Painting configuration remains available. Real-pen qualification is pending.
+Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`. The signed local app is `.build/Depth.app`. The previous Painting configuration remains available. See the [combined pen session](PEN-SESSION.md).
 
 ## [Stage 3B · Brushes](stage-3b/README.md)
 
-Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --stress`. Pen qualification is pending.
+Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --stress`. See the [combined pen session](PEN-SESSION.md).
 
 ## [Stage 3C · Selections](stage-3c/README.md)
 
@@ -77,7 +77,7 @@ Launch the current editor with `./mac documents`, package it with `./mac documen
 
 ## [Stage 5A · Vectors](stage-5a/README.md)
 
-Use `./mac vectors`, `./mac vectors-bundle`, or `./mac vectors --selftest`. The vector eraser follows center lines. Physical testing is pending.
+Use `./mac vectors`, `./mac vectors-bundle`, or `./mac vectors --selftest`. The vector eraser follows center lines. See the [combined pen session](PEN-SESSION.md).
 
 ## [Stage 5B · Editing](stage-5b/README.md)
 

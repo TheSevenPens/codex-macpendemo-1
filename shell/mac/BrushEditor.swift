@@ -193,7 +193,10 @@ final class Curve: Box {
         b.toolTip = b.isEnabled ? names[i] : "Needs pixels to sample. Choose a paint layer."
       }
       s.style(
-        b, i < toolCount ? state.brush == names[i] : (i == names.count - 1) == state.eraseWith)
+        b,
+        state.values["pen.eraser"] == 1
+          ? names[i] == "Eraser"
+          : i < toolCount ? state.brush == names[i] : (i == names.count - 1) == state.eraseWith)
     }
     if panel.isHidden { return }
     title.stringValue = state.brush.uppercased() + " SETTINGS"

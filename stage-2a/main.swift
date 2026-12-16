@@ -239,6 +239,13 @@ func hexString(_ p: Pixel) -> String {
     if vectorMode { inkUI.snapshot(&s) }
     if editingMode { editUI.snapshot(&s) }
     if tabMode { tabSnapshot(&s) }
+    if surface.eraserNearby && doc.floating == nil {
+      s.checked = s.checked.filter { !$0.hasPrefix("tool.") }
+      s.checked.insert("tool.eraser")
+      s.values["pen.eraser"] = 1
+      s.status =
+        "Pen eraser · " + String(Int(model.eraser.size)) + " px · " + doc.layers[doc.selected].name
+    }
     return s
   }
   func held(_ id: String, _ down: Bool) {
