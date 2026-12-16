@@ -331,7 +331,7 @@ package struct Snapshot {
         (r ? rightWidth : dockContent) - 2 * pad
           - (r
             ? (vectorMode ? 6 : depth ? 5 : painting ? 3 : 2) * (small + layerGap)
-            : (painting && title == "Brush options" ? 78 : 0)),
+            : (painting && title == "Brush options" ? small + gap : 0)),
         header)
       if !r { y += header }
       switch title {
@@ -380,6 +380,7 @@ package struct Snapshot {
             y += row
           }
         }
+        if painting { editor.layoutModes(&y, open) }
       case "Color":
         swatch.isHidden = !open
         hexField.isHidden = !open

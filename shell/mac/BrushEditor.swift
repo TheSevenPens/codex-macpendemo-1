@@ -48,7 +48,7 @@ final class Curve: Box {
   unowned let shell: Shell
   let panel = Box(), content = Box(), scroll = NSScrollView(), curve = Curve(),
     image = NSImageView()
-  let title = label(), caption = label("Pressure curve"), open = Button("Settings…") {},
+  let title = label(), caption = label("Pressure curve"), open = Button("") {},
     dismiss = Button("") {}, reset = Button("Reset") {}
   var choices = [Button](), copies = [Setting](), eyes = [Button]()
   // Keep the settings and dock indices stable. Only the flyout groups them.
@@ -141,6 +141,10 @@ final class Curve: Box {
     scroll.hasVerticalScroller = true
     scroll.scrollerStyle = .overlay
     s.left.addSubview(open)
+    open.toolTip = "Brush Settings"
+    open.setAccessibilityLabel(open.toolTip)
+    open.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: open.toolTip)
+    open.imagePosition = .imageOnly
     open.click = { [weak self] in self?.shell.run("brush.settings") }
     dismiss.click = { [weak self] in self?.close() }
     dismiss.toolTip = "Close settings"
@@ -230,17 +234,25 @@ final class Curve: Box {
     default: return true
     }
   }
+  func layoutModes(_ y: inout CGFloat, _ visible: Bool) {
+    let show = visible && shell.current.brush != "Eraser"
+    for i in toolCount..<names.count {
+      let b = choices[i]
+      b.isHidden = !show
+      let x = shell.dockContent - pad - CGFloat(names.count - i) * 28
+      shell.left.place(b, x, y + 2, 28, 28)
+    }
+    if show { y += 32 }
+  }
   func layout(_ y: inout CGFloat, _ visible: Bool) {
     let s = shell
-    let w = s.dockContent - 2 * pad
     let heading = s.headers["Brush options"]!.frame
-    s.left.place(open, s.dockContent - pad - 76, heading.midY - 12, 76, 24)
-    for (i, b) in choices.enumerated() {
-      b.isHidden = !visible || (i >= toolCount && s.current.brush == "Eraser")
-      let x = i < toolCount ? CGFloat(i) * 34 : w - Double(names.count - i) * 28
-      s.left.place(b, pad + x, y + (brushes && i >= toolCount ? 32 : 0), 28, 28)
+    s.left.place(open, s.dockContent - pad - small, heading.midY - small / 2, small, small)
+    for (i, b) in choices.prefix(toolCount).enumerated() {
+      b.isHidden = !visible
+      s.left.place(b, pad + CGFloat(i) * 34, y, 28, 28)
     }
-    if visible { y += brushes ? 66 : 34 }
+    if visible { y += 34 }
     if !dynamics.isHidden { positionDynamics() }
     if panel.isHidden { return }
     let width = size("flyoutWidth")

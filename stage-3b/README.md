@@ -1,6 +1,6 @@
 # Stage 3B · Brushes
 
-Run `./mac brushes` or package `.build/Brushes.app` with `./mac brushes-bundle`. The six brush icons include Smudge and Blender. Open Settings beside Brush Options. The preview and categories stay visible while you scroll. The eye beside each control pins it in the dock.
+Run `./mac brushes` or package `.build/Brushes.app` with `./mac brushes-bundle`. The six brush icons include Smudge and Blender. Click the gear beside Brush Options to open Settings. Paint and Erase sit below the pinned controls. The preview and categories stay visible while you scroll. The eye beside each control pins it in the dock.
 
 | Category | Controls |
 | --- | --- |

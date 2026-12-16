@@ -68,6 +68,20 @@ extension Shell {
     if painting {
       check(editor.choices.last!.frame.maxX == dockContent - pad, "C15")
       check(
+        editor.open.image != nil && editor.open.title.isEmpty
+          && editor.open.accessibilityLabel() == "Brush Settings", "Settings gear")
+      func checkModeOrder() {
+        for button in editor.choices.suffix(2) {
+          check(button.isHidden == (current.brush == "Eraser"), "Mode visibility")
+          if !button.isHidden {
+            check(
+              settings.allSatisfy { $0.isHidden || $0.frame.maxY <= button.frame.minY }
+                && button.frame.maxY <= headers["Color"]!.frame.minY, "Modes after promoted rows")
+          }
+        }
+      }
+      checkModeOrder()
+      check(
         colors.wheel.bounds.width == colors.wheel.bounds.height && colors.wheel.bounds.width == 200,
         "K4")
       set("color.fg", "#abc", .end)
@@ -258,6 +272,7 @@ extension Shell {
       editor.eyes[hard].click()
       editor.eyes[1].click()
       check(!settings[hard].isHidden && settings[1].isHidden, "promote hardness")
+      checkModeOrder()
       editor.copies[hard].send(65, .end)
       check(settings[hard].slider.doubleValue == 65, "dock setting sync")
       editor.choices[2].click()
@@ -301,6 +316,7 @@ extension Shell {
       for i in [1, 2, 3, 0] {
         editor.choices[i].click()
         check(current.brush == editor.names[i], "brush choice")
+        checkModeOrder()
       }
       let start = current.selected
       let original = current.layers.map { $0.name }
