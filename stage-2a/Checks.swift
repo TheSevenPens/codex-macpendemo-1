@@ -95,6 +95,7 @@ extension Studio {
       if depth { depthChecks() }
       if brushes { brushChecks() }
       if selections { selectionChecks() }
+      if tabMode { tabChecks() }
     } else {
       qualify()
       await screenCheck()

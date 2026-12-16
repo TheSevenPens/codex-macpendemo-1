@@ -66,3 +66,7 @@ Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --s
 Use `./mac selections` for the current editor, `./mac selections --selftest` for the native workflow or `./mac selections --selftest --stress` for 4000 × 3000 timings. Build the standalone local app with `./mac selections-bundle`. The other configurations remain available separately.
 
 Stage 3 paints on one target at a time and has no touch gestures. Applying a transform clips pixels beyond the canvas, even if they were visible while dragging. PNG export flattens the artwork. Closing discards the editable layer stack, masks and undo history.
+
+## [Stage 4A · Tabs](stage-4a/README.md)
+
+Use `./mac tabs`, `./mac tabs-bundle` or `./mac tabs --selftest`. Command-N creates documents and Command-W closes a tab. Export PNG before closing this configuration.

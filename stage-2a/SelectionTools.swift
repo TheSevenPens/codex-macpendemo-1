@@ -49,7 +49,9 @@ import MacShell
       ] { s.disabled[id] = "Make a selection first" }
     }
     if doc.previousSelection == nil { s.disabled["select.reselect"] = "No previous selection" }
-    if clip == nil || clipWidth != doc.width || clip?.count != doc.width * doc.height {
+    if clip == nil
+      || (!tabMode && (clipWidth != doc.width || clip?.count != doc.width * doc.height))
+    {
       s.disabled["edit.paste"] = "Copy pixels from a canvas of this size first"
     }
     s.values.merge(values) { _, new in new }
@@ -131,7 +133,17 @@ import MacShell
       clipWidth = doc.width
       if id == "edit.cut" { doc.clear() }
     case "edit.paste":
-      if let clip, clipWidth == doc.width, clip.count == doc.width * doc.height {
+      if tabMode, let clip {
+        let frame = PaintDocument(doc.width, doc.height)
+        frame.loadPixels(clip, width: clipWidth, height: clip.count / clipWidth)
+        doc.importLayer(frame.planeAt(frame.selected), named: "Pasted")
+        doc.selectionCommand("select.none")
+        if doc.startTransform() {
+          reset()
+          tool = "tool.move"
+          loss = (0, 0)
+        }
+      } else if let clip, clipWidth == doc.width, clip.count == doc.width * doc.height {
         doc.importLayer(clip, named: "Pasted")
       }
     default:
@@ -450,6 +462,10 @@ extension Studio {
     shell.depthAction("edit.copy")
     shell.depthAction("edit.paste")
     precondition(d.layers.count == 4)
+    if tabMode {
+      shell.depthAction("transform.cancel")
+      shell.depthAction("select.reselect")
+    }
     shell.depthAction("edit.undo")
     shell.depthAction("edit.transform")
     ui.draw()

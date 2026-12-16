@@ -2,6 +2,7 @@ import Cocoa
 import Core
 
 package struct Snapshot {
+  package var names = [String](), front = 0
   package var regionTool = "", regionNote = ""
   package var nodes = [PaintDocument.Layer](), onMask = false, layerOnly = false
   package var brush = "Round", eraseWith = false
@@ -22,17 +23,20 @@ package struct Snapshot {
   func run(_ id: String)
   func setValue(_ path: String, _ value: String, _ phase: Phase)
   func held(_ id: String, _ down: Bool)
+  func receive(_ url: URL, layer: Bool) -> Bool
+  func confirmExit() -> Bool
   func surround(_ color: NSColor)
 }
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
+  lazy var pages = TabStrip(self)
   lazy var regions = SelectionPanel(self)
   lazy var colors = Colors(self)
   lazy var depthPanel = DepthPanel(self)
   lazy var editor = BrushEditor(self)
   var gallery: Gallery?
   package let window: NSWindow
-  let root = Box(), tabs = Box(), left = Box(), right = Box(), status = Box(), tab = label(),
+  let root = DropRoot(), tabs = Box(), left = Box(), right = Box(), status = Box(), tab = label(),
     line = label(small: true), angle = Field(), notice = label()
   let scroll = NSScrollView(), list = NSScrollView(), rows = Box()
   var headers = [String: Button](), buttons = [String: Button](), settings = [Setting](),
@@ -64,6 +68,13 @@ package struct Snapshot {
     )
     super.init()
     window.title = "Studio"
+    if tabMode {
+      root.registerForDraggedTypes([.fileURL])
+      root.drop = { [weak self] url, p in
+        guard let self else { return false }
+        return self.client.receive(url, layer: !self.right.isHidden && self.right.frame.contains(p))
+      }
+    }
     window.isReleasedWhenClosed = false
     window.delegate = self
     window.contentView = root
@@ -240,6 +251,7 @@ package struct Snapshot {
     DispatchQueue.main.async { NSApp.terminate(nil) }
   }
   package func allowQuit() -> Bool {
+    if tabMode && !testing { return client.confirmExit() }
     if !client.snapshot().dirty || testing { return true }
     let alert = NSAlert()
     alert.messageText = "Discard this painting?"
@@ -381,6 +393,7 @@ package struct Snapshot {
     }
     status.place(line, pad, 6, x - pad, 17)
     if !picker.isHidden { positionPicker() }
+    if tabMode { pages.layout() }
     root.place(notice, frame.midX - 180, strip + 14, 360, 30)
   }
   package func layerWarning(_ text: String) {

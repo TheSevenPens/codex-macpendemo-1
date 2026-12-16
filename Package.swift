@@ -10,10 +10,12 @@ let package = Package(
     .target(name: "Artwork", dependencies: ["Core"], path: "stage-2b", exclude: ["README.md"]),
     .target(name: "MacShell", dependencies: ["Core"], path: "shell/mac"),
     .executableTarget(
-      name: "Studio", dependencies: ["Core", "MacShell", "Artwork"], path: "stage-2a",
+      name: "Studio", dependencies: ["Core", "MacShell", "Artwork","Documents"], path: "stage-2a",
       exclude: ["README.md"]),
     .testTarget(name: "DepthChecks", dependencies: ["Core", "Artwork"], path:"stage-3a", exclude:["README.md"]),
     .testTarget(name: "MotionChecks", dependencies: ["Core"], path:"stage-3b", exclude:["README.md"]),
     .testTarget(name: "SelectionChecks", dependencies: ["Core"], path:"stage-3c", exclude:["README.md"]),
+    .target(name:"Documents", dependencies:["Core","Artwork"],path:"stage-4b", exclude:["README.md"]),
+    .testTarget(name:"DocumentChecks", dependencies:["Core","Documents","Artwork"],path:"stage-4a", exclude:["README.md"]),
     .testTarget(name: "Checks", dependencies: ["Core", "Artwork"], path: "test"),
   ], swiftLanguageModes: [.v5])

@@ -13,3 +13,4 @@ fi
 ./mac depth --selftest
 ./mac brushes --selftest
 ./mac selections --selftest
+./mac tabs --selftest

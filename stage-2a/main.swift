@@ -10,6 +10,7 @@ func hexString(_ p: Pixel) -> String {
   String(format: "#%02X%02X%02X", Int(p.x), Int(p.y), Int(p.z))
 }
 @MainActor final class Studio: NSObject, Client, NSApplicationDelegate {
+  var nextPage = 2
   lazy var regionUI = RegionUI(self)
   let surface = Canvas(), model = Painter()
   var shell: Shell!
@@ -216,6 +217,7 @@ func hexString(_ p: Pixel) -> String {
       }
     }
     if selections { regionUI.snapshot(&s) }
+    if tabMode { tabSnapshot(&s) }
     return s
   }
   func held(_ id: String, _ down: Bool) {
@@ -243,6 +245,7 @@ func hexString(_ p: Pixel) -> String {
     let center = surface.center
     let scale = surface.scale
     if doc.active { return }
+    if tabMode && tabCommand(id) { return }
     if selections && regionUI.run(id) {
       surface.display.pending = true
       return

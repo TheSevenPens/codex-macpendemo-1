@@ -339,6 +339,7 @@ final class PaintStroke {
 
 package final class PaintDocument {
   package struct Layer: Equatable {
+    package var extensions = [String: String](), attachments = [String: Data]()
     package var name: String
     package var id = UUID(), locked = false, alphaLock = false
     package var version = UUID()
@@ -441,6 +442,11 @@ package final class PaintDocument {
   package var operations = 0
   package var cacheBytes: Int { prefix.values.reduce(0) { $0 + area * 4 + ($1.base?.count ?? 0) } }
 
+  package var name = "Untitled"
+  package let sessionID = UUID()
+  private var positions = [UUID()], redoPositions = [UUID]()
+  package var position: UUID { positions.last! }
+  package lazy var savedPosition: UUID = positions[0]
   private var past = [Edit](), future = [Edit]()
   package private(set) var historyBytes = 0
   package init(_ width: Int = 4000, _ height: Int = 3000, budget: Int = 512 * 1024 * 1024) {
@@ -498,7 +504,7 @@ package final class PaintDocument {
   var invalid = Set<Int>()
   package var canUndo: Bool { !past.isEmpty }
   package var canRedo: Bool { !future.isEmpty }
-  package var dirty: Bool { !past.isEmpty || dropped || stroke != nil }
+  package var dirty: Bool { position != savedPosition || stroke != nil }
   private var dropped = false
   package var active: Bool { stroke != nil }
   package private(set) var paper = Pixel(repeating: 255), showPaper = true
@@ -625,6 +631,9 @@ package final class PaintDocument {
     invalid = pending
   }
   func record(_ edit: Edit) {
+    _ = savedPosition
+    positions.append(UUID())
+    redoPositions.removeAll()
     revision += 1
     apply(edit, true)
     historyBytes -= future.reduce(0) { $0 + $1.bytes }
@@ -633,7 +642,7 @@ package final class PaintDocument {
     historyBytes += edit.bytes
     while historyBytes > budget && !past.isEmpty {
       dropped = true
-      historyBytes -= past.removeFirst().bytes
+      discardOldest()
     }
   }
   private func apply(_ edit: Edit, _ forward: Bool) {
@@ -719,11 +728,13 @@ package final class PaintDocument {
   }
   package func undo() {
     guard stroke == nil, let e = past.popLast() else { return }
+    redoPositions.append(positions.removeLast())
     apply(e, false)
     future.append(e)
   }
   package func redo() {
     guard stroke == nil, let e = future.popLast() else { return }
+    positions.append(redoPositions.removeLast())
     apply(e, true)
     past.append(e)
   }
@@ -733,7 +744,8 @@ package final class Painter {
   package init() {}
   package private(set) var documents = [PaintDocument()]
   package private(set) var front = 0
-  package var current: PaintDocument { documents[front] }
+  private let placeholder = PaintDocument(1, 1)
+  package var current: PaintDocument { documents.isEmpty ? placeholder : documents[front] }
   package var round = PaintBrush(), eraser = PaintBrush(tip: .eraser), erasing = false
   package var pencil = PaintBrush(tip: .pencil, size: 8, smoothing: 1, pressureMode: 1, amount: 15)
   package var airbrush = PaintBrush(
@@ -784,6 +796,7 @@ package final class Painter {
   package func focus(_ i: Int) {
     guard documents.indices.contains(i), i != front else { return }
     current.cancel()
+    current.prefix.removeAll()
     front = i
   }
   package func begin(_ s: Sample) {
@@ -898,4 +911,95 @@ extension PaintDocument {
 
 extension PaintBrush {
   package static func roundTip(_ size: Double) -> PaintBrush { PaintBrush(size: size) }
+}
+
+extension PaintDocument {
+  func discardOldest() {
+    if !past.isEmpty {
+      historyBytes -= past.removeFirst().bytes
+      positions.removeFirst()
+      dropped = true
+    } else if !future.isEmpty {
+      historyBytes -= future.removeFirst().bytes
+      redoPositions.removeFirst()
+    }
+  }
+  package var memory: Int { layers.reduce(historyBytes) { $0 + $1.payload } + width * height * 4 }
+  package func initialize(_ nodes: [Layer], paper: Pixel, visible: Bool, selected: Int = 0) {
+    precondition(nodes.indices.contains(selected) && revision == 0)
+    layers = nodes
+    self.selected = selected
+    self.paper = paper
+    showPaper = visible
+    advanced = true
+    invalidateAll()
+  }
+  package func snapshotCopy() -> PaintDocument {
+    let copy = PaintDocument(width, height)
+    copy.name = name
+    copy.initialize(layers, paper: paper, visible: showPaper, selected: selected)
+    return copy
+  }
+  package func planeAt(_ index: Int) -> [Pixel] { plane(layers[index]) }
+  package static func node(_ title: String, pixels: [Pixel]? = nil, width: Int = 1) -> Layer {
+    var l = Layer(name: title)
+    if let pixels {
+      let d = PaintDocument(width, pixels.count / width)
+      d.loadPixels(pixels, width: width, height: d.height)
+      l.tiles = d.layers[d.selected].tiles
+    }
+    return l
+  }
+  package func maskBytes(_ index: Int) -> [UInt8]? {
+    guard let mask = layers[index].mask else { return nil }
+    var result = [UInt8](repeating: 255, count: width * height)
+    for (k, tile) in mask.tiles {
+      let x = k % columns * edge
+      let y = k / columns * edge
+      let w = min(edge, width - x)
+      for j in 0..<min(edge, height - y) {
+        let i = (y + j) * width + x
+        result.replaceSubrange(i..<i + w, with: tile[j * edge..<j * edge + w])
+      }
+    }
+    return result
+  }
+}
+extension CoverageMask {
+  package init(layerBytes: [UInt8], width: Int, enabled: Bool) {
+    self.init(layerBytes.map { 255 - $0 }, width: width)
+    self.enabled = enabled
+    tiles = tiles.mapValues { $0.map { 255 - $0 } }
+  }
+}
+extension Painter {
+  package static let limit = 1024 * 1024 * 1024
+  package var used: Int { documents.reduce(0) { $0 + $1.memory } }
+  package var available: Int { max(0, Self.limit - used) }
+  package var canChange: Bool { !current.active && current.floating == nil }
+  package func trimHistory(_ limit: Int = 512 * 1024 * 1024) {
+    let order = documents.filter { $0 !== current } + [current]
+    var excess = max(used - Self.limit, documents.reduce(0) { $0 + $1.historyBytes } - limit)
+    for d in order {
+      while excess > 0 && (d.canUndo || d.canRedo) {
+        let before = d.historyBytes
+        d.discardOldest()
+        excess -= before - d.historyBytes
+      }
+    }
+  }
+  @discardableResult package func openTab(_ d: PaintDocument) -> Bool {
+    guard canChange, d.memory <= available else { return false }
+    current.prefix.removeAll()
+    front = documents.isEmpty ? 0 : front + 1
+    documents.insert(d, at: front)
+    return true
+  }
+  @discardableResult package func closeTab(_ index: Int) -> Bool {
+    guard canChange, documents.indices.contains(index) else { return false }
+    documents.remove(at: index)
+    if index < front { front -= 1 }
+    front = max(0, min(front, documents.count - 1))
+    return true
+  }
 }

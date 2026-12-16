@@ -74,7 +74,7 @@ extension Shell {
     }
     let flags = e.modifierFlags.intersection([.command, .shift, .option, .control])
     let k = e.charactersIgnoringModifiers?.lowercased() ?? ""
-    if flags == .command && k == "w" {
+    if !tabMode && flags == .command && k == "w" {
       window.performClose(nil)
       return true
     }
@@ -384,6 +384,16 @@ extension Shell {
   }
   package func refresh() {
     current = client.snapshot()
+    if tabMode && current.names.isEmpty {
+      for c in table {
+        let key = c["id"] as! String
+        if !["file.new", "file.open", "file.openImage", "file.openRecent", "file.quit"].contains(
+          key) && !key.hasPrefix("help.")
+        {
+          current.disabled[key] = "Open a document first"
+        }
+      }
+    }
     if painting {
       backSwatch.layer?.backgroundColor = hex(current.bg).cgColor
       if panelsHidden { current.checked.insert("view.hidePanels") }
