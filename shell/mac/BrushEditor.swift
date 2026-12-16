@@ -68,7 +68,6 @@ final class Curve: Box {
   ]
   var tabs = [Button]()
   var group = 0
-  let hint = label("", small: true)
   let dynamics = Box(), closeDynamicsButton = Button("") {}
   let sensor = Setting(
     "Sensor", "source",
@@ -250,13 +249,7 @@ final class Curve: Box {
       count += 1
     }
     let start = 124 + CGFloat((count + 1) / 2) * 34
-    panel.place(hint, pad, start + 4, width - 2 * pad, 18)
-    hint.textColor = s.color("textMuted")
-    hint.stringValue =
-      groups[group].paths.contains("bend")
-      ? "Drag the two dots to set the curve limits."
-      : "Use the eye to show a setting in the dock."
-    let scrollY = start + 30
+    let scrollY = start + 6
     panel.place(scroll, 1, scrollY, width - 2, max(0, h - scrollY - 1))
     let indices = rows(group)
     let graph = groups[group].paths.contains("bend")
