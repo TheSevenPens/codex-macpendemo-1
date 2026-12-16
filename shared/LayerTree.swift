@@ -106,11 +106,9 @@ extension PaintDocument {
   func moveBranch(to target: Int) {
     guard !branch(selected).contains(target) else { return }
     if layers[target].group {
-      if layers[selected].parent == layers[target].id {
-        moveOut()
-      } else {
-        relocate(target, layers[target].id)
-      }
+      // A folder drop always places the branch inside, at the top.
+      if layers[selected].parent == layers[target].id && selected == target - 1 { return }
+      relocate(target, layers[target].id)
     } else {
       relocate(target > selected ? target + 1 : target, layers[target].parent)
     }

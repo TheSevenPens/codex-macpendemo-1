@@ -6,7 +6,7 @@ Build the standalone local app with `./mac depth-bundle`. Run `./mac depth` for 
 
 1. Select the layer below Ink and paint the flat colors. Click the folder to wrap it. Select the flats again and add a new layer. It inherits the same parent.
 2. Select Clip and choose Multiply in the blend menu. Hover over a mode to preview it. Dismiss the menu to cancel. Add another clipped layer set to Screen for light. Clipping uses the base’s alpha and mask independently of its opacity.
-3. Select the group. Isolated blends the children together first. Pass-through applies the group’s opacity to each child. Use the arrow to fold it. Drag a grip onto the folder to move inside, or use Move out of group in a row’s context menu.
+3. Select the group. Isolated blends the children together first. Pass-through applies the group’s opacity to each child. Use the arrow to fold it. Drag the layer name, thumbnail or grip onto the folder. Release when the whole folder row highlights. The folder expands and the layer becomes its top child. Each of the first three levels indents the thumbnail and text by 16 points. A thin line indicates a reorder instead. Use Move out of group in the row’s context menu to leave a group.
 4. Add a mask. The selected thumbnail and status line show the target. Black and the eraser hide, white reveals. Shift-click the mask to disable or enable it. Backspace resets it to white. Applying a mask bakes it into a paint layer. Removing it keeps all original pixels.
 5. Select the group and add an adjustment above it. Hue, saturation and lightness or Levels show sliders. Invert has no parameters. The eyedropper can sample a single layer or the visible composite. Merge Down combines two layers on their own and warns if the picture changes.
 

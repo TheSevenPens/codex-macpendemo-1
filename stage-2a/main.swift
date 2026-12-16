@@ -104,7 +104,14 @@ func hexString(_ p: Pixel) -> String {
     }
     shell.show()
     shell.refresh()
-    if fileMode { files.start() }
+    if fileMode {
+      files.start()
+      if !testing && !measuring, let i = CommandLine.arguments.firstIndex(of: "--open"),
+        CommandLine.arguments.indices.contains(i + 1)
+      {
+        files.open(URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+      }
+    }
     NSLog("Studio started on %@", shell.window.screen?.localizedName ?? "unknown")
     if CommandLine.arguments.contains("--gallery") { shell.showGallery() }
     if measuring { Task { await Bench(self).measure() } }

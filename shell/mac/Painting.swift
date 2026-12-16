@@ -4,16 +4,8 @@ let zoomLevels: [Double] = [0.25, 1 / 3, 0.5, 2 / 3, 1, 1.5, 2, 3, 4, 8]
 private final class Grip: NSView {
   var context: () -> Void = {}
   override func rightMouseDown(with event: NSEvent) { context() }
-  var move: (CGFloat) -> Void = { _ in }
-  override func mouseDown(with event: NSEvent) {
-    while let e = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
-      if e.type == .leftMouseUp {
-        move(event.locationInWindow.y - e.locationInWindow.y)
-        return
-      }
-      autoscroll(with: e)
-    }
-  }
+  var startDrag: ((NSEvent) -> Void)?
+  override func mouseDown(with event: NSEvent) { startDrag?(event) }
   override func draw(_ dirtyRect: NSRect) {
     NSColor.secondaryLabelColor.setFill()
     for i in -1...1 { NSRect(x: 2, y: bounds.midY + CGFloat(i * 3), width: 8, height: 1).fill() }
@@ -91,13 +83,9 @@ extension Shell {
       grip.toolTip = "Drag to reorder"
       grip.setAccessibilityLabel(grip.toolTip)
       grip.context = { [weak self] in self?.layerMenu(i) }
-      grip.move = { [weak self] dy in
-        guard let self else { return }
-        let target = min(
-          self.current.layers.count - 1, max(0, i - Int((dy / size("layerRow")).rounded())))
-        self.set("layer.current", String(i), .end)
-        self.set("layer.move", String(target), .end)
-      }
+      grip.startDrag = { [weak self] event in self?.trackLayer(i, event) }
+      layers[i].startDrag = grip.startDrag
+      layers[i].toolTip = depth ? "Drag onto a folder to move inside" : "Drag to reorder"
       let lock = Button("") { [weak self] in
         self?.set("layer.current", String(i), .end)
         self?.run("layer.toggleLock")
@@ -107,6 +95,7 @@ extension Shell {
         self?.run("layer.alphaLock")
       }
       let thumb = Button("") { [weak self] in self?.set("layer.current", String(i), .end) }
+      thumb.startDrag = grip.startDrag
       for b in [lock, alpha, thumb] { b.context = { [weak self] in self?.layerMenu(i) } }
       rowTools += [grip, lock, alpha, thumb]
     }
@@ -119,7 +108,7 @@ extension Shell {
     rows.place(eye, 13, y + 10, 20, 20)
     rows.place(lock, 33, y + 10, 20, 20)
     rows.place(alpha, 53, y + 10, 20, 20)
-    rows.place(thumb, 78, y + 5, 40, 30)
+    rows.place(thumb, 78 + layerIndent(i), y + 5, 40, 30)
     lock.image = icon(locked ? "lock" : "unlock")
     alpha.image = icon("alphaLock")
     style(lock, locked)
@@ -138,5 +127,74 @@ extension Shell {
     }
     thumb.layer?.backgroundColor = NSColor(patternImage: board).cgColor
     for b in [thumb, lock, alpha] { b.setAccessibilityLabel(b.toolTip) }
+  }
+}
+
+extension Shell {
+  func layerIndent(_ i: Int) -> CGFloat {
+    guard depth else { return 0 }
+    var parent = current.nodes[i].parent
+    var offset: CGFloat = 0
+    while let id = parent, offset < 48, let node = current.nodes.first(where: { $0.id == id }) {
+      offset += 16
+      parent = node.parent
+    }
+    return offset
+  }
+  // Resolve against actual row frames. A folded branch has no hit targets.
+  func dropRow(_ source: Int, _ point: NSPoint) -> Int? {
+    guard rows.visibleRect.contains(point),
+      let target = current.layers.indices.first(where: {
+        !layers[$0].isHidden && layers[$0].frame.contains(point)
+      }),
+      target != source
+    else { return nil }
+    if depth && current.nodes[source].group {
+      var parent = current.nodes[target].parent
+      while let id = parent {
+        if id == current.nodes[source].id { return nil }
+        parent = current.nodes.first(where: { $0.id == id })?.parent
+      }
+    }
+    return target
+  }
+  func trackLayer(_ source: Int, _ first: NSEvent) {
+    let marker = CALayer()
+    marker.borderColor = color("accent").cgColor
+    marker.borderWidth = 2
+    marker.zPosition = 100
+    marker.backgroundColor = color("accent").withAlphaComponent(0.14).cgColor
+    rows.layer?.addSublayer(marker)
+    defer { marker.removeFromSuperlayer() }
+    var event = first
+    while true {
+      if event.type == .leftMouseDragged { rows.autoscroll(with: event) }
+      let target = dropRow(source, rows.convert(event.locationInWindow, from: nil))
+      if event.type == .leftMouseUp {
+        guard let target else { return }
+        if depth && current.nodes[target].group {
+          depthPanel.collapsed.remove(current.nodes[target].id)
+        }
+        set("layer.current", String(source), .end)
+        guard current.selected == source else { return }
+        set("layer.move", String(target), .end)
+        return
+      }
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      marker.isHidden = target == nil
+      if let target {
+        let frame = layers[target].frame
+        if depth && current.nodes[target].group {
+          marker.frame = frame.insetBy(dx: 1, dy: 1)
+        } else {
+          marker.frame = NSRect(
+            x: 0, y: target > source ? frame.minY : frame.maxY - 3, width: frame.width, height: 3)
+        }
+      }
+      CATransaction.commit()
+      guard let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) else { return }
+      event = next
+    }
   }
 }

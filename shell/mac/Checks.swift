@@ -289,3 +289,35 @@ extension Shell {
     precondition(key(e))
   }
 }
+
+extension Shell {
+  package func checkGroupDrop() {
+    precondition(testing && depth && current.nodes[1].group)
+    let id = current.nodes[1].id
+    let child = current.nodes[0].id
+    let outside = current.nodes[2].id
+    precondition(rowTools[3].frame.minX == rowTools[11].frame.minX + 16)
+    precondition(dropRow(1, NSPoint(x: 100, y: layers[0].frame.midY)) == nil)
+    for thumb in [false, true] {
+      let source = thumb ? rowTools[11] : layers[2]
+      let dest = layers[1]
+      if thumb { (rowTools[6] as! Button).click() }
+      func mouse(_ type: NSEvent.EventType, _ v: NSView) -> NSEvent {
+        let p = v.convert(NSPoint(x: v.bounds.maxX - 8, y: v.bounds.midY), to: nil)
+        return NSEvent.mouseEvent(
+          with: type, location: p, modifierFlags: [], timestamp: 10,
+          windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1,
+          pressure: 1)!
+      }
+      window.postEvent(mouse(.leftMouseUp, dest), atStart: true)
+      window.postEvent(mouse(.leftMouseDragged, dest), atStart: true)
+      window.sendEvent(mouse(.leftMouseDown, source))
+      precondition(current.nodes[1].id == outside && current.nodes[1].parent == id)
+      precondition(current.nodes[0].id == child && !layers[0].isHidden)
+      precondition(rowTools[7].frame.minX == rowTools[3].frame.minX)
+      run("edit.undo")
+      precondition(current.nodes[2].id == outside && current.nodes[2].parent == nil)
+    }
+    print("Layer name and thumbnail drags, folder expansion, indentation and undo passed")
+  }
+}

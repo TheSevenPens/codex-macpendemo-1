@@ -288,6 +288,7 @@ package struct Snapshot {
     if client.canvas.frame != frame { client.canvas.frame = frame }
     root.place(status, 0, h - bar, w, bar)
     var y: CGFloat = 0
+    let layerGap: CGFloat = vectorMode ? 1 : gap
     for title in sections {
       let b = headers[title]!
       let open = !closed.contains(title)
@@ -297,7 +298,7 @@ package struct Snapshot {
         b, pad, r ? 0 : y,
         leftWidth - 2 * pad
           - (r
-            ? (vectorMode ? 6 : depth ? 5 : painting ? 3 : 2) * (small + gap)
+            ? (vectorMode ? 6 : depth ? 5 : painting ? 3 : 2) * (small + layerGap)
             : (painting && title == "Brush options" ? 78 : 0)),
         header)
       if !r { y += header }
@@ -376,7 +377,7 @@ package struct Snapshot {
           .enumerated()
         {
           right.place(
-            buttons[id]!, rightWidth - pad - small - CGFloat(i) * (small + gap), 2, small, small)
+            buttons[id]!, rightWidth - pad - small - CGFloat(i) * (small + layerGap), 2, small, small)
         }
         opacity.isHidden = !open
         list.isHidden = !open

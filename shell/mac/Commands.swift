@@ -345,7 +345,7 @@ extension Shell {
         if node.ink != nil { title = "◇ " + title }
         if node.reference { title = "★ " + title }
         if node.mask != nil { inset = 152 }
-        if node.parent != nil { title = "  " + title }
+        inset += layerIndent(i)
         if node.clipped { title = "↳ " + title }
         detail =
           node.group && !node.isolated

@@ -84,6 +84,7 @@ extension NSView {
 final class Button: NSButton {
   var click: () -> Void = {}
   var hover: NSColor?, rest: NSColor?
+  var startDrag: ((NSEvent) -> Void)?
   var double: (() -> Void)?
   var context: (() -> Void)?
   init(_ title: String = "", _ handler: @escaping () -> Void) {
@@ -110,6 +111,14 @@ final class Button: NSButton {
         matching: [.leftMouseUp, .leftMouseDragged], until: Date(timeIntervalSinceNow: 0.5),
         inMode: .eventTracking, dequeue: true)
       {
+        if let startDrag, next.type == .leftMouseDragged,
+          hypot(
+            next.locationInWindow.x - e.locationInWindow.x,
+            next.locationInWindow.y - e.locationInWindow.y) >= 4
+        {
+          startDrag(next)
+          return
+        }
         if next.timestamp - start >= 0.5 {
           context()
           return

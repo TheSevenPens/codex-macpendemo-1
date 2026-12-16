@@ -34,6 +34,7 @@ extension Studio {
     mark(64, 64, red, 76)
     action("layer.newGroup")
     action("layer.name", "Colors")
+    shell.checkGroupDrop()
     action("layer.current", "0")
     action("layer.new")
     action("layer.name", "Shadow")

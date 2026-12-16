@@ -167,7 +167,7 @@ import Core
     let mask = masks[i]
     mask.isHidden = n.mask == nil
     if let m = n.mask {
-      s.rows.place(mask, 119, y + 6, 30, 28)
+      s.rows.place(mask, 119 + s.layerIndent(i), y + 6, 30, 28)
       mask.image = s.client.maskImage(i)
       mask.imageScaling = .scaleProportionallyUpOrDown
       mask.toolTip =
