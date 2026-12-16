@@ -79,4 +79,4 @@ The [timing results](PERFORMANCE.md) cover the requested 500-stroke restyle and 
 
 ### Final Cintiq session
 
-The [20 operator checks](PEN-SESSION.md) cover painting through high-zoom vector editing. Brush Settings and group dragging were corrected and retested during the session. Temporary eraser routing, Connect feedback and curve-preserving simplification were revised afterward and checked automatically.
+The [20 operator checks](PEN-SESSION.md) cover painting through high-zoom vector editing. Brush Settings and group dragging were corrected and retested during the session. Temporary eraser routing, Connect feedback and curve-preserving simplification passed automated checks and a later Cintiq retest using Drag to connect. Seven also verified the nine panel and rendering revisions. The Object tool still needs a clearer indication that Simplify requires a selected stroke.
