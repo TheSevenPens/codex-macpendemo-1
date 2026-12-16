@@ -140,6 +140,12 @@ extension Shell {
         output.pick()
         let angleBend = editor.curve.bend
         let angle = source.popup.indexOfSelectedItem
+        source.popup.selectItem(at: 0)
+        source.pick()
+        check(
+          source.popup.titleOfSelectedItem == "Dynamics off" && current.values["source"] == 0,
+          "Dynamics off keeps the original sensor value")
+        capture(".cache/group-Off" + theme + ".png")
         source.popup.selectItem(at: 3)
         source.pick()
         set("bend", "35", .end)

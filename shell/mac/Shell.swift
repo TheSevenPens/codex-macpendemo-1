@@ -156,7 +156,7 @@ package struct Snapshot {
           Setting(
             "Sensor", "source",
             choices: [
-              "Fixed", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
+              "Dynamics off", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
             ]),
         ], at: 2)
       settings += [
