@@ -187,6 +187,10 @@ final class Curve: Box {
     s.style(open, false)
     for (i, b) in choices.enumerated() {
       b.image = s.icon(names[i].lowercased())
+      if vectorMode && ["Smudge", "Blender"].contains(names[i]) {
+        b.isEnabled = state.values["ink.target"] != 1
+        b.toolTip = b.isEnabled ? names[i] : "Needs pixels to sample. Choose a paint layer."
+      }
       s.style(
         b, i < toolCount ? state.brush == names[i] : (i == names.count - 1) == state.eraseWith)
     }

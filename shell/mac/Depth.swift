@@ -208,6 +208,7 @@ import Core
   func addContext(_ menu: NSMenu, _ i: Int) {
     let n = shell.current.nodes[i]
     var ids = ["layer.mergeDown", "layer.clip", "layer.wrapInGroup"]
+    if vectorMode { ids += ["layer.reference", "layer.rasterize"] }
     if n.group { ids.append("layer.isolated") }
     if n.parent != nil { ids.append("layer.moveOut") }
     ids += ["layer.addMask"]

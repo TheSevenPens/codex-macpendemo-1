@@ -4,7 +4,9 @@ package final class Floating {
   package let low: P, high: P
   let width: Int, height: Int
   package let sourceWidth: Int, sourceHeight: Int
-  package let original: [Pixel], lifted: [Pixel], rest: [Pixel], coverage: [UInt8]?
+  package let original: [Pixel], lifted: [Pixel], coverage: [UInt8]?
+  package var rest: [Pixel]
+  package var inkIDs: Set<Int>?, scaleWidths = true, objectTransform = false
   package var offset = P.zero, scale = P(repeating: 1), angle = 0.0
   package var flipX = false, flipY = false, filter = 0
   package var center: P { (low + high) / 2 }
@@ -193,6 +195,7 @@ extension PaintDocument {
     return true
   }
   @discardableResult package func startTransform() -> Bool {
+    if vectorTarget { return startInkTransform() }
     guard !active, floating == nil, !onMask, paintBlock == nil, layers[selected].paintable else {
       return false
     }
@@ -216,6 +219,27 @@ extension PaintDocument {
   }
   package func renderTransform(apply: Bool) {
     guard let floating else { return }
+    if let ids = floating.inkIDs, let lines = visibleInk {
+      let next = lines.indices.map { ids.contains($0) ? lines[$0].mapped(floating) : lines[$0] }
+      if !apply {
+        previewInk(next)
+        return
+      }
+      let region = floating.objectTransform || selection == nil ? selection : floating.render().1
+      let before = layers[selected]
+      var after = before
+      after.ink = next
+      after.tiles = repaint(next)
+      after.version = UUID()
+      cancelTransform()
+      if after != before || region != selection {
+        record(
+          .transform(
+            selected, before, after, selection, region, floating.pivot,
+            floating.pivot + floating.offset))
+      }
+      return
+    }
     let (pixels, region) = floating.render()
     let temp = PaintDocument(width, height)
     temp.loadPixels(pixels, width: width, height: height)

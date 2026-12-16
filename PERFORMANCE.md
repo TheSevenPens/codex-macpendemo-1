@@ -132,3 +132,7 @@ The [ten-layer save exercise](bench-results/4B-save.txt) uses a 4000 × 3000 pag
 The 95th percentile of the manually invoked canvas tick during encoding was 8.77 ms. This is CPU work through render submission, excluding scanout and physical input latency. The save test uses temporary files and synchronous file flush before replacement. A separate process-death test interrupts both named saves and recovery snapshots after staging. It checks the previous image after reopening.
 
 The [4B single-trial painting run](bench-results/4B-2026-12-16T02-12-14+00-00.json) passed all seven workloads, including both maximum-size workloads, switching and the sustained trial. This ran before the last changes to future-layer offset preservation and the disk-full fault test. It is separate from the five-trial gate.
+
+## Vectors on Wacom DTH246
+
+The [5A release exercise](bench-results/5A-swipe.txt) fits 4000 samples in 1.21 ms. The 120-sample rub over one 180 px stroke needed one preview redraw. The 2000-line sweep removed 50 lines. The first frame is separate. Repeated synchronous canvas ticks include waiting for Metal drawables at the display cadence. P95 tick durations of 17.25 to 18.72 ms exceed a 16.67 ms interval, so this is not a frame-budget pass. A lift reuses the cached tiles but still commits history and invalidates display caches.

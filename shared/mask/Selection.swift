@@ -280,7 +280,7 @@ func scalePixel(_ p: Pixel, _ opacity: UInt8) -> Pixel {
 
 extension PaintDocument {
   package func fill(_ values: [UInt8], color: Pixel) {
-    guard values.count == width * height else { return }
+    guard !vectorTarget, values.count == width * height else { return }
     paintRegion(CoverageMask(values, width: width), color: color, clear: false)
   }
   func paintRegion(_ region: CoverageMask, color: Pixel, clear: Bool) {

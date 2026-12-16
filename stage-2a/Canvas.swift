@@ -84,6 +84,7 @@ final class Canvas: NSView {
     let begin = CACurrentMediaTime()
     drain()
     if painting && doc.tick(begin) { display.pending = true }
+    if vectorMode && display.pending { host.inkUI.draw() }
     if selections && display.pending { host.regionUI.draw() }
     if brushes && display.pending { drawGuides() }
     if bounds.width > 0 { display.render(doc, scale) }
@@ -96,7 +97,11 @@ final class Canvas: NSView {
     for (phase, s) in samples {
       switch phase {
       case .down:
-        if depth, let block = doc.paintBlock {
+        if vectorMode && doc.vectorTarget && host.model.brush.wet && !s.isEraser
+          && !host.model.eraseWithBrush
+        {
+          host.shell.message("Smudge and Blender require a pixel layer.")
+        } else if depth, let block = doc.paintBlock {
           host.shell.layerWarning(block)
         } else if doc.layers[doc.selected].locked {
           host.shell.layerWarning("Unlock the selected layer before painting.")

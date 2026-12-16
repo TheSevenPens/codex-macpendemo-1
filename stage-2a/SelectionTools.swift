@@ -114,7 +114,10 @@ import MacShell
       host.dropper = false
     case "tool.move", "edit.transform":
       guard doc.startTransform() else {
-        host.shell.message("Select an unlocked paint layer with pixels")
+        host.shell.message(
+          doc.vectorTarget
+            ? "Select whole strokes or rasterize first."
+            : "Select an unlocked paint layer with pixels")
         return true
       }
       reset()
@@ -222,6 +225,10 @@ import MacShell
     }
     if let f = doc.floating {
       transform(f, p, first, flags.contains(.shift))
+      return
+    }
+    if tool == "tool.fill" && doc.vectorTarget {
+      host.shell.message("Fill on a pixel layer.")
       return
     }
     if tool == "tool.fill" || kind == 4 {

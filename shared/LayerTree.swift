@@ -203,6 +203,7 @@ extension PaintDocument {
       }
       result.tiles[id] = tile.allSatisfy { $0 == .zero } ? nil : tile
     }
+    result.ink = nil
     result.version = UUID()
     result.mask = nil
     editStack(256 + layer.payload + result.payload) {
@@ -232,6 +233,22 @@ extension PaintDocument {
     guard !active, let b = below else { return nil }
     let upper = layers[selected]
     var result = layers[b]
+    let wasVector = result.ink != nil
+    if let top = upper.ink, let bottom = result.ink, upper.blend == .normal, upper.opacity == 1,
+      !upper.clipped, upper.mask == nil
+    {
+      result.ink = bottom + top
+      result.tiles = repaint(bottom + top)
+      result.version = UUID()
+      editStack(upper.payload + result.payload) {
+        $0.layers[b] = result
+        $0.layers.remove(at: $0.selected)
+        $0.selected = b
+        $0.target = false
+      }
+      return nil
+    }
+    result.ink = nil
     let ids = Set(result.tiles.keys).union(upper.tiles.keys)
     var changed = false
     var before = [Int: Tile]()
@@ -253,6 +270,7 @@ extension PaintDocument {
       changed = true
       break
     }
+    if wasVector { return "Merged and rasterized the lower vector layer." }
     return changed ? "Merged. Blending now uses only the lower layer." : nil
   }
 }

@@ -29,6 +29,7 @@ package struct Snapshot {
 }
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
+  lazy var inkPanel = InkPanel(self)
   lazy var pages = TabStrip(self)
   lazy var regions = SelectionPanel(self)
   lazy var colors = Colors(self)
@@ -177,7 +178,7 @@ package struct Snapshot {
       "view.zoomOut", "view.zoomIn", "view.rotateLeft", "view.rotateRight", "view.mirrorX",
       "view.mirrorY",
     ] + (painting ? ["layer.duplicate", "tool.eyedropper", "color.swap"] : [])
-      + regionTools + (depth ? ["layer.newGroup", "layer.addMask"] : [])
+      + vectorButtons + regionTools + (depth ? ["layer.newGroup", "layer.addMask"] : [])
     {
       let c = command(id)
       let title = c["label"] as! String
@@ -295,7 +296,7 @@ package struct Snapshot {
         b, pad, r ? 0 : y,
         leftWidth - 2 * pad
           - (r
-            ? (depth ? 5 : painting ? 3 : 2) * (small + gap)
+            ? (vectorMode ? 6 : depth ? 5 : painting ? 3 : 2) * (small + gap)
             : (painting && title == "Brush options" ? 78 : 0)),
         header)
       if !r { y += header }
@@ -312,6 +313,7 @@ package struct Snapshot {
         }
         if open { y += size("iconButton") }
       case "Brush options":
+        if vectorMode { inkPanel.layout(&y, open) }
         if selections {
           let other = !current.regionTool.isEmpty
           b.title =
@@ -356,7 +358,9 @@ package struct Snapshot {
       default:
         for (i, id)
           in (depth
-          ? ["layer.delete", "layer.duplicate", "layer.addMask", "layer.newGroup", "layer.new"]
+          ? vectorButtons + [
+            "layer.delete", "layer.duplicate", "layer.addMask", "layer.newGroup", "layer.new",
+          ]
           : painting
             ? ["layer.delete", "layer.duplicate", "layer.new"] : ["layer.delete", "layer.new"])
           .enumerated()

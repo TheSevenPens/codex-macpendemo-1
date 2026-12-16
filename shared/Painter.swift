@@ -54,6 +54,8 @@ final class PaintStroke {
   }
   // Cache only the unflattened layer result. Paper, lower layers and layer
   // opacity must never enter a history tile. A new dab invalidates its tile.
+  var capture: Capture?
+  var clipStart: (P, P, Double)?, clipEnd: (P, P, Double)?
   var selection: CoverageMask?
   var wet: WetStroke?
   var guides = Guides(), signals = Signals(), seed: UInt32 = 1
@@ -157,6 +159,7 @@ final class PaintStroke {
     let limit = travel - brush.taper
     var tail = Set(lastCoverage.compactMap { $0.value >= limit ? $0.key : nil })
     if fullRedraw || wet != nil { tail = Set(masks.keys) }
+    capture?.paths.removeAll()
     seed = 1
     wet?.live.removeAll()
     wet?.pickups.removeAll()
@@ -179,6 +182,10 @@ final class PaintStroke {
   func append(_ point: P, _ force: Double, width: Int, height: Int, spray: Bool = false) {
     if brush.endTaper && brush.taper > 0 && total == nil {
       points.append((point, force, nib, spray, signals))
+    }
+    if let capture {
+      let arc = travel + (last.map { length(point - $0.0) } ?? 0)
+      capture.point(point, force, arc, self, width, height)
     }
     func dab(_ p: P, _ pressure: Double, _ distance: Double = 0) {
       let fx = brush.motion
@@ -220,92 +227,11 @@ final class PaintStroke {
             self, copy, pose.0, d / 2, fx.strength * factor(5) * alpha * brush.opacity, pose.1,
             pose.2, fx)
         } else {
-          stamp(pose.0, d, distance, pose.1, pose.2, alpha, flow)
-        }
-      }
-    }
-    func stamp(
-      _ p: P, _ d: Double, _ distance: Double, _ angle: Double, _ flip: Double, _ alpha: Double,
-      _ flow: Double
-    ) {
-      let fx = brush.motion
-      let shape = fx?.shape ?? 0
-      let image = shape > 0 ? Tips.images[shape - 1] : nil
-      guard d > 0 else { return }
-      let pencil = brush.tip == .pencil
-      let air = brush.tip == .airbrush
-      let soften = air ? 1 : pencil ? 0 : 1 - brush.hardness
-      let aa = pencil || air ? 1.0 : [0.0, 0.5, 1, 2][brush.antialias]
-      let radius = d / 2
-      let r = radius + aa / 2
-      let c = cos(angle)
-      let s = sin(angle)
-      // Project the two ellipse axes, including the antialias fringe.
-      let rx = pencil ? r * hypot(nib.y * c, s) : r
-      let ry = pencil ? r * hypot(nib.y * s, c) : r
-      let center = aa == 0 && d <= 1 ? p.rounded(.down) + P(repeating: 0.5) : p
-      let left = max(0, Int(floor(p.x - rx)))
-      let right = min(width, Int(ceil(p.x + rx)))
-      let top = max(0, Int(floor(p.y - ry)))
-      let bottom = min(height, Int(ceil(p.y + ry)))
-      guard left < right, top < bottom else { return }
-      for ty in top / edge...(bottom - 1) / edge {
-        for tx in left / edge...(right - 1) / edge {
-          let id = ty * ((width + edge - 1) / edge) + tx
-          if let redraw {
-            if !redraw.contains(id) {
-              guard travel + distance >= (total ?? 0) - brush.taper else { continue }
-            }
-          } else if brush.endTaper && brush.taper > 0 {
-            lastCoverage[id] = travel + distance
-          }
-          let region = selection?.tiles[id]
-          if selection != nil && region == nil { continue }
-          rendered[id] = nil
-          changed.insert(id)
-          masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
-            mask in
-            for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
-              for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
-                let dx = Double(x) + 0.5 - center.x
-                let dy = Double(y) + 0.5 - center.y
-                let u = pencil || image != nil ? (dx * c + dy * s) / nib.y : dx
-                let v = pencil || image != nil ? flip * (dy * c - dx * s) : dy
-                let squared = u * u + v * v
-                guard squared <= (radius + aa / 2) * (radius + aa / 2) else { continue }
-                let dist = sqrt(squared)
-                var a = aa == 0 ? 1 : min(1, (radius - dist) / aa + 0.5)
-                if soften > 0 { a *= min(1, max(0, (radius - dist) / (soften * radius))) }
-                if let fx {
-                  a *=
-                    alpha * Tips.coverage(image, u / radius, v / radius)
-                    * Tips.texture(x, y, fx.texture, fx.textureScale)
-                  if !air { a *= flow }
-                }
-                if pencil && fx == nil {
-                  var hash = UInt32(truncatingIfNeeded: x &* 0x9e37_79b1 ^ y &* 0x85eb_ca77)
-                  hash = (hash ^ (hash >> 16)) &* 0x7feb_352d
-                  a *= 1 - brush.grain * Double(hash >> 24) / 255
-                }
-                guard a > 0 else { continue }
-
-                let i = y % edge * edge + x % edge
-                if air {
-                  a =
-                    Double(mask[i]) / 255
-                    + (Double(region?[i] ?? 255) / 255 - Double(mask[i]) / 255) * a * brush.flow
-                    * flow
-                }
-                let value = UInt8((min(1, a) * 255).rounded())
-                if let region {
-                  mask[i] = max(
-                    mask[i], air ? min(region[i], value) : CoverageMask.multiply(region[i], value))
-                } else {
-                  mask[i] = max(mask[i], value)
-                }
-              }
-            }
-          }
+          capture?.paths[copy].marks.append(
+            Mark(
+              p: pose.0, t: travel + distance, size: d, angle: pose.1, flip: pose.2, aspect: nib.y,
+              alpha: alpha, flow: flow))
+          stamp(pose.0, d, distance, pose.1, pose.2, alpha, flow, width: width, height: height)
         }
       }
     }
@@ -335,10 +261,106 @@ final class PaintStroke {
     remaining = distance - length
     travel += length
   }
+  func stamp(
+    _ p: P, _ d: Double, _ distance: Double, _ angle: Double, _ flip: Double, _ alpha: Double,
+    _ flow: Double, width: Int, height: Int
+  ) {
+    let fx = brush.motion
+    let shape = fx?.shape ?? 0
+    let image = shape > 0 ? Tips.images[shape - 1] : nil
+    guard d > 0 else { return }
+    let pencil = brush.tip == .pencil
+    let air = brush.tip == .airbrush
+    let soften = air ? 1 : pencil ? 0 : 1 - brush.hardness
+    let aa = pencil || air ? 1.0 : [0.0, 0.5, 1, 2][brush.antialias]
+    let radius = d / 2
+    let r = radius + aa / 2
+    let c = cos(angle)
+    let s = sin(angle)
+    // Project the two ellipse axes, including the antialias fringe.
+    let rx = pencil ? r * hypot(nib.y * c, s) : r
+    let ry = pencil ? r * hypot(nib.y * s, c) : r
+    let center = aa == 0 && d <= 1 ? p.rounded(.down) + P(repeating: 0.5) : p
+    let left = max(0, Int(floor(p.x - rx)))
+    let right = min(width, Int(ceil(p.x + rx)))
+    let top = max(0, Int(floor(p.y - ry)))
+    let bottom = min(height, Int(ceil(p.y + ry)))
+    guard left < right, top < bottom else { return }
+    for ty in top / edge...(bottom - 1) / edge {
+      for tx in left / edge...(right - 1) / edge {
+        let id = ty * ((width + edge - 1) / edge) + tx
+        if let redraw {
+          if !redraw.contains(id) {
+            guard travel + distance >= (total ?? 0) - brush.taper else { continue }
+          }
+        } else if brush.endTaper && brush.taper > 0 {
+          lastCoverage[id] = travel + distance
+        }
+        let region = selection?.tiles[id]
+        if selection != nil && region == nil { continue }
+        rendered[id] = nil
+        changed.insert(id)
+        masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
+          mask in
+          for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
+            for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
+              let dx = Double(x) + 0.5 - center.x
+              let dy = Double(y) + 0.5 - center.y
+              let u = pencil || image != nil ? (dx * c + dy * s) / nib.y : dx
+              if let clipStart, clipStart.2 <= d * nib.y + 2,
+                dot2(P(Double(x) + 0.5, Double(y) + 0.5) - clipStart.0, clipStart.1) < 0
+              {
+                continue
+              }
+              if let clipEnd, clipEnd.2 <= d * nib.y + 2,
+                dot2(P(Double(x) + 0.5, Double(y) + 0.5) - clipEnd.0, clipEnd.1) < 0
+              {
+                continue
+              }
+              let v = pencil || image != nil ? flip * (dy * c - dx * s) : dy
+              let squared = u * u + v * v
+              guard squared <= (radius + aa / 2) * (radius + aa / 2) else { continue }
+              let dist = sqrt(squared)
+              var a = aa == 0 ? 1 : min(1, (radius - dist) / aa + 0.5)
+              if soften > 0 { a *= min(1, max(0, (radius - dist) / (soften * radius))) }
+              if let fx {
+                a *=
+                  alpha * Tips.coverage(image, u / radius, v / radius)
+                  * Tips.texture(x, y, fx.texture, fx.textureScale)
+                if !air { a *= flow }
+              }
+              if pencil && fx == nil {
+                var hash = UInt32(truncatingIfNeeded: x &* 0x9e37_79b1 ^ y &* 0x85eb_ca77)
+                hash = (hash ^ (hash >> 16)) &* 0x7feb_352d
+                a *= 1 - brush.grain * Double(hash >> 24) / 255
+              }
+              guard a > 0 else { continue }
+
+              let i = y % edge * edge + x % edge
+              if air {
+                a =
+                  Double(mask[i]) / 255
+                  + (Double(region?[i] ?? 255) / 255 - Double(mask[i]) / 255) * a * brush.flow
+                  * flow
+              }
+              let value = UInt8((min(1, a) * 255).rounded())
+              if let region {
+                mask[i] = max(
+                  mask[i], air ? min(region[i], value) : CoverageMask.multiply(region[i], value))
+              } else {
+                mask[i] = max(mask[i], value)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 package final class PaintDocument {
   package struct Layer: Equatable {
+    package var ink: [InkPath]?, reference = false
     package var preservedSource: (file: String, x: Int, y: Int)?
     package var extensions = [String: String](), attachments = [String: Data]()
     package var name: String
@@ -351,9 +373,13 @@ package final class PaintDocument {
     package var adjustment: Adjustment?
     package var paintable: Bool { !group && adjustment == nil }
     var canBase: Bool { paintable || (group && isolated) }
-    var payload: Int { area * (tiles.count * 4 + (mask?.tiles.count ?? 0)) }
+    var payload: Int {
+      (ink?.reduce(0) { $0 + $1.marks.count * 80 + $1.nodes.count * 80 } ?? 0) + area
+        * (tiles.count * 4 + (mask?.tiles.count ?? 0))
+    }
     package static func == (a: Self, b: Self) -> Bool {
-      a.name == b.name && a.locked == b.locked && a.alphaLock == b.alphaLock
+      a.ink == b.ink && a.reference == b.reference && a.name == b.name && a.locked == b.locked
+        && a.alphaLock == b.alphaLock
         && a.opacity == b.opacity && a.visible == b.visible && a.tiles == b.tiles
         && a.parent == b.parent
         && a.group == b.group && a.isolated == b.isolated && a.clipped == b.clipped
@@ -428,6 +454,9 @@ package final class PaintDocument {
   package var floating: Floating?
   var previewTiles: [Int: Tile]?
   package var guides = Guides()
+  package var eraseMode = 1, eraseScope = 0
+  var swipe: Swipe?
+  package var lastSwipeRedraws = 0
   var stroke: PaintStroke?
   var advanced = false
   package var onMask = false
@@ -465,9 +494,14 @@ package final class PaintDocument {
     guard floating == nil, paintBlock == nil else { return }
     maskStroke = onMask && layers[selected].mask != nil
     prefix.removeAll()
+    if vectorTarget && !erase && brush.wet { return }
     stroke = PaintStroke(brush, color, erase)
+    if vectorTarget {
+      advanced = true
+      if erase { swipe = Swipe(self, brush) } else { stroke?.capture = Capture() }
+    }
     stroke?.guides = guides
-    stroke?.selection = selection
+    stroke?.selection = vectorTarget ? nil : selection
     if brush.wet && !erase && !maskStroke {
       advanced = true
       stroke?.wet = WetStroke(self)
@@ -478,6 +512,10 @@ package final class PaintDocument {
   }
   package func append(_ sample: Sample) {
     guard sample.kind != "touch" else { return }
+    if let swipe {
+      swipe.sample(view.doc(sample.p), self)
+      return
+    }
     stroke?.receive(sample, view: view, width: width, height: height)
   }
   package func pixel(_ x: Int, _ y: Int) -> Pixel {
@@ -541,7 +579,7 @@ package final class PaintDocument {
       if advanced {
         // Adjustment layers may change the paper everywhere. Empty regions
         // share a uniform result and do not need repeated color conversions.
-        if showPaper && stroke == nil
+        if showPaper && stroke == nil && previewTiles?[id] == nil
           && !layers.contains(where: { $0.tiles[id] != nil || $0.mask?.tiles[id] != nil })
         {
           if emptyResult == nil { emptyResult = composedTile(id, background: paper) }
@@ -596,6 +634,10 @@ package final class PaintDocument {
     invalid.removeAll(keepingCapacity: true)
   }
   package func cancel() {
+    if swipe != nil {
+      swipe = nil
+      cancelTransform()
+    }
     if let s = stroke { invalid.formUnion(s.masks.keys) }
     stroke = nil
     prefix.removeAll()
@@ -604,6 +646,13 @@ package final class PaintDocument {
   package private(set) var endpoint: P?
   package func commit(fullRedraw: Bool = false) {
     guard let s = stroke else { return }
+    if let swipe {
+      self.swipe = nil
+      stroke = nil
+      lastSwipeRedraws = swipe.redraws
+      if let result = swipe.result { replaceInk(result, reuse: true) }
+      return
+    }
     s.fullRedraw = fullRedraw
     strokeTiles = s.masks.count
     s.finish(width: width, height: height)
@@ -614,6 +663,10 @@ package final class PaintDocument {
     invalid.formUnion(s.changed)
     stroke = nil
     prefix.removeAll()
+    if s.capture != nil {
+      finishInk(s)
+      return
+    }
     if maskStroke {
       commitMask(s)
       return
@@ -856,6 +909,10 @@ extension PaintDocument {
     record(.lock(selected, alpha, alpha ? layer.alphaLock : layer.locked))
   }
   package func clear() {
+    if vectorTarget {
+      if selection == nil { replaceInk([]) }
+      return
+    }
     if let selection {
       paintRegion(selection, color: Pixel(repeating: 255), clear: true)
       return

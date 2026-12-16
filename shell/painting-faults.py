@@ -32,7 +32,7 @@ faults = [
 ]
 with TemporaryDirectory() as folder:
     work = Path(folder)
-    for directory in ["stage-4a","stage-4b","stage-3c","stage-3b", "stage-3a", "stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
+    for directory in ["stage-5a","stage-5b","stage-4a","stage-4b","stage-3c","stage-3b", "stage-3a", "stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
         shutil.copytree(root / directory, work / directory)
     for name in ["mac", "Package.swift"]:
         shutil.copy2(root / name, work / name)

@@ -56,6 +56,7 @@ package final class ORAWriter {
           "composite-op": "svg:" + (modes[l.blend] ?? "difference"),
         ]
         for (k, v) in l.extensions { a["pw:" + k] = v }
+        if l.reference { a["pw:reference"] = "true" }
         if l.locked { a["pw:locked"] = "true" }
         if l.alphaLock { a["pw:alpha-lock"] = "true" }
         if l.clipped { a["pw:clip"] = "true" }
@@ -167,6 +168,17 @@ package final class ORAWriter {
               }
             }
             fallback = try image.png()
+            a["pw:src-crc"] = checksum(fallback)
+          }
+          if let ink = l.ink {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            var path = "data/vector-" + id + ".json"
+            while files[path] != nil { path = "data/_" + path.dropFirst(5) }
+            files[path] = try encoder.encode(ink)
+            a["pw:type"] = "vector"
+            a["pw:engine"] = "studio-1"
+            a["pw:data"] = path
             a["pw:src-crc"] = checksum(fallback)
           }
           if a["src"] == nil { a["src"] = put("layer-" + id, fallback) }

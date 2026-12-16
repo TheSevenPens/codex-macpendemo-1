@@ -74,7 +74,20 @@ package enum ORAReader {
           else { throw Archive.bad }
           let fallback = try read(src)
           let changed = extra["src-crc"].map { $0.lowercased() != checksum(fallback) } ?? false
-          if type == "adjustment" {
+          if type == "vector" && extra["engine"] == "studio-1" {
+            let paths = try JSONDecoder().decode([InkPath].self, from: read(extra["data"]))
+            guard let node = PaintDocument.vectorNode(title, paths, w, h) else { throw Archive.bad }
+            l = node
+            extra["data"] = nil
+            extra["engine"] = nil
+            if changed {
+              let (plane, _) = try Raster(fallback).place(w, h, x, y)
+              conflict = PaintDocument.node(title + " · external edit", pixels: plane, width: w)
+              conflict?.visible = false
+              conflict?.parent = parent
+              notes.append("Kept edited vector fallback as a hidden pixel layer.")
+            }
+          } else if type == "adjustment" {
             guard let json = extra["adjust"],
               let obj = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
               let kind = obj["kind"] as? String, ["invert", "levels", "hsl"].contains(kind)
@@ -120,6 +133,7 @@ package enum ORAReader {
             }
           }
         }
+        l.reference = extra.removeValue(forKey: "reference") == "true"
         l.parent = parent
         l.visible = extra["visible"].flatMap(Bool.init) ?? shown
         guard let alpha = Double(value(element, "opacity") ?? "1"), (0...1).contains(alpha) else {

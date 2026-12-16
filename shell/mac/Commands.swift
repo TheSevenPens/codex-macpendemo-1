@@ -187,6 +187,11 @@ extension Shell {
           ? "\n\nCommand-S saves editable OpenRaster layers, groups, masks, clips, adjustments, paper, locks and blend settings. Other apps may show simplified fallbacks. History and selections stay in memory. Recovery copies are local."
           : "\n\nUse Command-N for a new document. Export PNG before closing."
       }
+      if vectorMode {
+        a.messageText = editingMode ? "Vector editing · Stage 5B" : "Vectors · Stage 5A"
+        a.informativeText +=
+          "\n\n◇ marks a vector layer, ★ marks a reference. Erasing follows center lines. The swipe previews each changed cut during contact and commits one step on lift. Show paths in View. Smudge and Blender require pixels. Rasterize before partial pixel edits."
+      }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":
       theme = String(id.dropFirst("view.theme".count))
@@ -337,6 +342,8 @@ extension Shell {
       var inset = painting ? 126.0 : 40.0
       if depth && !isPaper {
         let node = current.nodes[i]
+        if node.ink != nil { title = "◇ " + title }
+        if node.reference { title = "★ " + title }
         if node.mask != nil { inset = 152 }
         if node.parent != nil { title = "  " + title }
         if node.clipped { title = "↳ " + title }

@@ -4,8 +4,15 @@ import Core
 let tokens = read("tokens.json")
 let commands = read("commands.json")
 let artwork = read("icons.json")
+package let editingMode =
+  CommandLine.arguments.contains("--editing")
+  || Bundle.main.object(forInfoDictionaryKey: "EditingMode") as? Bool == true
+package let vectorMode =
+  editingMode || CommandLine.arguments.contains("--vectors")
+  || Bundle.main.object(forInfoDictionaryKey: "VectorsMode") as? Bool == true
+let vectorButtons = vectorMode ? ["layer.newVector"] : []
 package let fileMode =
-  CommandLine.arguments.contains("--documents")
+  vectorMode || CommandLine.arguments.contains("--documents")
   || Bundle.main.object(forInfoDictionaryKey: "DocumentsMode") as? Bool == true
 package let tabMode =
   fileMode || CommandLine.arguments.contains("--tabs")
@@ -28,6 +35,8 @@ let table = (commands["commands"] as! [JSON]).filter {
     || (painting && $0["stage"] as? String == "2B") || (depth && $0["stage"] as? String == "3A")
     || (selections && $0["stage"] as? String == "3C") || (tabMode && $0["stage"] as? String == "4A")
     || (fileMode && $0["stage"] as? String == "4B")
+    || (vectorMode && $0["stage"] as? String == "5A")
+    || (editingMode && $0["stage"] as? String == "5B")
 }
 func number(_ path: String) -> CGFloat {
   var node: Any = tokens

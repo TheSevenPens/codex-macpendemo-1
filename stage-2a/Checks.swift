@@ -97,6 +97,7 @@ extension Studio {
       if selections { selectionChecks() }
       if tabMode { tabChecks() }
       if fileMode { try! await fileChecks() }
+      if vectorMode { inkUI.checks() }
     } else {
       qualify()
       await screenCheck()

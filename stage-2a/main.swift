@@ -10,6 +10,7 @@ func hexString(_ p: Pixel) -> String {
   String(format: "#%02X%02X%02X", Int(p.x), Int(p.y), Int(p.z))
 }
 @MainActor final class Studio: NSObject, Client, NSApplicationDelegate {
+  lazy var inkUI = InkUI(self)
   lazy var files = Files(self)
   var nextPage = 2
   lazy var regionUI = RegionUI(self)
@@ -113,7 +114,9 @@ func hexString(_ p: Pixel) -> String {
           try? await Task.sleep(for: .milliseconds(50))
         }
         if painting && CommandLine.arguments.contains("--stress") {
-          if fileMode {
+          if vectorMode {
+            inkUI.stress()
+          } else if fileMode {
             try! await self.saveStress()
           } else if selections {
             self.regionStress()
@@ -225,6 +228,7 @@ func hexString(_ p: Pixel) -> String {
       }
     }
     if selections { regionUI.snapshot(&s) }
+    if vectorMode { inkUI.snapshot(&s) }
     if tabMode { tabSnapshot(&s) }
     return s
   }
@@ -255,6 +259,10 @@ func hexString(_ p: Pixel) -> String {
     if doc.active { return }
     if fileMode && files.command(id) { return }
     if tabMode && tabCommand(id) { return }
+    if vectorMode && inkUI.run(id) {
+      surface.display.pending = true
+      return
+    }
     if selections && regionUI.run(id) {
       surface.display.pending = true
       return
@@ -317,6 +325,7 @@ func hexString(_ p: Pixel) -> String {
     surface.drain()
     let n = Double(value.replacingOccurrences(of: "°", with: "")) ?? 0
     guard n.isFinite, !doc.active else { return }
+    if vectorMode && inkUI.set(key, n, phase) { return }
     if selections && regionUI.set(key, n, phase) { return }
     let before = model.brush
     defer {
