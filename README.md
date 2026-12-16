@@ -5,6 +5,15 @@ Mac agent build (devnotes #151)
 
 From this checkout, run `./mac stage` to open the canvas and `./run-checks.sh` for functional checks. The two-display speed gate is separate. See the review for its outstanding Dell failures.
 
+## Current Mac controls
+
+Open Editing.app or run `./mac editing`. Drag the inner edge of either panel from 240 to 480 points. Double-click the edge to reset it. The app remembers the two widths and reserves at least 320 points for the canvas when the window shrinks.
+
+* Click either overlapping swatch or the paper chip for a color wheel, RGB and hex values, and shared favorites. The arrows swap colors. The small black and white squares reset them.
+* The checkerboard locks transparency. The padlock locks the layer. Click the blend abbreviation on a layer to preview or change its mode. Click the percentage to focus the opacity field.
+* In Shape, pick one of the four icons. The active shape stays highlighted. Canvas guides and control points clip at the viewport.
+* Round ink automatically uses closer spacing. Adjusting Spacing in Brush Settings overrides automatic spacing. Stretched vector curves gain dabs and shortened curves lose dabs. Previously saved pictures keep their original marks until edited.
+
 ## Pen tester
 
 Run `./mac tester` for the Stage 1 canvas or `./mac tester --guided` for the optional walkthrough. See [Stage 1 checks and status](STAGE1.md).

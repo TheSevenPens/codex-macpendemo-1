@@ -6,6 +6,8 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 faults = [
+    ("shared/vectors/Spacing.swift", "next += brush.dabInterval(mark.size)", "next += 60", "stretchedBezier"),
+    ("shared/vectors/Spacing.swift", "tip == .round &&", "false && tip == .round &&", "inkDensityAndSpacing"),
     ("shared/vectors/Eraser.swift", "if mode == 2 { return hits }", "if false { return hits }", "eraseSwipes"),
     ("shared/vectors/Editing.swift", "let k = 4 * (sqrt(2.0) - 1) / 3", "let k = 0.3", "shapeAndSplit"),
     ("shared/vectors/Editing.swift", "if first.y == 0", "if first.y == 1", "eightConnections"),

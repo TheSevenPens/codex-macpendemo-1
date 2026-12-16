@@ -140,3 +140,7 @@ The [5A release exercise](bench-results/5A-swipe.txt) fits 4000 samples in 1.21 
 ## Editing on Wacom DTH246
 
 In the [5B release run](bench-results/5B-editing.txt), changing size and opacity and repainting 500 selected strokes took 53.39 ms against a one-second target. A 200-anchor stroke took 1.62 ms median and 1.71 ms p95 to move one anchor and rebuild the preview tiles over 120 iterations. This measures CPU work only. It excludes presentation, the overlay and tablet delivery. The 2000-line pan and erase ticks including display waits measured 17.52 and 17.58 ms p95 respectively. Frame-rate qualification is still open.
+
+## Edited paths and closer ink spacing
+
+The [packaged Editing run](bench-results/5B-respacing.txt) on the Cintiq measured 34.32 ms to restyle 500 lines. Moving an anchor on a 200-anchor path took 3.83 ms median and 4.03 ms p95 for CPU preview work. Denser marks cost more here than the earlier fixed-count approach. The display-inclusive 2000-line pan and erase samples took 21.26 and 19.55 ms p95. These remain above a 16.67 ms frame. This single exercise does not qualify hardware latency or the full speed gate.

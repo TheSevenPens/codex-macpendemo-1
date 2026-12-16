@@ -26,7 +26,7 @@ import Cocoa
       field.isHidden = !open || !show || !state.regionTool.isEmpty
       if field.isHidden { continue }
       field.show(state.values[field.path] ?? 0)
-      s.left.place(field, pad, y, leftWidth - 2 * pad, row)
+      s.left.place(field, pad, y, s.dockContent - 2 * pad, row)
       y += row
     }
   }

@@ -22,7 +22,7 @@ extension Studio {
       "low": driver.low * 100, "high": driver.high * 100, "bend": driver.bend * 100,
       "strength": m.strength * 100, "carry": m.length * 100, "pigment": m.pigment * 100,
       "allLayers": m.visible ? 1 : 0, "shape": Double(m.shape), "follow": Double(m.angleMode),
-      "baseAngle": m.angle, "spacing": m.spacing * 100, "scatter": m.scatter,
+      "baseAngle": m.angle, "spacing": model.brush.spacingFraction * 100, "scatter": m.scatter,
       "texture": 100 * m.texture, "textureScale": m.textureScale, "string": g.string,
       "catchUp": g.catchUp ? 1 : 0,
       "symmetry": Double(g.symmetry), "spokes": Double(g.copies),
@@ -47,7 +47,9 @@ extension Studio {
     case "shape": fx.shape = Int(n)
     case "follow": fx.angleMode = Int(n)
     case "baseAngle": fx.angle = n
-    case "spacing": fx.spacing = n / 100
+    case "spacing":
+      fx.spacing = n / 100
+      fx.explicitSpacing = true
     case "scatter": fx.scatter = n
     case "texture": fx.texture = n / 100
     case "textureScale": fx.textureScale = n

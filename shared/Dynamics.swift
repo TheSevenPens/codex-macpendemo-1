@@ -11,6 +11,7 @@ package struct Driver: Codable, Equatable {
 package struct Motion: Codable, Equatable {
   package var shape = 0, angleMode = 0, angle = 0.0, spacing = 0.15, texture = 0.0,
     textureScale = 1.0, scatter = 0.0
+  package var explicitSpacing: Bool?
   package var strength = 0.65, length = 0.87, pigment = 0.12, visible = false
   package var drivers = [Driver(), Driver(), Driver(), Driver(), Driver(), Driver(1)]
   package init() {}

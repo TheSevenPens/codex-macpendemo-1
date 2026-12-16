@@ -19,6 +19,8 @@ final class Canvas: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
     wantsLayer = true
+    clipsToBounds = true
+    layer?.masksToBounds = true
     layer?.addSublayer(display.layer)
     if brushes {
       axes.strokeColor = NSColor.systemTeal.cgColor

@@ -71,6 +71,7 @@ extension InkPath {
       for i in marks.indices {
         marks[i].size = min(10000, marks[i].size * size / max(0.01, old.size))
       }
+      respace(from: self, all: true)
     }
   }
   package mutating func translate(_ v: P) {
@@ -151,18 +152,7 @@ extension InkPath {
       if reduced.count >= nodes.count { return }
     }
     nodes = reduced
-    remap(old)
-  }
-  mutating func remap(_ old: InkPath) {
-    for i in marks.indices {
-      let t = marks[i].t
-      let from = old.at(t)
-      let to = at(t)
-      marks[i].p += to.p - from.p
-      if from.pressure != to.pressure {
-        marks[i].size = min(10000, marks[i].size * to.pressure / max(0.001, from.pressure))
-      }
-    }
+    respace(from: old)
   }
   package mutating func edit(_ i: Int, _ action: Int, _ target: P, _ handle: Int = 0) {
     guard nodes.indices.contains(i) else { return }
@@ -218,7 +208,7 @@ extension InkPath {
         }
       }
     }
-    remap(old)
+    respace(from: old)
   }
   mutating func reverse() {
     let sum = start + end

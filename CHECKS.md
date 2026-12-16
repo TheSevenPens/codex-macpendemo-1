@@ -35,3 +35,11 @@ The isolated fault run caught 28 mutations. The five new faults disable touched-
 ## Final Cintiq follow-up
 
 See [the operator record](PEN-SESSION.md) for the distinction between physical and simulated results. The Swift suite now contains 80 tests. The two new curve tests exercise wave tangents, explicit bends, an unchanged rectangle, pressure-varying captured samples, document round-trip and Undo. The native checks dispatch simulated eraser events while Fill, Selection, Eyedropper and Shape are active and verify the temporary tool indication, erased pixels and restoration of the prior tool. The connection checks invoke both panel buttons, reject a missed endpoint and compare the snapped drag with the two-tap result.
+
+## Panel and rendering revisions
+
+The revised suite passed 85 Swift tests. The combined shell check covers foreground, background and paper color isolation, shared favorites, field editor placement, palette reset, canvas clipping configuration, shape toggles, blend selection and opacity focus. Width checks cover expansion, minimum canvas width, the macOS scrollbar gutter, shrinking the window, restoring preferred widths and resetting each divider.
+
+The stroke checks stretch a two-anchor line from 8 to 540 pixels, reshape it with both handles, sample the rendered center at 2001 positions, reopen and shorten it. They also check a collapsed dot, width changes and scaling, preservation of unrelated dabs and deliberate spacing, and exact equivalence of solid round coverage and general coverage at four antialias settings.
+
+The isolated painting fault script rejected 30 mutations, including breaking arc spacing and disabling continuous ink. The shell fault script rejected five changes to controls, geometry, shortcuts and theme. No new physical pen session was performed for these changes.

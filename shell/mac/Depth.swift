@@ -3,23 +3,23 @@ import Core
 
 @MainActor final class DepthPanel: NSObject, NSMenuDelegate {
   unowned let shell: Shell
-  let box = Box(), blend = NSPopUpButton(), clip = Button("Clip") {}, group = Button("") {}
+  let box = Box(), blend = NSMenu(), clip = Button("Clip") {}, group = Button("") {}
   let adjust = NSPopUpButton(), target = Button("") {}, sample = Button("") {}
   let settingsBox = Box()
   var sliders = [Setting](), kind: Adjustment.Kind?
+  var badges = [Button](), percentages = [Button]()
   var masks = [Button](), collapsed = Set<UUID>()
   var hovering = false
   init(_ shell: Shell) { self.shell = shell }
   func install() {
     shell.right.addSubview(box)
     for (i, m) in Blend.allCases.enumerated() {
-      if [1, 4, 8, 11, 13].contains(i) { blend.menu?.addItem(.separator()) }
-      blend.addItem(withTitle: m.rawValue)
+      if [1, 4, 8, 11, 13].contains(i) { blend.addItem(.separator()) }
+      let item = blend.addItem(
+        withTitle: m.rawValue, action: #selector(pick(_:)), keyEquivalent: "")
+      item.target = self
     }
-    blend.menu?.delegate = self
-    blend.target = self
-    blend.action = #selector(pick)
-    blend.setAccessibilityLabel("Blend mode")
+    blend.delegate = self
     let menu = NSMenu()
     menu.autoenablesItems = false
     for k in Adjustment.Kind.allCases {
@@ -43,20 +43,36 @@ import Core
     }
     target.toolTip = "Switch painting between the layer and its mask. Erasing a mask hides paint."
     sample.toolTip = "Switch the eyedropper between the composite and this layer."
-    box.place(blend, 8, 0, 162, 26)
     box.place(clip, 172, 0, 57, 24)
-    box.place(adjust, 8, 28, 130, 26)
-    box.place(group, 139, 28, 94, 24)
-    box.place(target, 10, 56, 99, 24)
-    box.place(sample, 111, 56, 120, 24)
+    box.place(adjust, 8, 0, 140, 26)
+    box.place(group, 139, 0, 94, 24)
+    box.place(target, 10, 28, 99, 24)
+    box.place(sample, 111, 28, 120, 24)
     box.addSubview(settingsBox)
   }
   @objc func newAdjustment(_ sender: NSMenuItem) { shell.set("layer.adjust", sender.title, .end) }
-  @objc func pick() {
-    if let title = blend.titleOfSelectedItem { shell.set("layer.blend", title, .end) }
+  @objc func pick(_ item: NSMenuItem) {
+    hovering = false
+    shell.set("layer.blend", item.title, .end)
+  }
+  func openBlend(_ i: Int) {
+    shell.set("layer.current", String(i), .end)
+    guard shell.current.selected == i else { return }
+    let n = shell.current.nodes[i]
+    if n.group && !n.isolated {
+      shell.message("Isolate the group to choose a blend mode.")
+      return
+    }
+    guard n.adjustment == nil else { return }
+    for item in blend.items { item.state = item.title == n.blend.rawValue ? .on : .off }
+    if !shell.testing {
+      blend.popUp(
+        positioning: blend.item(withTitle: n.blend.rawValue),
+        at: NSPoint(x: 0, y: badges[i].bounds.height), in: badges[i])
+    }
   }
   func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
-    guard menu === blend.menu else { return }
+    guard menu === blend else { return }
     hovering = true
     shell.client.setValue("layer.blend", item?.title ?? "", .change)
   }
@@ -70,21 +86,24 @@ import Core
     box.isHidden = !open
     guard !shell.current.nodes.isEmpty, open else { return 0 }
     let n = shell.current.nodes[shell.current.selected]
-    let height = 84 + row * CGFloat(n.adjustment?.values.count ?? 0)
-    shell.right.place(box, 0, header + row, rightWidth, height)
-    box.place(settingsBox, 0, 84, rightWidth, height - 84)
+    let base: CGFloat = n.group ? 84 : 56
+    let height = base + row * CGFloat(n.adjustment?.values.count ?? 0)
+    shell.right.place(box, 0, header + row, shell.rightWidth, height)
+    box.place(settingsBox, 0, base, shell.rightWidth, height - base)
+    let w = shell.rightWidth
+    box.place(adjust, pad, 0, w - 2 * pad - 100, 26)
+    box.place(clip, w - pad - 90, 0, 90, 24)
+    box.place(group, pad, 56, w - 2 * pad, 24)
+    box.place(sample, w - pad - 120, 28, 120, 24)
+    for (i, v) in sliders.enumerated() {
+      settingsBox.place(v, pad, Double(i) * row, w - 2 * pad, row)
+    }
     return height
   }
   func refresh() {
     let s = shell
     let state = s.current
     let n = state.nodes[state.selected]
-    blend.isEnabled = n.adjustment == nil && (!n.group || n.isolated)
-    blend.toolTip =
-      blend.isEnabled
-      ? "Preview a blend mode"
-      : n.group ? "Isolate the group to choose a blend mode." : "Adjustments have no blend mode."
-    if !hovering { blend.selectItem(withTitle: blend.isEnabled ? n.blend.rawValue : "Normal") }
     clip.isEnabled = state.disabled["layer.clip"] == nil
     clip.toolTip = state.disabled["layer.clip"] ?? "Clip to layer below"
     group.isHidden = !n.group
@@ -113,7 +132,7 @@ import Core
       for (i, desc) in ranges.enumerated() {
         let v = Setting(desc.0, "adj.\(i)", desc.1, desc.2)
         v.send = { [weak self] value, phase in self?.change(i, value, phase) }
-        settingsBox.place(v, pad, Double(i) * row, rightWidth - pad * 2, row)
+        settingsBox.place(v, pad, Double(i) * row, shell.rightWidth - pad * 2, row)
         sliders.append(v)
       }
     }
@@ -152,6 +171,17 @@ import Core
     let s = shell
     let n = s.current.nodes[i]
     if masks.count == i {
+      let badge = Button("") { [weak self] in self?.openBlend(i) }
+      let percentage = Button("") { [weak s] in
+        guard let s else { return }
+        s.set("layer.current", String(i), .end)
+        if s.current.selected == i { s.opacity.field.selectText(nil) }
+      }
+      badges.append(badge)
+      percentages.append(percentage)
+      percentage.toolTip = "Edit layer opacity"
+      percentage.setAccessibilityLabel(percentage.toolTip)
+
       let m = Button("") { [weak s] in
         guard let s else { return }
         s.set("layer.current", String(i), .end)
@@ -164,10 +194,32 @@ import Core
       m.context = { [weak s] in s?.layerMenu(i) }
       masks.append(m)
     }
+    let badge = badges[i]
+    let percentage = percentages[i]
+    let visible = !s.layers[i].isHidden
+    badge.isHidden = !visible || n.adjustment != nil
+    percentage.isHidden = !visible
+    let pass = n.group && !n.isolated
+    badge.toolTip = pass ? "Pass-through" : n.blend.rawValue
+    badge.setAccessibilityLabel("Blend mode · " + badge.toolTip!)
+    let x = s.layerInset(i)
+    let wide = s.rows.frame.width - x >= 164
+    let width: CGFloat = wide ? 105 : min(32, s.rows.frame.width - x - 45)
+    badge.title = wide ? badge.toolTip! : pass ? "Pass" : shortName(n.blend)
+    percentage.title = "\(s.current.layers[i].opacity)%"
+    for b in [badge, percentage] {
+      b.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+      s.style(b, false)
+      b.rest = s.color("panelRaised")
+      b.layer?.backgroundColor = b.rest?.cgColor
+    }
+    badge.contentTintColor = s.color("accent")
+    s.rows.place(badge, x, y + 20, width, 19)
+    s.rows.place(percentage, x + (n.adjustment == nil ? width + 3 : 0), y + 20, 41, 19)
     let mask = masks[i]
     mask.isHidden = n.mask == nil
     if let m = n.mask {
-      s.rows.place(mask, 119 + s.layerIndent(i), y + 6, 30, 28)
+      s.rows.place(mask, 79 + s.thumbWidth(i) + s.layerIndent(i), y + 6, 30, 28)
       mask.image = s.client.maskImage(i)
       mask.imageScaling = .scaleProportionallyUpOrDown
       mask.toolTip =
@@ -205,6 +257,27 @@ import Core
     thumb.layer?.borderColor = s.color("accent").cgColor
     thumb.layer?.borderWidth = s.current.selected == i && !s.current.onMask ? 1 : 0
   }
+  func shortName(_ mode: Blend) -> String {
+    switch mode {
+    case .normal: return "N"
+    case .multiply: return "M"
+    case .darken: return "Dk"
+    case .burn: return "CB"
+    case .screen: return "S"
+    case .lighten: return "Lt"
+    case .dodge: return "CD"
+    case .add: return "A"
+    case .overlay: return "O"
+    case .soft: return "SL"
+    case .hard: return "HL"
+    case .difference: return "Dif"
+    case .exclusion: return "Ex"
+    case .hue: return "H"
+    case .saturation: return "Sat"
+    case .color: return "C"
+    case .luminosity: return "L"
+    }
+  }
   func addContext(_ menu: NSMenu, _ i: Int) {
     let n = shell.current.nodes[i]
     var ids = ["layer.mergeDown", "layer.clip", "layer.wrapInGroup"]
@@ -237,7 +310,7 @@ extension Shell {
     if let value { set(id, value, .end) } else { run(id) }
   }
   package func checkPreview(_ mode: Blend?, end: Bool) {
-    let menu = depthPanel.blend.menu!
+    let menu = depthPanel.blend
     if end {
       depthPanel.menuDidClose(menu)
     } else {

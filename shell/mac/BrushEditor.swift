@@ -135,9 +135,9 @@ final class Curve: Box {
   }
   func layout(_ y: inout CGFloat, _ visible: Bool) {
     let s = shell
-    let w = leftWidth - 2 * pad
+    let w = s.dockContent - 2 * pad
     let heading = s.headers["Brush options"]!.frame
-    s.left.place(open, leftWidth - pad - 76, heading.midY - 12, 76, 24)
+    s.left.place(open, s.dockContent - pad - 76, heading.midY - 12, 76, 24)
     for (i, b) in choices.enumerated() {
       b.isHidden = !visible || (i >= toolCount && s.current.brush == "Eraser")
       let x = i < toolCount ? CGFloat(i) * 34 : w - Double(names.count - i) * 28
@@ -147,7 +147,7 @@ final class Curve: Box {
     if panel.isHidden { return }
     let width = size("flyoutWidth")
     let h = s.root.bounds.height - strip - bar
-    s.root.place(panel, leftWidth, strip, width, h)
+    s.root.place(panel, s.leftWidth, strip, width, h)
     panel.place(title, pad, 9, width - 50, 20)
     panel.place(dismiss, width - 34, 4, 24, 24)
     panel.place(scroll, 1, 34, width - 2, h - 35)
@@ -225,7 +225,8 @@ final class Curve: Box {
     for (i, v) in copies.enumerated() {
       v.name.textColor = s.color("textMuted")
       v.field.textColor = s.color("text")
-      v.field.backgroundColor = s.color("bg")
+      v.field.drawsBackground = false
+      v.field.layer?.backgroundColor = s.color("bg").cgColor
       v.field.layer?.borderColor = s.color("border").cgColor
       v.slider.trackFillColor = s.color("accent")
       v.show(values[v.path] ?? 0)

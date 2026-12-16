@@ -108,13 +108,13 @@ extension Shell {
     rows.place(eye, 13, y + 10, 20, 20)
     rows.place(lock, 33, y + 10, 20, 20)
     rows.place(alpha, 53, y + 10, 20, 20)
-    rows.place(thumb, 78 + layerIndent(i), y + 5, 40, 30)
+    rows.place(thumb, 78 + layerIndent(i), y + 5, thumbWidth(i), 30)
     lock.image = icon(locked ? "lock" : "unlock")
     alpha.image = icon("alphaLock")
     style(lock, locked)
     style(alpha, clipped)
     lock.toolTip = locked ? "Unlock" : "Lock"
-    alpha.toolTip = "Alpha lock"
+    alpha.toolTip = clipped ? "Unlock transparency" : "Alpha lock · Preserve transparency"
     thumb.image = client.thumbnail(i)
     thumb.toolTip = current.layers[i].name
     let board = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
@@ -131,6 +131,13 @@ extension Shell {
 }
 
 extension Shell {
+  func thumbWidth(_ i: Int) -> CGFloat {
+    if depth && current.nodes[i].mask != nil && rows.frame.width < 265 { return 26 }
+    return 40
+  }
+  func layerInset(_ i: Int) -> CGFloat {
+    (current.nodes[i].mask == nil ? 126 : 112 + thumbWidth(i)) + layerIndent(i)
+  }
   func layerIndent(_ i: Int) -> CGFloat {
     guard depth else { return 0 }
     var parent = current.nodes[i].parent
@@ -139,7 +146,10 @@ extension Shell {
       offset += 16
       parent = node.parent
     }
-    return offset
+    return max(
+      0,
+      min(
+        offset, rows.frame.width - (current.nodes[i].mask == nil ? 126 : 112 + thumbWidth(i)) - 79))
   }
   // Resolve against actual row frames. A folded branch has no hit targets.
   func dropRow(_ source: Int, _ point: NSPoint) -> Int? {

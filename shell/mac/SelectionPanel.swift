@@ -52,7 +52,7 @@ import Cocoa
   func layout(_ y: inout CGFloat, _ open: Bool) {
     let state = shell.current
     let tool = state.regionTool
-    let w = leftWidth - 2 * pad
+    let w = shell.dockContent - 2 * pad
     let select = tool == "tool.select"
     let fill = tool == "tool.fill"
     let move = tool == "tool.move"

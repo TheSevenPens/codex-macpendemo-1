@@ -101,7 +101,14 @@ extension Studio {
       if tabMode { tabChecks() }
       if fileMode { try! await fileChecks() }
       if vectorMode { inkUI.checks() }
-      if editingMode { editUI.checks() }
+      if editingMode {
+        editUI.checks()
+        model.add(PaintDocument(160, 120))
+        shell.refresh()
+        shell.dockChecks()
+        model.removeTestDocument()
+        shell.refresh()
+      }
     } else {
       qualify()
       await screenCheck()

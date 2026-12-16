@@ -244,6 +244,8 @@ extension Shell {
       }
     }
     for f in [hexField, angle] + (settings + [opacity]).map({ $0.field }) {
+      f.drawsBackground = false
+      f.layer?.backgroundColor = color("panelRaised").cgColor
       f.layer?.borderColor = color("border").cgColor
     }
     picker.layer?.backgroundColor = color("panelRaised").cgColor
@@ -295,6 +297,9 @@ extension Shell {
       if depth {
         for mask in depthPanel.masks { mask.removeFromSuperview() }
         depthPanel.masks = []
+        for v in depthPanel.badges + depthPanel.percentages { v.removeFromSuperview() }
+        depthPanel.badges = []
+        depthPanel.percentages = []
       }
       paper.removeFromSuperview()
       for v in rowTools { v.removeFromSuperview() }
@@ -328,6 +333,7 @@ extension Shell {
     let side = size("layerRowIcon")
     let shown = depth ? depthPanel.visibleRows() : Array((0..<n).reversed())
     rows.frame = NSRect(x: 0, y: 0, width: rightWidth, height: CGFloat(shown.count + 1) * h)
+    if list.contentSize.width > 0 { rows.frame.size.width = list.contentSize.width }
     for i in 0...n {
       let btn = layers[i]
       let eye = eyes[i]
@@ -338,20 +344,15 @@ extension Shell {
       eye.isHidden = hidden
       let visible = isPaper ? current.paperVisible : current.layers[i].visible
       var title = isPaper ? "Paper" : current.layers[i].name
-      var detail = ""
       var inset = painting ? 126.0 : 40.0
       if depth && !isPaper {
         let node = current.nodes[i]
         if node.ink != nil { title = "◇ " + title }
         if node.reference { title = "★ " + title }
-        if node.mask != nil { inset = 152 }
-        inset += layerIndent(i)
+        inset = layerInset(i)
         if node.clipped { title = "↳ " + title }
-        detail =
-          node.group && !node.isolated
-          ? "Pass · " : node.adjustment == nil ? node.blend.rawValue + " · " : ""
       }
-      rows.place(btn, 0, y, rightWidth, h)
+      rows.place(btn, 0, y, rows.frame.width, h)
       style(btn, i == current.selected)
       let text = NSMutableAttributedString(
         string: title,
@@ -361,7 +362,7 @@ extension Shell {
       if !isPaper {
         text.append(
           NSAttributedString(
-            string: "\n" + detail + "\(current.layers[i].opacity)%",
+            string: depth ? "\n " : "\n\(current.layers[i].opacity)%",
             attributes: [
               .font: NSFont.monospacedDigitSystemFont(
                 ofSize: number("text.small"), weight: .regular),
@@ -431,6 +432,7 @@ extension Shell {
     }
     if depth { depthPanel.refresh() }
     updateRows()
+    refreshPicker()
     if painting {
       editor.refresh()
       colors.refresh()

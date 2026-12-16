@@ -50,8 +50,8 @@ let gap = number("spacing.gap")
 let row = size("settingRow")
 let header = size("sectionHeader")
 let small = size("smallIconButton")
-let leftWidth = number("regions.leftDock.width")
-let rightWidth = number("regions.rightDock.width")
+let minLeft = number("regions.leftDock.width")
+let minRight = number("regions.rightDock.width")
 let strip = number("regions.tabStrip.height")
 let bar = number("regions.statusBar.height")
 func hex(_ s: String) -> NSColor {
@@ -142,10 +142,27 @@ final class Button: NSButton {
         rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
         owner: self, userInfo: nil))
   }
-  override func mouseEntered(with event: NSEvent) { layer?.backgroundColor = hover?.cgColor }
-  override func mouseExited(with event: NSEvent) { layer?.backgroundColor = rest?.cgColor }
+  override func mouseEntered(with event: NSEvent) {
+    if let hover { layer?.backgroundColor = hover.cgColor }
+  }
+  override func mouseExited(with event: NSEvent) {
+    if let rest { layer?.backgroundColor = rest.cgColor }
+  }
+}
+private final class ValueCell: NSTextFieldCell {
+  override func drawingRect(forBounds rect: NSRect) -> NSRect {
+    var r = super.drawingRect(forBounds: rect)
+    let h = min(r.height, ceil(cellSize.height))
+    r.origin.y = floor(r.midY - h / 2)
+    r.size.height = h
+    return r
+  }
 }
 final class Field: NSTextField {
+  override class var cellClass: AnyClass? {
+    get { ValueCell.self }
+    set {}
+  }
   var submit: (String) -> Void = { _ in }
   var reset: (() -> Void)?
   init() {
@@ -153,6 +170,7 @@ final class Field: NSTextField {
     target = self
     action = #selector(done)
     alignment = .center
+    usesSingleLineMode = true
     font = .monospacedDigitSystemFont(ofSize: number("text.body"), weight: .regular)
     isBezeled = false
     isBordered = false
@@ -203,7 +221,7 @@ final class Setting: Box {
     name.toolTip = title
     super.init(frame: .zero)
     let x = size("settingLabel") + gap
-    let w = leftWidth - pad * 2
+    let w = minLeft - pad * 2
     let fw = size("numberField.width")
     let h = size("height")
     place(name, 0, 6, x - gap, 18)

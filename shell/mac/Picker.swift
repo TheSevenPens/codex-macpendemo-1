@@ -6,20 +6,12 @@ extension Shell {
     picker.isHidden = true
     picker.layer?.borderWidth = 1
     picker.layer?.cornerRadius = 8
-    picker.place(preview, pad, pad, 40, 3 * row)
-    for (i, slider) in channels.enumerated() {
-      slider.maxValue = 255
-      slider.trackFillColor = [NSColor.systemRed, .systemGreen, .systemBlue][i]
-      slider.setAccessibilityLabel(["Red", "Green", "Blue"][i])
-      picker.place(slider, 60, pad + CGFloat(i) * row, 160, small)
-      slider.change = { [weak self] _, _ in
-        guard let self else { return }
-        let text =
-          "#" + self.channels.map { String(format: "%02X", Int($0.doubleValue.rounded())) }.joined()
-        self.preview.layer?.backgroundColor = hex(text).cgColor
-        self.set(self.colorTarget, text, .end)
-      }
+    _ = flyColors
+    pickerHex.submit = { [weak self] text in
+      guard let self else { return }
+      self.set(self.colorTarget, text, .end)
     }
+    pickerHex.setAccessibilityLabel("Hex color")
     shield = NSEvent.addLocalMonitorForEvents(matching: [
       .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseDragged, .rightMouseDragged,
       .otherMouseDragged, .leftMouseUp, .rightMouseUp, .otherMouseUp, .tabletPoint,
@@ -49,22 +41,41 @@ extension Shell {
     let fg = colorTarget != "paper.color"
     let opener = fg ? (colorTarget == "color.bg" ? backSwatch : swatch) : paper
     let p = root.convert(opener.bounds, from: opener)
-    let h = 2 * pad + 3 * row
-    let w = leftWidth
+    let w = min(
+      leftWidth, root.bounds.width - rightWidth - leftWidth, max(minLeft, root.bounds.height - 140))
+    let body = flyColors.arrange(w - 2 * pad)
+    let h = body + 2 * pad + 64
+    picker.place(pickerTitle, pad, pad, w - 2 * pad, 18)
+    picker.place(preview, pad, pad + 24, 48, 28)
+    picker.place(pickerHex, pad + 60, pad + 26, w - 2 * pad - 60, 24)
+    picker.place(flyColors.box, pad, pad + 64, w - 2 * pad, body)
     root.place(
       picker, fg ? leftWidth : root.bounds.width - rightWidth - w,
       min(root.bounds.height - h - pad, max(pad, p.midY - h / 2)), w, h)
   }
   func choose(_ key: String) {
     colorTarget = key
-    let c = hex(key == "paper.color" ? current.paper : key == "color.bg" ? current.bg : current.fg)
-    preview.layer?.backgroundColor = c.cgColor
-    for (slider, v) in zip(channels, [c.redComponent, c.greenComponent, c.blueComponent]) {
-      slider.doubleValue = v * 255
-    }
+    pickerTitle.stringValue =
+      key == "paper.color"
+      ? "Paper color" : key == "color.bg" ? "Background color" : "Foreground color"
     positionPicker()
     picker.isHidden = false
-    window.makeFirstResponder(channels[0])
+    refreshPicker()
+    window.makeFirstResponder(client.canvas)
+  }
+  func refreshPicker() {
+    guard !picker.isHidden else { return }
+    pickerTitle.textColor = color("text")
+    pickerHex.drawsBackground = false
+    pickerHex.layer?.backgroundColor = color("panel").cgColor
+    pickerHex.textColor = color("text")
+    pickerHex.layer?.borderColor = color("border").cgColor
+    preview.layer?.borderWidth = 1
+    preview.layer?.borderColor = color("border").cgColor
+    preview.layer?.cornerRadius = 4
+    preview.layer?.backgroundColor = hex(flyColors.value).cgColor
+    if pickerHex.currentEditor() == nil { pickerHex.stringValue = flyColors.value }
+    flyColors.refresh()
   }
   func closePicker() {
     picker.isHidden = true

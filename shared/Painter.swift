@@ -205,7 +205,7 @@ final class PaintStroke {
         let t = max(0, min(1, min(arc, (total ?? .infinity) - arc) / brush.taper))
         d = max(brush.minimum, max(min(1, d), d * t * t * (3 - 2 * t)))
       }
-      remaining = max(0.5, d * (fx?.spacing ?? 0.15))
+      remaining = brush.dabInterval(d)
       let alpha = factor(1)
       let flow = factor(2)
       var angle = nib.x
@@ -275,6 +275,9 @@ final class PaintStroke {
     let aa = pencil || air ? 1.0 : [0.0, 0.5, 1, 2][brush.antialias]
     let radius = d / 2
     let r = radius + aa / 2
+    let solidRound =
+      brush.tip == .round && image == nil && soften == 0 && alpha == 1 && flow == 1
+      && (fx?.texture ?? 0) == 0 && clipStart == nil && clipEnd == nil && radius >= 4
     let c = cos(angle)
     let s = sin(angle)
     // Project the two ellipse axes, including the antialias fringe.
@@ -302,6 +305,43 @@ final class PaintStroke {
         changed.insert(id)
         masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
           mask in
+          // Fill the opaque span in one operation and only sample the antialiased fringe.
+          if solidRound && region == nil {
+            let x0 = max(left, tx * edge)
+            let x1 = min(right, (tx + 1) * edge)
+            let inner = radius - aa / 2
+            for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
+              let dy = Double(y) + 0.5 - center.y
+              if abs(dy) > r { continue }
+              let dx = sqrt(max(0, r * r - dy * dy))
+              let rowBase = (y % edge) * edge - tx * edge
+              // A one-pixel margin on either side protects exact boundary ties.
+              let lo = max(x0, Int(floor(center.x - dx - 0.5)))
+              let hi = min(x1, Int(ceil(center.x + dx + 0.5)))
+              guard lo < hi else { continue }
+              let core = sqrt(max(0, inner * inner - dy * dy))
+              let a = min(hi, max(lo, Int(ceil(center.x - core))))
+              let b = max(a, min(hi, Int(floor(center.x + core))))
+              if b > a {
+                mask.baseAddress!.advanced(by: rowBase + a).update(repeating: 255, count: b - a)
+              }
+              var x = lo
+              while x < hi {
+                if x == a && a < b {
+                  x = b
+                  continue
+                }
+                let ux = Double(x) + 0.5 - center.x
+                let squared = ux * ux + dy * dy
+                if squared <= r * r {
+                  let coverage = aa == 0 ? 1 : min(1, max(0, (radius - sqrt(squared)) / aa + 0.5))
+                  mask[rowBase + x] = max(mask[rowBase + x], UInt8((coverage * 255).rounded()))
+                }
+                x += 1
+              }
+            }
+            return
+          }
           for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
             for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
               let dx = Double(x) + 0.5 - center.x

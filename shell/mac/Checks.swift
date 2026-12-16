@@ -66,7 +66,7 @@ extension Shell {
       }
     }
     if painting {
-      check(editor.choices.last!.frame.maxX == leftWidth - pad, "C15")
+      check(editor.choices.last!.frame.maxX == dockContent - pad, "C15")
       check(
         colors.wheel.bounds.width == colors.wheel.bounds.height && colors.wheel.bounds.width == 200,
         "K4")
@@ -329,5 +329,79 @@ extension Shell {
     precondition(!button.isHidden)
     button.performClick(nil)
     precondition(current.values["ed.action"] == (drag ? 5 : 4))
+  }
+}
+
+extension Shell {
+  package func dockChecks() {
+    precondition(testing && editingMode)
+    precondition(client.canvas.layer?.masksToBounds == true)
+    precondition(
+      swatch.frame.size == backSwatch.frame.size && swatch.frame.intersects(backSwatch.frame))
+    let fg = current.fg
+    let bg = current.bg
+    let paperColor = current.paper
+    paper.performClick(nil)
+    precondition(!picker.isHidden && colorTarget == "paper.color")
+    pickerHex.submit("#184870")
+    flyColors.fields[0].submit("58")
+    precondition(current.paper.uppercased() == "#3A4870" && current.fg == fg && current.bg == bg)
+    flyColors.favorite(7, 7)
+    capture(".cache/paper-picker.png")
+    closePicker()
+    backSwatch.performClick(nil)
+    flyColors.favorite(7, 7)
+    precondition(current.bg.uppercased() == "#3A4870")
+    flyColors.favorite(7, -1)
+    closePicker()
+    resetColors.performClick(nil)
+    precondition(current.fg == "#000000" && current.bg.uppercased() == "#FFFFFF")
+    set("color.bg", bg, .end)
+    set("color.fg", fg, .end)
+    set("paper.color", paperColor, .end)
+    opacity.field.selectText(nil)
+    if let editor = opacity.field.currentEditor() {
+      let r = opacity.field.convert(editor.bounds, from: editor)
+      precondition(abs(r.midY - opacity.field.bounds.midY) <= 2)
+    } else {
+      preconditionFailure("Missing opacity field editor")
+    }
+    window.makeFirstResponder(client.canvas)
+    let i = current.selected
+    depthPanel.badges[i].performClick(nil)
+    depthPanel.pick(depthPanel.blend.item(withTitle: "Multiply")!)
+    precondition(current.nodes[i].blend == .multiply && depthPanel.badges[i].title == "M")
+    run("edit.undo")
+    depthPanel.percentages[i].performClick(nil)
+    precondition(opacity.field.currentEditor() != nil)
+    window.makeFirstResponder(client.canvas)
+    let original = client.canvas.frame
+    leftEdge.resize(500)
+    rightEdge.resize(355)
+    root.layoutSubtreeIfNeeded()
+    precondition(
+      leftWidth == 480 && rightWidth == 355 && colors.wheel.bounds.width == dockContent - 40)
+    precondition(client.canvas.frame.width >= 320 && depthPanel.badges[i].title == "Normal")
+    precondition(root.hitTest(NSPoint(x: leftWidth - 3, y: 300)) === leftEdge)
+    precondition(hexField.frame.maxX <= scroll.contentSize.width)
+    capture(".cache/wide-panels.png")
+    window.setContentSize(NSSize(width: 960, height: 600))
+    layout()
+    precondition(client.canvas.frame.width >= 320 && leftWidth >= 240 && rightWidth >= 240)
+    window.setContentSize(NSSize(width: 1240, height: 800))
+    layout()
+    precondition(leftWidth == 480 && rightWidth == 355)
+    leftEdge.resize(0)
+    rightEdge.resize(0)
+    precondition(client.canvas.frame == original)
+    run("layer.newVector")
+    run("tool.shape")
+    for i in 0..<4 {
+      editingPanel.shapes[i].performClick(nil)
+      precondition(current.values["ed.shape"] == Double(i))
+    }
+    capture(".cache/shape-icons.png")
+    run("tool.brush")
+    print("Dock resize, clipping, color targets, centered editor, layer badges, shape icons passed")
   }
 }

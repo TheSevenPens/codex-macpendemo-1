@@ -2,7 +2,6 @@ import Cocoa
 
 @MainActor final class EditingPanel {
   let fields = [
-    Setting("Shape", "ed.shape", choices: ["Line", "Polyline", "Rectangle", "Ellipse"]),
     Setting("Select", "ed.box", choices: ["Rectangle", "Lasso"]),
     Setting("Brush", "ed.brush", choices: ["Round", "Pencil", "Airbrush"]),
     Setting("Size", "ed.size", 1, 300, "px"),
@@ -15,6 +14,7 @@ import Cocoa
     Setting("To paths", "ed.barrier", choices: ["Off", "On"]),
     Setting("Include path", "ed.include", choices: ["No", "Yes"]),
   ]
+  var shapes = [Button]()
   let modes = [Button("Drag to connect") {}, Button("Tap two ends") {}]
   let note = NSTextField(wrappingLabelWithString: "")
   var buttons = [Button]()
@@ -25,6 +25,13 @@ import Cocoa
     for (i, button) in modes.enumerated() {
       s.left.addSubview(button)
       button.click = { [weak s] in s?.set("ed.action", i == 0 ? "5" : "4", .end) }
+    }
+    for (i, name) in ["Line", "Polyline", "Rectangle", "Ellipse"].enumerated() {
+      let button = Button("") { [weak s] in s?.set("ed.shape", String(i), .end) }
+      button.toolTip = name
+      button.setAccessibilityLabel(name)
+      s.left.addSubview(button)
+      shapes.append(button)
     }
     for field in fields {
       s.left.addSubview(field)
@@ -44,14 +51,23 @@ import Cocoa
   func layout(_ y: inout CGFloat, _ open: Bool) {
     let state = shell.current
     let t = state.regionTool
-    let w = leftWidth - 2 * pad
+    let w = shell.dockContent - 2 * pad
     let shape = t == "tool.shape"
     let object = t == "tool.object"
     let control = t == "tool.controlPoint"
     let fill = t == "tool.fill"
     let custom = shape || object || control
+    for (i, button) in shapes.enumerated() {
+      button.isHidden = !open || !shape
+      guard !button.isHidden else { continue }
+      let width = floor((w - 3 * gap) / 4)
+      button.image = shell.icon("shape" + button.toolTip!)
+      shell.style(button, Int(state.values["ed.shape"] ?? 0) == i)
+      shell.left.place(button, pad + CGFloat(i) * (width + gap), y, width, 32)
+    }
+    if open && shape { y += 36 }
     for (i, f) in fields.enumerated() {
-      let show = i == 0 ? shape : i < 7 ? object : i == 7 ? control : fill
+      let show = i < 6 ? object : i == 6 ? control : fill
       f.isHidden = !open || !show
       if f.isHidden { continue }
       f.show(state.values[f.path] ?? 0)

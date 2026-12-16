@@ -188,3 +188,101 @@ private func shape(_ kind: Int, _ a: P, _ b: P) -> InkPath {
   d.undo()
   #expect(d.visibleInk == [original])
 }
+
+@Test func stretchedBezier() throws {
+  var line = shape(0, P(30, 200), P(38, 200))
+  let start = line.marks.count
+  line.edit(1, 0, P(570, 200))
+  #expect(line.marks.count > 50 * start)
+  line.edit(0, 0, P(35, 5), 1)
+  line.edit(1, 0, P(565, 5), -1)
+  let bent = line.marks.count
+  let gaps = zip(line.marks, line.marks.dropFirst()).map { length($1.p - $0.p) }
+  #expect(gaps.max()! < 0.38)
+  let d = PaintDocument(600, 230)
+  d.addVector()
+  d.replaceInk([line])
+  let plane = d.planeAt(d.selected)
+  let covered = (0...2000).allSatisfy { i in
+    let p = line.at(line.end * Double(i) / 2000).p
+    return plane[Int(p.y) * 600 + Int(p.x)].w == 255
+  }
+  #expect(covered)
+  let (copy, _) = try ORAReader.read(ORAWriter().encode(d))
+  #expect(copy.layers == d.layers)
+  line.edit(0, 0, P(35, 198), 1)
+  line.edit(1, 0, P(565, 198), -1)
+  #expect(line.marks.count < bent)
+}
+
+@Test func retainedDabs() {
+  var line = InkPath.shape(
+    1, [P(0, 0), P(20, 0), P(40, 20), P(60, 20), P(80, 0)], PaintBrush(size: 9), black)!
+  let before = line
+  line.edit(2, 0, P(40, 140))
+  let left = before.nodes[1].t
+  let right = before.nodes[3].t
+  let untouched =
+    line.marks.filter { $0.t < left || $0.t >= right }
+    == before.marks.filter { $0.t < left || $0.t >= right }
+  #expect(untouched)
+  let edited = line.marks
+  line.insert(10)
+  #expect(line.marks == edited)
+}
+
+@Test func inkDensityAndSpacing() {
+  var b = PaintBrush(size: 100)
+  b.motion = Motion()
+  #expect(b.dabInterval(100) < 5)
+  #expect(b.dabInterval(10) < 1)
+  b.motion!.spacing = 0.7
+  #expect(b.dabInterval(100) == 70)
+  var pattern = InkPath.shape(0, [P(30, 50), P(100, 50)], b, black)!
+  pattern.edit(1, 0, P(380, 50))
+  #expect(pattern.marks.count == 5)
+  b.motion!.spacing = 0.15
+  b.motion!.scatter = 15
+  #expect(b.dabInterval(100) == 15)
+  b.motion!.scatter = 0
+  b.tip = .airbrush
+  #expect(b.dabInterval(100) == 15)
+}
+
+@Test func solidRoundCoverage() {
+  for aa in 0...3 {
+    let d = PaintDocument(300, 180)
+    let line = shape(0, P(13.25, 77.125), P(287.75, 104.2))
+    var big = line
+    big.restyle(.round, 82, 0.76, black)
+    big.brush.antialias = aa
+    let fast = d.repaint([big])
+    big.startClip = P(0, 0)
+    let normal = d.repaint([big])
+    let same = fast == normal
+    #expect(same)
+  }
+}
+@Test func shrinkAndTransform() throws {
+  var line = shape(0, P(100, 90), P(130, 90))
+  line.edit(1, 0, P(100, 90))
+  #expect(line.marks.count == 1)
+  line.edit(1, 0, P(130, 90))
+  let d = PaintDocument(600, 220)
+  d.addVector()
+  d.replaceInk([line])
+  let count = line.marks.count
+  #expect(d.startInkTransform([0]))
+  let floating = try #require(d.floating)
+  floating.scale = P(8, 1)
+  floating.scaleWidths = false
+  d.renderTransform(apply: true)
+  var longer = try #require(d.visibleInk?.first)
+  #expect(longer.marks.count > count * 7)
+  longer.restyle(.round, 100, 0.5, black)
+  let thickCount = longer.marks.count
+  longer.restyle(.round, 5, 0.5, black)
+  #expect(longer.marks.count > thickCount * 8)
+  d.undo()
+  #expect(d.visibleInk == [line])
+}

@@ -34,6 +34,12 @@ package struct Snapshot {
   lazy var pages = TabStrip(self)
   lazy var regions = SelectionPanel(self)
   lazy var colors = Colors(self)
+  lazy var flyColors = Colors(self, flyout: true)
+  let resetColors = Button("") {}
+  let leftEdge = DockEdge(), rightEdge = DockEdge()
+  var dockContent = minLeft
+  var leftWidth = minLeft, rightWidth = minRight
+  var preferredLeft = minLeft, preferredRight = minRight
   lazy var depthPanel = DepthPanel(self)
   lazy var editor = BrushEditor(self)
   var gallery: Gallery?
@@ -49,7 +55,7 @@ package struct Snapshot {
   var layers = [Button](), eyes = [Button]()
   let swatch = Button("") {}, hexField = Field(), paper = Button("") {},
     opacity = Setting("Opacity", "layer.opacity", 0, 100, "%")
-  let picker = Box(), preview = Box(), channels = [Drag(), Drag(), Drag()]
+  let picker = Box(), preview = Box(), pickerHex = Field(), pickerTitle = label()
   var shield: Any?, blocking = false
   var theme = "System", closed = Set<String>(), palette = [String: String](),
     icons = [String: NSImage]()
@@ -198,6 +204,13 @@ package struct Snapshot {
         ? "Studio · Selections"
         : brushes ? "Studio · Brushes" : depth ? "Studio · Depth" : "Studio · Painting"
       left.addSubview(backSwatch)
+      left.addSubview(resetColors)
+      resetColors.toolTip = "Reset to black and white"
+      resetColors.setAccessibilityLabel(resetColors.toolTip)
+      resetColors.click = { [weak self] in
+        self?.set("color.fg", "#000000", .end)
+        self?.set("color.bg", "#FFFFFF", .end)
+      }
       backSwatch.click = { [weak self] in self?.choose("color.bg") }
       backSwatch.toolTip = "Background color"
       zoomMenu.addItems(withTitles: zoomLevels.map { String(Int(($0 * 100).rounded())) + "%" })
@@ -211,15 +224,23 @@ package struct Snapshot {
     swatch.click = { [weak self] in self?.choose("color.fg") }
     paper.setAccessibilityLabel("Paper color")
     swatch.setAccessibilityLabel("Foreground color")
-    paper.double = { [weak self] in self?.choose("paper.color") }
+    paper.click = { [weak self] in self?.choose("paper.color") }
+    paper.double = paper.click
     swatch.toolTip = "Foreground color"
-    paper.toolTip = "Double-click to change paper color"
+    paper.toolTip = "Change paper color"
     hexField.submit = { [weak self] s in self?.set("color.fg", s, .end) }
     angle.submit = { [weak self] s in self?.set("view.angle", s, .end) }
     angle.reset = { [weak self] in self?.run("view.resetRotation") }
     if painting {
       editor.install()
       _ = colors
+    }
+    preferredLeft = min(minLeft * 2, max(minLeft, store.double(forKey: "studio.leftWidth")))
+    preferredRight = min(minRight * 2, max(minRight, store.double(forKey: "studio.rightWidth")))
+    for edge in [leftEdge, rightEdge] {
+      edge.shell = self
+      edge.toolTip = "Drag to resize. Double-click to reset."
+      root.addSubview(edge, positioned: .below, relativeTo: notice)
     }
     preparePicker()
     menus()
@@ -268,15 +289,27 @@ package struct Snapshot {
     store.set(Array(closed), forKey: "studio.fold")
     layout()
   }
-  func layout() {
+  func layout() { arrangeDocks(retry: true) }
+  private func arrangeDocks(retry: Bool) {
     guard headers.count == 4 else { return }
     let w = root.bounds.width
     let h = root.bounds.height
     let mid = h - strip - bar
     let border = number("spacing.border")
+    let available = max(0, w - minLeft - minRight - 320 - 2 * border)
+    let ratio = min(1, available / max(1, preferredLeft + preferredRight - minLeft - minRight))
+    let oldRight = rightWidth
+    leftWidth = minLeft + floor((preferredLeft - minLeft) * ratio)
+    rightWidth = minRight + floor((preferredRight - minRight) * ratio)
+    leftEdge.isHidden = panelsHidden
+    rightEdge.isHidden = panelsHidden
+    root.place(leftEdge, leftWidth - 6, strip, 7, mid)
+    root.place(rightEdge, w - rightWidth - 1, strip, 7, mid)
+    if oldRight != rightWidth { updateRows() }
     root.place(tabs, 0, 0, w, strip)
     tabs.place(tab, pad, 1, number("regions.tabStrip.tabMinWidth") + 24, strip - 1)
     root.place(scroll, 0, strip, leftWidth, mid)
+    dockContent = scroll.contentSize.width
     root.place(right, w - rightWidth, strip, rightWidth, mid)
     for v in [tabs, scroll, right, status] as [NSView] { v.isHidden = panelsHidden }
     let frame =
@@ -296,7 +329,7 @@ package struct Snapshot {
       let r = title == "Layers"
       (r ? right : left).place(
         b, pad, r ? 0 : y,
-        leftWidth - 2 * pad
+        (r ? rightWidth : dockContent) - 2 * pad
           - (r
             ? (vectorMode ? 6 : depth ? 5 : painting ? 3 : 2) * (small + layerGap)
             : (painting && title == "Brush options" ? 78 : 0)),
@@ -344,27 +377,36 @@ package struct Snapshot {
         for s in settings {
           s.isHidden = !open || (painting && !editor.promoted(s.path))
           if !s.isHidden {
-            left.place(s, pad, y, leftWidth - 2 * pad, row)
+            left.place(s, pad, y, dockContent - 2 * pad, row)
             y += row
           }
         }
       case "Color":
-        if painting {
-          left.place(backSwatch, 153, y, 30, small)
-          left.place(buttons["color.swap"]!, 190, y, small, small)
-          backSwatch.isHidden = !open
-          buttons["color.swap"]!.isHidden = !open
-        }
         swatch.isHidden = !open
         hexField.isHidden = !open
-        left.place(swatch, pad, y, 46, small)
-        left.place(hexField, pad + 46 + gap, y, size("hexField"), small)
-        if open { y += row }
         if painting {
+          let swap = buttons["color.swap"]!
+          for v in [backSwatch, swap, resetColors] { v.isHidden = !open }
+          left.place(backSwatch, pad + 26, y + 22, 38, 32)
+          left.place(swatch, pad, y, 38, 32)
+          left.place(swap, pad + 42, y - 2, 24, 24)
+          left.place(resetColors, pad, y + 32, 22, 22)
+          resetColors.image = icon("defaultColors")
+          style(resetColors, false)
+          for v in [swatch, backSwatch] {
+            v.layer?.borderWidth = 1
+            v.layer?.borderColor = NSColor.gray.cgColor
+          }
+          left.place(hexField, dockContent - pad - 100, y + 15, 100, small)
           colors.box.isHidden = !open
-          left.place(
-            colors.box, pad, y + gap, leftWidth - 2 * pad, size("colorWheel.diameter") + 70)
-          if open { y += size("colorWheel.diameter") + 80 }
+          let width = dockContent - 2 * pad
+          let height = colors.arrange(width)
+          left.place(colors.box, pad, y + 60, width, height)
+          if open { y += height + 64 }
+        } else {
+          left.place(swatch, pad, y, 46, small)
+          left.place(hexField, pad + 46 + gap, y, size("hexField"), small)
+          if open { y += row }
         }
       default:
         for (i, id)
@@ -377,7 +419,8 @@ package struct Snapshot {
           .enumerated()
         {
           right.place(
-            buttons[id]!, rightWidth - pad - small - CGFloat(i) * (small + layerGap), 2, small, small)
+            buttons[id]!, rightWidth - pad - small - CGFloat(i) * (small + layerGap), 2, small,
+            small)
         }
         opacity.isHidden = !open
         list.isHidden = !open
@@ -389,6 +432,11 @@ package struct Snapshot {
       y += number("spacing.sectionGap")
     }
     left.frame = NSRect(x: 0, y: 0, width: leftWidth, height: max(mid, y))
+    if retry && dockContent != scroll.contentSize.width {
+      arrangeDocks(retry: false)
+      return
+    }
+    if rows.frame.width != list.contentSize.width && list.contentSize.width > 0 { updateRows() }
     var x = w - pad
     for id in [
       "view.mirrorY", "view.mirrorX", "view.rotateRight", "angle", "view.rotateLeft", "view.zoomIn",
@@ -432,5 +480,43 @@ package struct Snapshot {
     hide = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
       DispatchQueue.main.async { self?.notice.isHidden = true }
     }
+  }
+}
+
+final class DockEdge: NSView {
+  weak var shell: Shell?
+  private var start: CGFloat = 0, original: CGFloat = 0
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+  override func mouseDown(with event: NSEvent) {
+    guard let s = shell else { return }
+    start = event.locationInWindow.x
+    original = self === s.leftEdge ? s.leftWidth : s.rightWidth
+    if event.clickCount == 2 { resize(0) }
+  }
+  override func mouseDragged(with event: NSEvent) {
+    resize(original + (event.locationInWindow.x - start) * (self === shell?.leftEdge ? 1 : -1))
+  }
+  func resize(_ width: CGFloat) {
+    guard let s = shell else { return }
+    let left = self === s.leftEdge
+    let base = left ? minLeft : minRight
+    let other = left ? s.rightWidth : s.leftWidth
+    let value = max(
+      base,
+      min(
+        width.rounded(), 2 * base, s.root.bounds.width - other - 320 - 2 * number("spacing.border"))
+    )
+    s.preferredLeft = left ? value : other
+    s.preferredRight = left ? other : value
+    s.store.set(s.preferredLeft, forKey: "studio.leftWidth")
+    s.store.set(s.preferredRight, forKey: "studio.rightWidth")
+    s.layout()
+  }
+  override func draw(_ rect: NSRect) {
+    NSColor.separatorColor.setFill()
+    NSBezierPath(
+      roundedRect: NSRect(x: bounds.midX - 1.5, y: bounds.midY - 22, width: 3, height: 44),
+      xRadius: 1.5, yRadius: 1.5
+    ).fill()
   }
 }

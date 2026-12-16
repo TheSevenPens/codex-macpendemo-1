@@ -117,27 +117,46 @@ private final class Favorites: Box {
   unowned let shell: Shell
   let wheel = Wheel(), box = Box(), fields = [Field(), Field(), Field()]
   private let favorites = Favorites()
-  init(_ s: Shell) {
+  let flyout: Bool
+  let labels = ["R", "G", "B"].map { label($0) }
+  var key: String { flyout ? shell.colorTarget : "color.fg" }
+  var value: String {
+    key == "paper.color"
+      ? shell.current.paper : key == "color.bg" ? shell.current.bg : shell.current.fg
+  }
+  @discardableResult func arrange(_ width: CGFloat) -> CGFloat {
+    let side = width - 2 * (minLeft / 2 - pad - size("colorWheel.diameter") / 2)
+    box.place(wheel, (width - side) / 2, 0, side, side)
+    let column = floor(width / 3)
+    for (i, f) in fields.enumerated() {
+      let x = CGFloat(i) * column
+      box.place(labels[i], x, side + 11, 14, 18)
+      box.place(f, x + 16, side + 6, column - 22, 24)
+    }
+    box.place(favorites, 0, side + 39, width, 24)
+    return side + 70
+  }
+  init(_ s: Shell, flyout: Bool = false) {
+    self.flyout = flyout
     shell = s
-    s.left.addSubview(box)
-    let side = size("colorWheel.diameter")
-    box.place(wheel, (leftWidth - 2 * pad - side) / 2, 0, side, side)
-    wheel.send = { [weak s] value in s?.set("color.fg", value, .end) }
+    (flyout ? s.picker : s.left).addSubview(box)
+    arrange(minLeft - 2 * pad)
+    wheel.send = { [weak self] value in
+      guard let self else { return }
+      self.shell.set(self.key, value, .end)
+    }
     for (i, f) in fields.enumerated() {
       let name = ["R", "G", "B"][i]
-      box.place(label(name), Double(i) * 75, side + 11, 14, 18)
-      box.place(f, Double(i) * 75 + 16, side + 6, 51, 24)
       f.setAccessibilityLabel(name)
       f.submit = { [weak self] value in
-        guard let self, let v = Int(value), var p = InkColor.decode(self.shell.current.fg) else {
+        guard let self, let v = Int(value), var p = InkColor.decode(self.value) else {
           return
         }
         p[i] = UInt8(clamping: v)
         self.wheel.selected.read(p)
-        self.shell.set("color.fg", self.wheel.selected.hex, .end)
+        self.shell.set(self.key, self.wheel.selected.hex, .end)
       }
     }
-    box.place(favorites, 0, side + 39, leftWidth - 2 * pad, 24)
     favorites.toolTip = "Click to save or pick, drag to swap, right-click to clear"
     if let stored = s.store.stringArray(forKey: "studio.favorites"), stored.count == 8,
       stored.allSatisfy({
@@ -154,22 +173,32 @@ private final class Favorites: Box {
     } else if a != b {
       favorites.slots.swapAt(a, b)
     } else if favorites.slots[a].isEmpty {
-      favorites.slots[a] = shell.current.fg
+      favorites.slots[a] = value
     } else {
-      shell.set("color.fg", favorites.slots[a], .end)
+      shell.set(key, favorites.slots[a], .end)
     }
     shell.store.set(favorites.slots, forKey: "studio.favorites")
     favorites.needsDisplay = true
+    if painting { shell.colors.refresh() }
+    if !shell.picker.isHidden { shell.flyColors.refresh() }
   }
   func refresh() {
-    guard let p = InkColor.decode(shell.current.fg) else { return }
+    if let stored = shell.store.stringArray(forKey: "studio.favorites"), stored.count == 8,
+      stored != favorites.slots
+    {
+      favorites.slots = stored
+      favorites.needsDisplay = true
+    }
+    for name in labels { name.textColor = shell.color("textMuted") }
+    guard let p = InkColor.decode(value) else { return }
     if p != wheel.selected.rgb {
       wheel.selected.read(p)
       wheel.needsDisplay = true
     }
     for (i, f) in fields.enumerated() {
       if f.currentEditor() == nil { f.stringValue = String(p[i]) }
-      f.backgroundColor = shell.color("panelRaised")
+      f.drawsBackground = false
+      f.layer?.backgroundColor = shell.color("panelRaised").cgColor
       f.textColor = shell.color("text")
       f.layer?.borderColor = shell.color("border").cgColor
     }

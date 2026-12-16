@@ -110,6 +110,9 @@ extension InkPath {
       if f.flipX != f.flipY { next.marks[i].flip *= -1 }
     }
     func normal(_ p: P) -> P { f.rotate(p * f.sign / f.scale, f.radians) }
+    if abs(abs(f.scale.x) - factor) > 1e-8 || abs(abs(f.scale.y) - factor) > 1e-8 {
+      next.respace(from: next, all: true)
+    }
     next.startClip = startClip.map(normal)
     next.endClip = endClip.map(normal)
     return next
