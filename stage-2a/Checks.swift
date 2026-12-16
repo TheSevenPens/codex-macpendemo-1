@@ -89,7 +89,9 @@ extension Studio {
     model.focus(0)
     shell.refresh()
     verify(doc === parent && !doc.dirty, "first document unchanged")
-    if !painting {
+    if painting {
+      paintingChecks()
+    } else {
       qualify()
       await screenCheck()
     }

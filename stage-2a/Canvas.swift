@@ -74,6 +74,7 @@ final class Canvas: NSView {
   @objc func tick() {
     let begin = CACurrentMediaTime()
     drain()
+    if painting && doc.tick(begin) { display.pending = true }
     if bounds.width > 0 { display.render(doc, scale) }
     bench?.frame(begin, CACurrentMediaTime() - begin)
   }

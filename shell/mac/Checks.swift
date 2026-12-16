@@ -40,7 +40,7 @@ extension Shell {
     check(
       headers.values.allSatisfy { $0.frame.height == 28 }
         && layers.allSatisfy { $0.frame.height == 40 }, "C4 headers")
-    for s in settings + [opacity] {
+    for s in settings + [opacity] where !s.isHidden {
       check(s.frame.height == 28 && s.frame.maxX <= 240, "C4 row")
       if s.field.superview != nil {
         let widest =
@@ -50,6 +50,47 @@ extension Shell {
       }
     }
     if painting {
+      check(editor.choices.last!.frame.maxX == leftWidth - pad, "C15")
+      check(
+        colors.wheel.bounds.width == colors.wheel.bounds.height && colors.wheel.bounds.width == 200,
+        "K4")
+      set("color.fg", "#abc", .end)
+      colors.favorite(0, 0)
+      set("color.fg", "#112233", .end)
+      colors.favorite(0, 1)
+      colors.favorite(1, 1)
+      check(current.fg == "#AABBCC", "K5")
+      colors.favorite(1, -1)
+      set("color.fg", "#000000", .end)
+      run("brush.settings")
+      let graph = editor.curve
+      check(
+        editor.image.image != nil && graph.frame.width == graph.frame.height
+          && graph.frame.width > 100, "T6 preview")
+      graph.lower = false
+      graph.move(NSPoint(x: 7 + graph.span * 0.7, y: 7))
+      graph.lower = true
+      graph.move(NSPoint(x: graph.span, y: graph.span))
+      check(current.values["low"] == 69 && current.values["high"] == 70, "T6 nodes")
+      editor.reset.click()
+      let hard = settings.firstIndex { $0.path == "hardness" }!
+      editor.eyes[hard].click()
+      editor.eyes[1].click()
+      check(!settings[hard].isHidden && settings[1].isHidden, "promote hardness")
+      editor.copies[hard].send(65, .end)
+      check(settings[hard].slider.doubleValue == 65, "dock setting sync")
+      settings[hard].send(100, .end)
+      editor.eyes[hard].click()
+      editor.eyes[1].click()
+      capture(".cache/brush-" + theme + ".png")
+      let outside = NSPoint(x: canvas.frame.maxX - 5, y: canvas.frame.midY)
+      check(
+        consume(.leftMouseDown, outside) && editor.panel.isHidden
+          && consume(.leftMouseDragged, outside) && consume(.leftMouseUp, outside), "C8 brush")
+      for i in [1, 2, 3, 0] {
+        editor.choices[i].click()
+        check(current.brush == editor.names[i], "brush choice")
+      }
       let start = current.selected
       run("layer.duplicate")
       check(current.selected == start + 1 && current.layers.count == 4, "Duplicate")
@@ -123,5 +164,12 @@ extension Shell {
     let rep = root.bitmapImageRepForCachingDisplay(in: root.bounds)!
     root.cacheDisplay(in: root.bounds, to: rep)
     try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+  }
+}
+
+extension Shell {
+  package func themeForTest(_ name: String) {
+    precondition(testing)
+    run("view.theme" + name)
   }
 }

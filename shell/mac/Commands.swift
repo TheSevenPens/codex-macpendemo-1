@@ -61,6 +61,10 @@ extension Shell {
       window.performClose(nil)
       return true
     }
+    if painting && !editor.panel.isHidden && e.keyCode == 53 {
+      editor.close()
+      return true
+    }
     if !picker.isHidden && e.keyCode == 53 {
       closePicker()
       return true
@@ -119,7 +123,12 @@ extension Shell {
       return
     }
     switch id {
+    case "brush.settings": editor.toggle()
     case "view.hidePanels":
+      if painting {
+        editor.close()
+        closePicker()
+      }
       panelsHidden.toggle()
       window.makeFirstResponder(client.canvas)
     case "layer.rename": renameSelected()
@@ -321,6 +330,10 @@ extension Shell {
       item.state = current.checked.contains(id) ? .on : .off
     }
     updateRows()
+    if painting {
+      editor.refresh()
+      colors.refresh()
+    }
     layout()
   }
 }

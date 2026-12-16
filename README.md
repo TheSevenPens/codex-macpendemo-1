@@ -12,3 +12,7 @@ Run `./mac tester` for the Stage 1 canvas or `./mac tester --guided` for the opt
 ## Stage 2A · Native Mac painter
 
 Run `./mac studio` or `./mac bundle` for a local Studio.app. See [controls, limitations and checks](stage-2a/README.md). Paintings remain in memory until the window closes.
+
+## Stage 2B · Painting for Mac
+
+Use `./mac paint` or build Painting.app with `./mac painting-bundle`. See [brushes, color, layers and PNG export](stage-2b/README.md).

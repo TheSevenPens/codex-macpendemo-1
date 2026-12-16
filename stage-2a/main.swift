@@ -15,14 +15,40 @@ func hexString(_ p: Pixel) -> String {
   var canvas: NSView { surface }
   var doc: PaintDocument { model.current }
   var dropper = false, background = Pixel(repeating: 255)
+  var noThumbnails = false
   var thumbnails = [UUID: (UUID, NSImage)]()
   func thumbnail(_ index: Int) -> NSImage {
+    if noThumbnails { return NSImage(size: NSSize(width: 40, height: 30)) }
     let layer = doc.layers[index]
     if let cached = thumbnails[layer.id], cached.0 == layer.version { return cached.1 }
     let image = NSImage(
       cgImage: Artwork.image(doc.thumbnail(index), 40, 30), size: NSSize(width: 40, height: 30))
     thumbnails[layer.id] = (layer.version, image)
     return image
+  }
+  lazy var previewStroke = recording("long", [0], P(248, 74))[0]
+  func preview() -> NSImage {
+    let d = PaintDocument(260, 88)
+    let erase = model.erasing || model.eraseWithBrush
+    if erase {
+      d.loadPixels(
+        Array(repeating: Pixel(82, 102, 134, 255), count: 260 * 88), width: 260, height: 88)
+    }
+    var brush = model.brush
+    let scale = min(1, 48 / max(1, brush.size))
+    brush.size *= scale
+    brush.minimum *= scale
+    d.begin(brush, color: model.color, erase: erase)
+    for (index, raw) in previewStroke.enumerated() {
+      var s = raw
+      s.p += P(6, 7)
+      s.pressure = 0.03 + 0.97 * Double(index) / Double(max(1, previewStroke.count - 1))
+      d.append(s)
+    }
+    d.commit()
+    return NSImage(
+      cgImage: Artwork.image(d.flattened(transparent: false), 260, 88),
+      size: NSSize(width: 260, height: 88))
   }
   var heldAt = 0.0, wasErasing = false, used = false
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -48,6 +74,10 @@ func hexString(_ p: Pixel) -> String {
           if self.shell.window.isKeyWindow && self.shell.window.isVisible { break }
           try? await Task.sleep(for: .milliseconds(50))
         }
+        if painting && CommandLine.arguments.contains("--stress") {
+          self.stressPainting()
+          exit(0)
+        }
         await self.checks()
       }
     }
@@ -69,6 +99,8 @@ func hexString(_ p: Pixel) -> String {
     s.height = doc.height
     s.angle = v.angle * 180 / .pi
     s.fg = hexString(model.color)
+    s.brush = b.tip.rawValue
+    s.eraseWith = model.eraseWithBrush
     s.paper = hexString(doc.paper)
     s.paperVisible = doc.showPaper
     s.layers = doc.layers.map { ($0.name, $0.visible, Int(($0.opacity * 100).rounded())) }
@@ -99,14 +131,21 @@ func hexString(_ p: Pixel) -> String {
       "endTaper": b.endTaper ? 1 : 0,
       "layer.opacity": 100 * (doc.previewOpacity ?? doc.layers[doc.selected].opacity),
     ]
+    s.values["antialias"] = Double(b.antialias)
+    s.values["hardness"] = 100 * b.hardness
+    s.values["grain"] = 100 * b.grain
+    s.values["flow"] = 100 * b.flow
+    s.values["rate"] = b.rate
+    s.values["spray"] = b.spray ? 1 : 0
     s.values["zoom"] = v.zoom * surface.scale
     let flip = (v.mirror ? " · Mirror H" : "") + (v.vertical ? " · Mirror V" : "")
     let memory = String(format: "%.1f MB", Double(doc.historyBytes) / 1e6)
     s.status =
-      "\(Int((v.zoom*surface.scale*100).rounded()))% · \(Int(s.angle.rounded()))°\(flip) · \(model.erasing ? "Eraser":"Round") \(Int(b.size)) px · \(doc.layers[doc.selected].name) · Undo \(memory)"
+      "\(Int((v.zoom*surface.scale*100).rounded()))% · \(Int(s.angle.rounded()))°\(flip) · \(b.tip.rawValue) \(Int(b.size)) px · \(doc.layers[doc.selected].name) · Undo \(memory)"
     if painting {
       s.status =
-        (dropper ? "Eyedropper" : model.erasing ? "Erase" : "Paint " + s.fg) + " · " + s.status
+        (dropper ? "Eyedropper" : model.erasing || model.eraseWithBrush ? "Erase" : "Paint " + s.fg)
+        + " · " + s.status
     }
     return s
   }
@@ -183,6 +222,16 @@ func hexString(_ p: Pixel) -> String {
     guard n.isFinite, !doc.active else { return }
     let i = Int(value) ?? 0
     switch key {
+    case "brush.current":
+      model.choose(value)
+      dropper = false
+    case "brush.paintOrErase": model.eraseWithBrush = value == "erase"
+    case "antialias": model.brush.antialias = Int(n)
+    case "hardness": model.brush.hardness = n / 100
+    case "grain": model.brush.grain = n / 100
+    case "flow": model.brush.flow = n / 100
+    case "rate": model.brush.rate = n
+    case "spray": model.brush.spray = n > 0
     case "size": model.brush.size = n
     case "opacity": model.brush.opacity = n / 100
     case "low": model.brush.low = min(n / 100, model.brush.high - 0.01)
@@ -198,12 +247,10 @@ func hexString(_ p: Pixel) -> String {
     case "view.zoom": doc.view.adjust(about: surface.center, scale: surface.scale, zoom: n)
     case "view.angle": doc.view.adjust(about: surface.center, scale: surface.scale, degrees: n)
     case "color.fg", "color.bg", "paper.color":
-      let text = value.hasPrefix("#") ? String(value.dropFirst()) : value
-      guard text.count == 6, let c = UInt32(text, radix: 16) else {
-        shell.message("Enter a six-digit hex color.")
+      guard let pixel = InkColor.decode(value) else {
+        shell.message("Enter three or six hexadecimal digits.")
         return
       }
-      let pixel = Pixel(UInt8(c >> 16), UInt8(c >> 8 & 255), UInt8(c & 255), 255)
       if key == "color.bg" {
         background = pixel
       } else if key == "color.fg" {

@@ -46,3 +46,7 @@ Additional reading in the pinned guide, under docs/build-a-pen-web-app. Reviewed
 ## [Stage 2A · Studio](stage-2a/README.md)
 
 Use `./mac studio` for the native AppKit window, `./mac studio --gallery` for the control gallery and `./mac studio --selftest` for unattended checks. Build a standalone copy with `./mac bundle`. The 2A engine checkpoint at 995da7b continues from the Stage 1 working tree. The Mac shell was built locally at Seven’s request because the pinned guide supplied only web and Windows implementations. It reads the pinned shell JSON files unchanged. Shell and canvas regression checks passed. Full qualification remains open. Physical testing waits until after 2B.
+
+## [Stage 2B · Painting](stage-2b/README.md)
+
+Run `./mac paint` for the editor, `./mac paint --selftest` for functional checks and `./mac paint --selftest --stress` for accelerated workload measurements. Use `./mac painting-bundle` to package the local app. Studio remains available separately.

@@ -2,6 +2,7 @@ import Cocoa
 import Core
 
 package struct Snapshot {
+  package var brush = "Round", eraseWith = false
   package var title = "Untitled", dirty = false, width = 0, height = 0, status = "", angle = 0.0,
     fg = "#000000", paper = "#ffffff", paperVisible = true
   package var values = [String: Double](), layers = [(name: String, visible: Bool, opacity: Int)](),
@@ -12,6 +13,7 @@ package struct Snapshot {
 }
 @MainActor package protocol Client: AnyObject {
   var canvas: NSView { get }
+  func preview() -> NSImage
   func thumbnail(_ index: Int) -> NSImage
   func snapshot() -> Snapshot
   func run(_ id: String)
@@ -21,6 +23,8 @@ package struct Snapshot {
 }
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
+  lazy var colors = Colors(self)
+  lazy var editor = BrushEditor(self)
   var gallery: Gallery?
   package let window: NSWindow
   let root = Box(), tabs = Box(), left = Box(), right = Box(), status = Box(), tab = label(),
@@ -112,6 +116,14 @@ package struct Snapshot {
       Setting("Amount", "pressureAmount"), Setting("Taper", "taper", 0, 300, "px"),
       Setting("End taper", "endTaper"), Setting("Min width", "minimum", 0, 300, "px"),
     ]
+    if painting {
+      settings += [
+        Setting("Edge", "antialias", choices: ["None", "Weak", "Medium", "Strong"]),
+        Setting("Hardness", "hardness", 0, 100, "%"), Setting("Flow", "flow", 1, 100, "%"),
+        Setting("Rate", "rate", 1, 120), Setting("Spray still", "spray"),
+        Setting("Grain", "grain", 0, 100, "%"),
+      ]
+    }
     settings[5].popup.toolTip = "Position smoothing"
     settings[7].popup.toolTip = "Pressure smoothing"
     for s in settings + [opacity] {
@@ -157,6 +169,10 @@ package struct Snapshot {
     hexField.submit = { [weak self] s in self?.set("color.fg", s, .end) }
     angle.submit = { [weak self] s in self?.set("view.angle", s, .end) }
     angle.reset = { [weak self] in self?.run("view.resetRotation") }
+    if painting {
+      editor.install()
+      _ = colors
+    }
     preparePicker()
     menus()
     applyTheme()
@@ -228,7 +244,10 @@ package struct Snapshot {
       b.image = icon(open ? "chevronDown" : "chevronRight")
       let r = title == "Layers"
       (r ? right : left).place(
-        b, pad, r ? 0 : y, leftWidth - 2 * pad - (r ? (painting ? 3 : 2) * (small + gap) : 0),
+        b, pad, r ? 0 : y,
+        leftWidth - 2 * pad
+          - (r
+            ? (painting ? 3 : 2) * (small + gap) : (painting && title == "Brush options" ? 78 : 0)),
         header)
       if !r { y += header }
       switch title {
@@ -243,9 +262,10 @@ package struct Snapshot {
         }
         if open { y += size("iconButton") }
       case "Brush options":
+        if painting { editor.layout(&y, open) }
         for s in settings {
-          s.isHidden = !open
-          if open {
+          s.isHidden = !open || (painting && !editor.promoted(s.path))
+          if !s.isHidden {
             left.place(s, pad, y, leftWidth - 2 * pad, row)
             y += row
           }
@@ -262,6 +282,12 @@ package struct Snapshot {
         left.place(swatch, pad, y, 46, small)
         left.place(hexField, pad + 46 + gap, y, size("hexField"), small)
         if open { y += row }
+        if painting {
+          colors.box.isHidden = !open
+          left.place(
+            colors.box, pad, y + gap, leftWidth - 2 * pad, size("colorWheel.diameter") + 70)
+          if open { y += size("colorWheel.diameter") + 80 }
+        }
       default:
         for (i, id)
           in (painting

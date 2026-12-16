@@ -9,7 +9,7 @@ package let painting =
   || Bundle.main.object(forInfoDictionaryKey: "PaintingMode") as? Bool == true
 let table = (commands["commands"] as! [JSON]).filter {
   $0["stage"] as? String == "2A"
-    || (painting && $0["stage"] as? String == "2B" && $0["id"] as? String != "brush.settings")
+    || (painting && $0["stage"] as? String == "2B")
 }
 func number(_ path: String) -> CGFloat {
   var node: Any = tokens
@@ -176,7 +176,7 @@ final class Setting: Box {
       popup.target = self
       popup.action = #selector(pick)
       place(popup, x, 2, w - x, h)
-    } else if key == "endTaper" {
+    } else if key == "endTaper" || key == "spray" {
       check.target = self
       check.action = #selector(pick)
       place(check, x, 2, 24, h)
@@ -199,7 +199,8 @@ final class Setting: Box {
   required init?(coder: NSCoder) { fatalError() }
   @objc func pick() {
     send(
-      path == "endTaper" ? (check.state == .on ? 1 : 0) : Double(popup.indexOfSelectedItem), .end)
+      path == "endTaper" || path == "spray"
+        ? (check.state == .on ? 1 : 0) : Double(popup.indexOfSelectedItem), .end)
   }
   override func layout() {
     super.layout()

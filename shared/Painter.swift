@@ -1,6 +1,15 @@
 import Foundation
 
 package struct PaintBrush {
+  package enum Tip: String {
+    case round = "Round"
+    case pencil = "Pencil"
+    case airbrush = "Airbrush"
+    case eraser = "Eraser"
+  }
+  package var tip = Tip.round
+  package var hardness = 1.0, grain = 0.45, flow = 0.05, rate = 60.0, spray = false, antialias = 2
+
   package var size = 16.0, opacity = 1.0, low = 0.0, high = 1.0, bend = 0.0, minimum = 0.0
   package var smoothing = 0, pressureMode = 0
   package var amount = 50.0, pressureAmount = 30.0, taper = 0.0, endTaper = false
@@ -35,12 +44,27 @@ private func composite(
 
 private final class PaintStroke {
   let brush: PaintBrush, color: Pixel, erase: Bool
+  // Empty, unlocked tiles have only 256 possible results for a given stroke.
+  lazy var swatches: [Pixel] = (0...255).map {
+    composite(.zero, color, brush.opacity * Double($0) / 255, erase: erase)
+  }
   var masks = [Int: [UInt8]]()
   var last: (P, Double)?
   var remaining = 0.0, travel = 0.0
   var changed = Set<Int>()
   var lastTime: Double?, filtered: P?, filteredForce = 0.0, tip: P?
-  var points = [(P, Double)]()
+  var points = [(P, Double, P, Bool)]()
+  var nib = P(0, 1), clockTime: Double?, clockRemainder = 0.0
+  func tick(_ time: Double, width: Int, height: Int) -> Bool {
+    guard brush.tip == .airbrush, brush.spray, let last else { return false }
+    defer { clockTime = time }
+    guard let start = clockTime else { return false }
+    let elapsed = max(0, time - start) * brush.rate + clockRemainder
+    let n = min(10, Int(elapsed))
+    clockRemainder = elapsed.rounded(.towardZero) == elapsed ? 0 : elapsed - floor(elapsed)
+    for _ in 0..<n { append(last.0, last.1, width: width, height: height, spray: true) }
+    return n > 0
+  }
   var total: Double?
   var lastCoverage = [Int: Double]()
   var redraw: Set<Int>?
@@ -49,6 +73,13 @@ private final class PaintStroke {
     let f = sample.kind == "mouse" ? 1 : sample.pressure ?? 0
     guard f > 0, sample.p.x.isFinite, sample.p.y.isFinite else { return }
     let p = view.doc(sample.p)
+    if brush.tip == .pencil {
+      if let orientation = view.documentSample(sample).orientation {
+        nib = P(orientation.x * .pi / 180, 1 + 2 * cos(orientation.y * .pi / 180))
+      } else {
+        nib = P(0, 1)
+      }
+    }
     let dt = max(0, sample.time - (lastTime ?? sample.time))
     func gain(_ ms: Double, _ amount: Double) -> Double {
       if lastTime == nil || amount == 0 { return 1 }
@@ -89,15 +120,20 @@ private final class PaintStroke {
     for id in tail { masks[id] = nil }
     last = nil
     travel = 0
-    for (p, f) in path { append(p, f, width: width, height: height) }
+    for (p, f, axis, spray) in path {
+      nib = axis
+      append(p, f, width: width, height: height, spray: spray)
+    }
   }
   init(_ brush: PaintBrush, _ color: Pixel, _ erase: Bool) {
     self.brush = brush
     self.color = erase ? Pixel(repeating: 255) : color
     self.erase = erase
   }
-  func append(_ point: P, _ force: Double, width: Int, height: Int) {
-    if brush.endTaper && brush.taper > 0 && total == nil { points.append((point, force)) }
+  func append(_ point: P, _ force: Double, width: Int, height: Int, spray: Bool = false) {
+    if brush.endTaper && brush.taper > 0 && total == nil {
+      points.append((point, force, nib, spray))
+    }
     func dab(_ p: P, _ pressure: Double, _ distance: Double = 0) {
       var d = brush.diameter(pressure)
       if brush.taper > 0 && d > 0 {
@@ -107,11 +143,22 @@ private final class PaintStroke {
       }
       remaining = max(0.5, d * 0.15)
       guard d > 0 else { return }
-      let r = d / 2 + 0.5
-      let left = max(0, Int(floor(p.x - r)))
-      let right = min(width, Int(ceil(p.x + r)))
-      let top = max(0, Int(floor(p.y - r)))
-      let bottom = min(height, Int(ceil(p.y + r)))
+      let pencil = brush.tip == .pencil
+      let air = brush.tip == .airbrush
+      let soften = air ? 1 : pencil ? 0 : 1 - brush.hardness
+      let aa = pencil || air ? 1.0 : [0.0, 0.5, 1, 2][brush.antialias]
+      let radius = d / 2
+      let r = radius + aa / 2
+      let c = cos(nib.x)
+      let s = sin(nib.x)
+      // Project the two ellipse axes, including the antialias fringe.
+      let rx = pencil ? r * hypot(nib.y * c, s) : r
+      let ry = pencil ? r * hypot(nib.y * s, c) : r
+      let center = aa == 0 && d <= 1 ? p.rounded(.down) + P(repeating: 0.5) : p
+      let left = max(0, Int(floor(p.x - rx)))
+      let right = min(width, Int(ceil(p.x + rx)))
+      let top = max(0, Int(floor(p.y - ry)))
+      let bottom = min(height, Int(ceil(p.y + ry)))
       guard left < right, top < bottom else { return }
       for ty in top / edge...(bottom - 1) / edge {
         for tx in left / edge...(right - 1) / edge {
@@ -128,10 +175,24 @@ private final class PaintStroke {
             mask in
             for y in max(top, ty * edge)..<min(bottom, (ty + 1) * edge) {
               for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
-                let a = r - hypot(Double(x) + 0.5 - p.x, Double(y) + 0.5 - p.y)
+                let dx = Double(x) + 0.5 - center.x
+                let dy = Double(y) + 0.5 - center.y
+                let u = pencil ? (dx * c + dy * s) / nib.y : dx
+                let v = pencil ? dy * c - dx * s : dy
+                let squared = u * u + v * v
+                guard squared <= (radius + aa / 2) * (radius + aa / 2) else { continue }
+                let dist = sqrt(squared)
+                var a = aa == 0 ? 1 : min(1, (radius - dist) / aa + 0.5)
+                if soften > 0 { a *= min(1, max(0, (radius - dist) / (soften * radius))) }
+                if pencil {
+                  var hash = UInt32(truncatingIfNeeded: x &* 0x9e37_79b1 ^ y &* 0x85eb_ca77)
+                  hash = (hash ^ (hash >> 16)) &* 0x7feb_352d
+                  a *= 1 - brush.grain * Double(hash >> 24) / 255
+                }
                 guard a > 0 else { continue }
 
                 let i = y % edge * edge + x % edge
+                if air { a = Double(mask[i]) / 255 + (1 - Double(mask[i]) / 255) * a * brush.flow }
                 let value = UInt8((min(1, a) * 255).rounded())
                 mask[i] = max(mask[i], value)
               }
@@ -139,6 +200,12 @@ private final class PaintStroke {
           }
         }
       }
+    }
+    if spray {
+      let old = remaining
+      dab(point, force)
+      remaining = old
+      return
     }
     defer { last = (point, force) }
     guard let (start, f) = last else {
@@ -233,6 +300,9 @@ package final class PaintDocument {
     guard layers[selected].visible && !layers[selected].locked else { return }
     stroke = PaintStroke(brush, color, erase)
   }
+  package func tick(_ time: Double) -> Bool {
+    stroke?.tick(time, width: width, height: height) ?? false
+  }
   package func append(_ sample: Sample) {
     guard sample.kind != "touch" else { return }
     stroke?.receive(sample, view: view, width: width, height: height)
@@ -283,6 +353,7 @@ package final class PaintDocument {
     }
     let columns = (width + edge - 1) / edge
     var buffer = Tile(repeating: .zero, count: area)
+    var paperSwatches: [Pixel]?
     for id in invalid {
       let x = id % columns * edge
       let y = id / columns * edge
@@ -305,6 +376,16 @@ package final class PaintDocument {
         let mask = live?.masks[id]
         guard tile != nil || mask != nil else { continue }
         let opacity = n == selected ? previewOpacity ?? layer.opacity : layer.opacity
+        if let live, let mask, tile == nil, !layer.alphaLock {
+          if showPaper && !layers.prefix(n).contains(where: { $0.visible && $0.tiles[id] != nil }) {
+            if paperSwatches == nil {
+              paperSwatches = live.swatches.map { composite(paper, $0, opacity, erase: false) }
+            }
+            let colors = paperSwatches!
+            for i in 0..<area { buffer[i] = colors[Int(mask[i])] }
+            continue
+          }
+        }
         for i in 0..<area {
           var c = tile?[i] ?? .zero
           if let live, let mask, mask[i] > 0 {
@@ -342,14 +423,19 @@ package final class PaintDocument {
       if s.erase && old == nil { continue }
       var tile = old ?? Tile(repeating: .zero, count: area)
       let locked = layers[selected].alphaLock
-      for i in mask.indices where mask[i] > 0 {
-        if mask[i] == 255 && s.brush.opacity == 1 && !locked && s.color.w == 255 {
-          tile[i] = s.erase ? .zero : s.color
-          continue
+      if old == nil && !locked {
+        let colors = s.swatches
+        for i in mask.indices { tile[i] = colors[Int(mask[i])] }
+      } else {
+        for i in mask.indices where mask[i] > 0 {
+          if mask[i] == 255 && s.brush.opacity == 1 && !locked && s.color.w == 255 {
+            tile[i] = s.erase ? .zero : s.color
+            continue
+          }
+          tile[i] = composite(
+            tile[i], s.color, s.brush.opacity * Double(mask[i]) / 255, erase: s.erase,
+            preserve: layers[selected].alphaLock)
         }
-        tile[i] = composite(
-          tile[i], s.color, s.brush.opacity * Double(mask[i]) / 255, erase: s.erase,
-          preserve: layers[selected].alphaLock)
       }
       let next = tile.allSatisfy { $0 == .zero } ? nil : tile
       if next != old { changes.append(Change(index: id, before: old, after: next)) }
@@ -441,15 +527,46 @@ package final class Painter {
   package private(set) var documents = [PaintDocument()]
   package private(set) var front = 0
   package var current: PaintDocument { documents[front] }
-  package var round = PaintBrush(), eraser = PaintBrush(), erasing = false
+  package var round = PaintBrush(), eraser = PaintBrush(tip: .eraser), erasing = false
+  package var pencil = PaintBrush(tip: .pencil, size: 8, smoothing: 1, pressureMode: 1, amount: 15)
+  package var airbrush = PaintBrush(
+    tip: .airbrush, size: 80, smoothing: 1, pressureMode: 1, amount: 10)
+  package var selectedTip = PaintBrush.Tip.round, eraseWithBrush = false
+  package func choose(_ name: String) {
+    guard let tip = PaintBrush.Tip(rawValue: name) else { return }
+    erasing = tip == .eraser
+    if !erasing { selectedTip = tip }
+  }
   package var brush: PaintBrush {
-    get { erasing ? eraser : round }
-    set { if erasing { eraser = newValue } else { round = newValue } }
+    get {
+      if erasing { return eraser }
+      switch selectedTip {
+      case .airbrush: return airbrush
+      case .pencil: return pencil
+      default: return round
+      }
+    }
+    set {
+      if erasing {
+        eraser = newValue
+        return
+      }
+      switch selectedTip {
+      case .airbrush: airbrush = newValue
+      case .pencil: pencil = newValue
+      default: round = newValue
+      }
+    }
   }
   package var color = Pixel(0, 0, 0, 255)
   package func add(_ doc: PaintDocument) {
     documents.append(doc)
     focus(documents.count - 1)
+  }
+  package func removeTestDocument() {
+    precondition(documents.count > 1 && front == documents.count - 1)
+    focus(0)
+    documents.removeLast()
   }
   package func focus(_ i: Int) {
     guard documents.indices.contains(i), i != front else { return }
@@ -459,7 +576,7 @@ package final class Painter {
   package func begin(_ s: Sample) {
     guard s.kind != "touch" else { return }
     let erase = erasing || s.isEraser
-    current.begin(erase ? eraser : round, color: color, erase: erase)
+    current.begin(erase ? eraser : brush, color: color, erase: erase || eraseWithBrush)
     current.append(s)
   }
 }

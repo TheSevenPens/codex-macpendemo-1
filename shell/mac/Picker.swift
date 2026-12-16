@@ -31,6 +31,11 @@ extension Shell {
   }
   func consume(_ type: NSEvent.EventType, _ p: NSPoint) -> Bool {
     if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type) {
+      if painting && !editor.panel.isHidden && !editor.panel.frame.contains(p) {
+        editor.close()
+        blocking = true
+        return true
+      }
       blocking = !picker.isHidden && !picker.frame.contains(p)
       if blocking { closePicker() }
     }
@@ -38,7 +43,7 @@ extension Shell {
       if [.leftMouseUp, .rightMouseUp, .otherMouseUp].contains(type) { blocking = false }
       return true
     }
-    return type == .tabletPoint && !picker.isHidden
+    return type == .tabletPoint && (!picker.isHidden || (painting && !editor.panel.isHidden))
   }
   func positionPicker() {
     let fg = colorTarget != "paper.color"
