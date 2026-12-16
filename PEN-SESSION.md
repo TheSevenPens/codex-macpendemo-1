@@ -29,3 +29,7 @@ Seven exercised the combined Editing app on the mapped Wacom DTH246. This is an 
 * Control point exposes Drag to connect and Tap two ends directly. A green ring indicates a target. The preview snaps to it and a message confirms the join or explains a miss. Edit still moves points without joining them.
 
 These three revisions have automated coverage only. The session did not measure end-to-end latency, qualify a high-density display, exercise a full application restart or physically test crash recovery. The separate speed findings remain open.
+
+## Round brush follow-up
+
+Seven confirmed that Round draws again on the Cintiq after restoring the round tip and pressure-driven size. The saved preset used Twist for size, which produced zero width at zero rotation. The automated check covers pixel and vector layers with missing, zero and nonzero rotation. The new zero-width warning was not part of the physical check.
