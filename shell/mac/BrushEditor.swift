@@ -51,6 +51,35 @@ final class Curve: Box {
   let title = label(), caption = label("Pressure curve"), open = Button("Settings…") {},
     dismiss = Button("") {}, reset = Button("Reset") {}
   var choices = [Button](), copies = [Setting](), eyes = [Button]()
+  // Keep the settings and dock indices stable. Only the flyout groups them.
+  let groups: [(name: String, paths: [String])] = [
+    (
+      "Basics",
+      [
+        "size", "opacity", "hardness", "antialias", "flow", "rate", "spray", "strength", "carry",
+        "pigment", "allLayers",
+      ]
+    ),
+    ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
+    ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
+    ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
+    ("Dynamics", ["output", "source", "low", "high", "bend"]),
+    ("Symmetry", ["symmetry", "spokes"]),
+  ]
+  var tabs = [Button]()
+  var group = 0
+  let hint = label("", small: true)
+  func rows(_ index: Int) -> [Int] {
+    groups[index].paths.compactMap { path in
+      applicable(path) ? copies.firstIndex { $0.path == path } : nil
+    }
+  }
+  func selectGroup(_ index: Int) {
+    shell.window.makeFirstResponder(tabs[index])
+    group = index
+    shell.layout()
+    content.scroll(.zero)
+  }
   let names =
     ["Round", "Airbrush", "Pencil", "Eraser"] + (brushes ? ["Smudge", "Blender"] : []) + [
       "Paint", "Erase",
@@ -71,6 +100,13 @@ final class Curve: Box {
     s.root.addSubview(panel)
     panel.layer?.borderWidth = 1
     panel.addSubview(scroll)
+    for (i, section) in groups.enumerated() {
+      let b = Button(section.name) { [weak self] in self?.selectGroup(i) }
+      b.setAccessibilityLabel(section.name)
+      b.font = .systemFont(ofSize: 13, weight: .medium)
+      panel.addSubview(b)
+      tabs.append(b)
+    }
     scroll.documentView = content
     scroll.drawsBackground = false
     scroll.hasVerticalScroller = true
@@ -97,11 +133,17 @@ final class Curve: Box {
       choices.append(b)
     }
     curve.send = { [weak self] k, n in self?.shell.set(k, String(n), .end) }
+    let labels = [
+      "amount": "Position amt.", "pressureMode": "Pressure",
+      "pressureAmount": "Pressure amt.", "baseAngle": "Tip angle",
+    ]
     for source in s.settings {
       let path = source.path
+      let title = labels[path] ?? source.name.stringValue
       let duplicate = Setting(
-        source.name.stringValue, path, source.slider.minValue, source.slider.maxValue, source.unit,
+        title, path, source.slider.minValue, source.slider.maxValue, source.unit,
         choices: source.popup.itemTitles)
+      duplicate.labelWidth = 90
       duplicate.send = source.send
       copies.append(duplicate)
       let b = Button("") { [weak self] in
@@ -111,7 +153,7 @@ final class Curve: Box {
         self.shell.store.set(list, forKey: self.key)
         self.shell.refresh()
       }
-      b.toolTip = "Show " + source.name.stringValue + " in dock"
+      b.toolTip = "Show " + title + " in dock"
       b.setAccessibilityLabel(b.toolTip)
       eyes.append(b)
       content.addSubview(duplicate)
@@ -150,23 +192,50 @@ final class Curve: Box {
     s.root.place(panel, s.leftWidth, strip, width, h)
     panel.place(title, pad, 9, width - 50, 20)
     panel.place(dismiss, width - 34, 4, 24, 24)
-    panel.place(scroll, 1, 34, width - 2, h - 35)
-    content.place(image, (width - 260) / 2, 0, 260, 88)
-    content.place(caption, pad, 99, 160, 18)
-    content.place(reset, width - pad - 60, 94, 60, 24)
-    content.place(curve, (width - 180) / 2, 122, 180, 180)
-    var top: CGFloat = 310
-    for (i, v) in copies.enumerated() {
-      let eye = eyes[i]
-      v.isHidden = !applicable(v.path)
-      eye.isHidden = v.isHidden
-      if !v.isHidden {
-        content.place(eye, 8, top + 2, 24, 24)
-        content.place(v, 38, top, width - 58, row)
-        top += row
-      }
+    panel.place(image, (width - 260) / 2, 32, 260, 88)
+    if rows(group).isEmpty { group = 0 }
+    var count = 0
+    let tabWidth = (width - 2 * pad - gap) / 2
+    for (i, tab) in tabs.enumerated() {
+      let indices = rows(i)
+      tab.isHidden = indices.isEmpty
+      if tab.isHidden { continue }
+      tab.toolTip = indices.map { copies[$0].name.stringValue }.joined(separator: ", ")
+      tab.setAccessibilityValue(i == group ? 1 : 0)
+      s.style(tab, i == group)
+      panel.place(
+        tab, pad + CGFloat(count % 2) * (tabWidth + gap), 124 + CGFloat(count / 2) * 34, tabWidth,
+        30)
+      count += 1
     }
-    content.frame = NSRect(x: 0, y: 0, width: width - 2, height: top + 10)
+    let start = 124 + CGFloat((count + 1) / 2) * 34
+    panel.place(hint, pad, start + 4, width - 2 * pad, 18)
+    hint.textColor = s.color("textMuted")
+    hint.stringValue = "Use the eye to show a setting in the dock."
+    let scrollY = start + 30
+    panel.place(scroll, 1, scrollY, width - 2, max(0, h - scrollY - 1))
+    let indices = rows(group)
+    let graph = groups[group].paths.contains("bend")
+    for v in [curve as NSView, caption, reset] { v.isHidden = !graph }
+    for (i, v) in copies.enumerated() {
+      v.isHidden = !indices.contains(i)
+      eyes[i].isHidden = v.isHidden
+    }
+    var top: CGFloat = 0
+    for i in indices {
+      let v = copies[i]
+      if v.path == "low" {
+        content.place(caption, pad, top + 9, 160, 18)
+        content.place(reset, width - pad - 60, top + 4, 60, 24)
+        content.place(curve, (width - 180) / 2, top + 34, 180, 180)
+        top += 222
+      }
+      content.place(eyes[i], 8, top + 2, 24, 24)
+      content.place(v, 38, top, width - 58, row)
+      top += row + 3
+    }
+    content.frame = NSRect(
+      x: 0, y: 0, width: width - 2, height: max(scroll.contentSize.height, top + 10))
   }
   func toggle() {
     if !panel.isHidden {

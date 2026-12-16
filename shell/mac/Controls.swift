@@ -210,6 +210,7 @@ final class Setting: Box {
   let name: NSTextField, slider = Drag(), field = Field(), popup = NSPopUpButton(),
     check = NSButton(checkboxWithTitle: "", target: nil, action: nil)
   let path: String, unit: String
+  var labelWidth = size("settingLabel")
   var send: (Double, Phase) -> Void = { _, _ in }
   init(
     _ title: String, _ key: String, _ lo: Double = 0, _ hi: Double = 100, _ suffix: String = "",
@@ -259,7 +260,9 @@ final class Setting: Box {
   }
   override func layout() {
     super.layout()
-    let x = size("settingLabel") + gap
+    let x = labelWidth + gap
+    name.frame.size.width = labelWidth
+    for v in [slider as NSView, popup, check] { v.frame.origin.x = x }
     let w = bounds.width
     let fw = size("numberField.width")
     guard w > x + fw + gap else { return }

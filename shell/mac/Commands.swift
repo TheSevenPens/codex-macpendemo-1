@@ -139,6 +139,9 @@ extension Shell {
     }
     return false
   }
+  package func showBrushSettings() {
+    if painting && editor.panel.isHidden { run("brush.settings") }
+  }
   func run(_ id: String) {
     notice.isHidden = true
     if regionTools.contains(id) || id == "edit.transform" {

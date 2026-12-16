@@ -1,6 +1,17 @@
 # Stage 3B · Brushes
 
-Run `./mac brushes` or package `.build/Brushes.app` with `./mac brushes-bundle`. The six brush icons include Smudge and Blender. Brush Settings uses **Drive** to select a setting and **Using** to select its input. Drag the two nodes or change Bend for that pairing. Each brush remembers one input per output. Select Fixed to disable a driver. Speed saturates at 2,000 screen points per second. Scatter uses deterministic random offsets. Texture multiplies coverage in document space.
+Run `./mac brushes` or package `.build/Brushes.app` with `./mac brushes-bundle`. The six brush icons include Smudge and Blender. Open Settings beside Brush Options. The preview and categories stay visible while you scroll. The eye beside each control pins it in the dock.
+
+| Category | Controls |
+| --- | --- |
+| Basics | Size, opacity and brush-specific controls such as hardness, flow or mixing |
+| Stroke | Spacing, scatter, minimum width and taper |
+| Tip & texture | Tip shape, orientation, texture and scale |
+| Smoothing | Position and pressure smoothing, their amounts, stabilizer and catch-up |
+| Dynamics | Drive, Using and the response curve |
+| Symmetry | Mirror modes and radial copies |
+
+**Dynamics** uses **Drive** to select a setting and **Using** to select its input. Drag the two nodes or change Bend for that pairing. Each brush remembers one input per output. Select Fixed to disable a driver. Speed saturates at 2,000 screen points per second. Scatter uses deterministic random offsets. Texture multiplies coverage in document space.
 
 Smudge carries a premultiplied patch along the stroke. Length controls how much it retains and Strength controls how much is deposited. All layers samples the visible stack without paper. Blender adds foreground color. An empty layer with no source produces no edit with ordinary Smudge. Erasing and painting on masks use coverage instead of transporting color.
 

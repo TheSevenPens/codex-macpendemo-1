@@ -103,6 +103,29 @@ extension Shell {
       colors.favorite(1, -1)
       set("color.fg", "#000000", .end)
       run("brush.settings")
+      let grouped = editor.groups.flatMap { $0.paths }
+      check(
+        Set(grouped).count == grouped.count && settings.allSatisfy { grouped.contains($0.path) },
+        "Every brush setting grouped once")
+      for i in editor.tabs.indices where !editor.tabs[i].isHidden {
+        editor.tabs[i].click()
+        root.layoutSubtreeIfNeeded()
+        let active = editor.copies.indices.filter { !editor.copies[$0].isHidden }
+        check(Set(active) == Set(editor.rows(i)) && !active.isEmpty, "Visible brush group")
+        for k in active {
+          let v = editor.copies[k]
+          check(
+            !editor.eyes[k].isHidden && editor.content.bounds.contains(v.frame),
+            "Grouped brush control")
+          check(
+            v.name.intrinsicContentSize.width <= v.name.frame.width + 1,
+            "Brush label fits " + v.path)
+        }
+        if ["Basics", "Dynamics", "Smoothing"].contains(editor.groups[i].name) {
+          capture(".cache/group-" + editor.groups[i].name + theme + ".png")
+        }
+      }
+      editor.tabs[editor.groups.firstIndex { $0.name == "Dynamics" }!].click()
       let graph = editor.curve
       check(
         editor.image.image != nil && graph.frame.width == graph.frame.height
@@ -114,6 +137,8 @@ extension Shell {
       check(current.values["low"] == 69 && current.values["high"] == 70, "T6 nodes")
       editor.reset.click()
       let hard = settings.firstIndex { $0.path == "hardness" }!
+      editor.tabs[0].click()
+      check(editor.curve.isHidden && !editor.eyes[hard].isHidden, "Basics controls")
       editor.eyes[hard].click()
       editor.eyes[1].click()
       check(!settings[hard].isHidden && settings[1].isHidden, "promote hardness")
