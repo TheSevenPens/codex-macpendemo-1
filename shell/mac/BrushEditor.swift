@@ -63,7 +63,7 @@ final class Curve: Box {
     ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
     ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
-    ("Dynamics", ["output", "source", "low", "high", "bend"]),
+    ("Dynamics", ["output", "source", "bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
   var tabs = [Button]()
@@ -216,7 +216,10 @@ final class Curve: Box {
     let start = 124 + CGFloat((count + 1) / 2) * 34
     panel.place(hint, pad, start + 4, width - 2 * pad, 18)
     hint.textColor = s.color("textMuted")
-    hint.stringValue = "Use the eye to show a setting in the dock."
+    hint.stringValue =
+      groups[group].paths.contains("bend")
+      ? "Drag the two dots to set the curve limits."
+      : "Use the eye to show a setting in the dock."
     let scrollY = start + 30
     panel.place(scroll, 1, scrollY, width - 2, max(0, h - scrollY - 1))
     let indices = rows(group)
@@ -242,7 +245,7 @@ final class Curve: Box {
     }
     for i in indices where !copies[i].stackedMenu {
       let v = copies[i]
-      if v.path == "low" {
+      if v.path == "bend" {
         content.place(caption, pad, top + 9, 160, 18)
         content.place(reset, width - pad - 60, top + 4, 60, 24)
         content.place(curve, (width - 180) / 2, top + 34, 180, 180)
@@ -322,6 +325,7 @@ final class Curve: Box {
     let stamp =
       state.brush + state.fg + String(state.eraseWith)
       + String(describing: copies.map { values[$0.path] ?? 0 })
+      + "|\(curve.low)|\(curve.high)"
     if stamp != previewKey {
       previewKey = stamp
       image.image = s.client.preview()

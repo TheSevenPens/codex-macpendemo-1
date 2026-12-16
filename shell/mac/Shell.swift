@@ -133,7 +133,6 @@ package struct Snapshot {
     }
     settings = [
       Setting("Size", "size", 1, 300, "px"), Setting("Opacity", "opacity", 0, 100, "%"),
-      Setting("Curve low", "low", 0, 99, "%"), Setting("Curve full", "high", 1, 100, "%"),
       Setting("Bend", "bend", -100, 100, "%"),
       Setting("Position", "smoothing", choices: ["None", "Basic", "Pulled string"]),
       Setting("Amount", "amount"), Setting("Pressure", "pressureMode", choices: ["None", "Basic"]),
@@ -174,8 +173,15 @@ package struct Snapshot {
         Setting("Copies", "spokes", 2, 12),
       ]
     }
-    settings[brushes ? 7 : 5].popup.toolTip = "Position smoothing"
-    settings[brushes ? 9 : 7].popup.toolTip = "Pressure smoothing"
+    // The early Studio stage has no graph for adjusting the endpoints.
+    if !painting {
+      settings.insert(
+        contentsOf: [
+          Setting("Curve low", "low", 0, 99, "%"), Setting("Curve full", "high", 1, 100, "%"),
+        ], at: 2)
+    }
+    settings.first { $0.path == "smoothing" }?.popup.toolTip = "Position smoothing"
+    settings.first { $0.path == "pressureMode" }?.popup.toolTip = "Pressure smoothing"
     for s in settings + [opacity] {
       (s === opacity ? right : left).addSubview(s)
       let key = s.path

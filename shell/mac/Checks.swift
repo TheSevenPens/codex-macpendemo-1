@@ -164,12 +164,21 @@ extension Shell {
       check(
         editor.image.image != nil && graph.frame.width == graph.frame.height
           && graph.frame.width > 100, "T6 preview")
+      check(
+        !settings.contains { ["low", "high"].contains($0.path) }
+          && editor.copies.contains { $0.path == "bend" && !$0.isHidden },
+        "Direct endpoints and Bend")
+      let initialPreview = editor.previewKey
       graph.lower = false
       graph.move(NSPoint(x: 7 + graph.span * 0.7, y: 7))
+      check(editor.previewKey != initialPreview && graph.high == 0.7, "Upper endpoint preview")
+      let upperPreview = editor.previewKey
       graph.lower = true
       graph.move(NSPoint(x: graph.span, y: graph.span))
       check(current.values["low"] == 69 && current.values["high"] == 70, "T6 nodes")
+      check(editor.previewKey != upperPreview && graph.low == 0.69, "Lower endpoint preview")
       editor.reset.click()
+      check(graph.low == 0 && graph.high == 1 && graph.bend == 0, "Curve reset")
       let hard = settings.firstIndex { $0.path == "hardness" }!
       editor.tabs[0].click()
       check(editor.curve.isHidden && !editor.eyes[hard].isHidden, "Basics controls")
