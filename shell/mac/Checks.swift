@@ -121,6 +121,23 @@ extension Shell {
             v.name.intrinsicContentSize.width <= v.name.frame.width + 1,
             "Brush label fits " + v.path)
         }
+        let smoothing = editor.groups[i].name == "Smoothing"
+        check(
+          editor.smoothingHeaders.values.allSatisfy { $0.isHidden != smoothing },
+          "Smoothing headings visible only in Smoothing")
+        if smoothing {
+          let position = editor.smoothingHeaders["smoothing"]!.frame
+          let pressure = editor.smoothingHeaders["pressureMode"]!.frame
+          for k in active {
+            let v = editor.copies[k]
+            let pressureRow = ["pressureMode", "pressureAmount"].contains(v.path)
+            check(
+              pressureRow
+                ? v.frame.minY >= pressure.maxY
+                : (v.frame.minY >= position.maxY && v.frame.maxY <= pressure.minY),
+              "Smoothing section " + v.path)
+          }
+        }
         if ["Basics", "Smoothing"].contains(editor.groups[i].name) {
           capture(".cache/group-" + editor.groups[i].name + theme + ".png")
         }

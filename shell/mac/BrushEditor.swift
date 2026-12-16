@@ -62,10 +62,11 @@ final class Curve: Box {
     ),
     ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
-    ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
+    ("Smoothing", ["smoothing", "amount", "string", "catchUp", "pressureMode", "pressureAmount"]),
     ("Pressure", ["bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
+  let smoothingHeaders = ["smoothing": label("Position"), "pressureMode": label("Pressure")]
   var tabs = [Button]()
   var group = 0
   let dynamics = Box(), closeDynamicsButton = Button("") {}
@@ -258,9 +259,18 @@ final class Curve: Box {
       v.isHidden = !indices.contains(i)
       eyes[i].isHidden = v.isHidden
     }
+    for heading in smoothingHeaders.values { heading.isHidden = true }
     var top: CGFloat = 0
     for i in indices {
       let v = copies[i]
+      if let heading = smoothingHeaders[v.path] {
+        if top > 0 { top += 12 }
+        heading.isHidden = false
+        heading.font = .systemFont(ofSize: 14, weight: .semibold)
+        heading.textColor = s.color("text")
+        content.place(heading, pad + 2, top + 3, width - 2 * pad - 4, 20)
+        top += 28
+      }
       if v.path == "bend" {
         content.place(caption, pad, top + 9, 160, 18)
         content.place(reset, width - pad - 60, top + 4, 60, 24)
