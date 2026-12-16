@@ -57,6 +57,8 @@ final class WetStroke {
     for ty in y0 / edge...(y1 - 1) / edge {
       for tx in x0 / edge...(x1 - 1) / edge {
         let id = ty * document.columns + tx
+        let selection = stroke.selection?.tiles[id]
+        if stroke.selection != nil && selection == nil { continue }
         let visible = fx.visible ? sample(id) : nil
         var tile =
           live.removeValue(forKey: id) ?? layer.tiles[id] ?? Tile(repeating: .zero, count: area)
@@ -78,7 +80,7 @@ final class WetStroke {
             var ink = valid[k] ? carried[k] : fresh
             valid[k] = true
             if stroke.brush.tip == .blender { ink = lerp(ink, stroke.color, fx.pigment) }
-            var p = lerp(old, ink, strength * cov)
+            var p = lerp(old, ink, strength * cov * (Double(selection?[i] ?? 255) / 255))
             if layer.alphaLock {
               p = p.w == 0 ? old : pixel8(straight(p) * (Double(old.w) / 255), Double(old.w) / 255)
             }

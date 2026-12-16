@@ -114,3 +114,13 @@ The [first 3B run](bench-results/3B-first.txt) missed the per-second limit at Fi
 December 15 estimates for 3B were five minutes implementing and about two minutes writing tests and investigating pickup and timing issues. Rework of edge pickup, caches and interpolation took about one minute. Testing overlapped implementation.
 
 [Real-time 3B stage run](bench-results/3B-2026-12-16T01-18-41+00-00.json) passed seven of seven single trials, including all six brushes at maximum size and the 60-second sustained workload. The five-trial gate remains separate.
+
+## Selections on Wacom DTH246
+
+The [real-time stage pass](bench-results/3C-2026-12-16T01-27-01+00-00.json) passed all seven single trials. It ran during development before the final pivot and edge fixes. This benchmark checks ordinary painting, including the maximum brush sizes. It does not exercise the selection tools.
+
+The [release stress run](bench-results/3C-stress.txt) on a 4000 × 3000 canvas measured a full wand selection at 122 ms and a blank bucket fill at 145 ms. With a single barrier pixel, four-pixel gap closing and anti-aliasing, fill took 430 ms. A corner lost coverage in the first nearly empty test because smoothing divided by the entire kernel even at the canvas edge. Counting the available samples fixed the seam.
+
+Creating the full outline took 48 ms and lifting the selection took 52 ms. Preparing the floating preview took another 9 ms. At Fit the 95th percentile for submitting a drag update to Core Animation was 0.117 ms over 120 updates. This measures CPU submission only. It excludes display presentation and end-to-end pen latency. Exact release after a one-pixel move took 258 ms including the clipping count and UI refresh. Applying a 30-degree bilinear rotation took 492 ms. These operations currently run synchronously and can pause the UI on a large document.
+
+The December 15 work on 3C included about six minutes of implementation, three minutes of checks and two minutes of fixes. Timing runs overlapped development. Five-trial qualification and real pen use remain open.

@@ -10,6 +10,7 @@ func hexString(_ p: Pixel) -> String {
   String(format: "#%02X%02X%02X", Int(p.x), Int(p.y), Int(p.z))
 }
 @MainActor final class Studio: NSObject, Client, NSApplicationDelegate {
+  lazy var regionUI = RegionUI(self)
   let surface = Canvas(), model = Painter()
   var shell: Shell!
   var canvas: NSView { surface }
@@ -109,7 +110,7 @@ func hexString(_ p: Pixel) -> String {
           try? await Task.sleep(for: .milliseconds(50))
         }
         if painting && CommandLine.arguments.contains("--stress") {
-          self.stressPainting()
+          if selections { self.regionStress() } else { self.stressPainting() }
           exit(0)
         }
         await self.checks()
@@ -214,6 +215,7 @@ func hexString(_ p: Pixel) -> String {
         s.status = "MASK · " + s.status
       }
     }
+    if selections { regionUI.snapshot(&s) }
     return s
   }
   func held(_ id: String, _ down: Bool) {
@@ -223,6 +225,8 @@ func hexString(_ p: Pixel) -> String {
       shell.window.invalidateCursorRects(for: surface)
       return
     }
+    if selections && doc.floating != nil { return }
+    if selections && down { regionUI.reset() }
     if down {
       dropper = false
       heldAt = ProcessInfo.processInfo.systemUptime
@@ -239,6 +243,10 @@ func hexString(_ p: Pixel) -> String {
     let center = surface.center
     let scale = surface.scale
     if doc.active { return }
+    if selections && regionUI.run(id) {
+      surface.display.pending = true
+      return
+    }
     switch id {
     case "file.import", "file.exportOnPaper", "file.exportTransparent":
       Artwork.file(id, doc: doc, window: shell.window) { [weak self] msg in
@@ -297,6 +305,7 @@ func hexString(_ p: Pixel) -> String {
     surface.drain()
     let n = Double(value.replacingOccurrences(of: "°", with: "")) ?? 0
     guard n.isFinite, !doc.active else { return }
+    if selections && regionUI.set(key, n, phase) { return }
     let before = model.brush
     defer {
       if phase == .end && key != "brush.current" && (before != model.brush || changingBrush) {

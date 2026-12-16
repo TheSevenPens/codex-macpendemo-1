@@ -4,8 +4,12 @@ import Core
 let tokens = read("tokens.json")
 let commands = read("commands.json")
 let artwork = read("icons.json")
+package let selections =
+  CommandLine.arguments.contains("--selections")
+  || Bundle.main.object(forInfoDictionaryKey: "SelectionsMode") as? Bool == true
+let regionTools = selections ? ["tool.select", "tool.fill", "tool.move"] : []
 package let brushes =
-  CommandLine.arguments.contains("--brushes")
+  selections || CommandLine.arguments.contains("--brushes")
   || Bundle.main.object(forInfoDictionaryKey: "BrushesMode") as? Bool == true
 package let depth =
   brushes || CommandLine.arguments.contains("--depth")
@@ -16,6 +20,7 @@ package let painting =
 let table = (commands["commands"] as! [JSON]).filter {
   $0["stage"] as? String == "2A"
     || (painting && $0["stage"] as? String == "2B") || (depth && $0["stage"] as? String == "3A")
+    || (selections && $0["stage"] as? String == "3C")
 }
 func number(_ path: String) -> CGFloat {
   var node: Any = tokens

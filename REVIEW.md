@@ -46,3 +46,11 @@ The functional checks passed, including cancellation, 30 partial versus full bac
 ## Is a Mac pen library worthwhile?
 
 Build a small AppKit adapter first. It should centralize coalescing policy, event carrier selection, tool identity and proximity, axis validity, timestamps, coordinate conversion, cancellation and diagnostic recording. Keep the guided participant experience and replay fixtures portable. The measured peaks of 120/s, 180/s and 232/s make a raw HID replacement premature. Revisit it if simultaneous, permissioned hardware and AppKit captures reveal missing samples or useful axes. Avoid requiring Input Monitoring for ordinary painting.
+
+## Stage 3 review on the Mac
+
+Depth added compositing and editable masks, Brushes added wet sampling and dynamics, and Selections combines those systems with clipping, region editing and transforms. Each configuration is still launchable. A shared byte mask lets the fill search cross unselected corridors while restricting its writes to selected islands. Wet deposition and dry brush coverage obey that same boundary.
+
+Three checks changed the implementation. Repeated quarter turns moved odd boxes because a fresh half-pixel tie always rounded up. The transform history now carries the previous corner when it remains a nearest corner. A deliberate broken forward flip initially passed the output tests because resampling uses the inverse mapping. The new test also checks transformed handle positions. The large fill check found and fixed a faint canvas border. See [timings and measurement limitations](PERFORMANCE.md#selections-on-wacom-dth246).
+
+The scripted workflow covers mirrored and rotated views and six zoom settings. Trusted physical input, hardware latency, the full five-trial gates and final artist review are outstanding. No completion tags were created. The [guided pen session](probe/GUIDED-SESSION.md) should stay on the mapped Cintiq. At the end, include group shading, a wet stroke across two colors, a lasso across the mirrored view, pen-only selection modes and a clipped transform followed by Undo. Keep eraser checks skippable for pens without an eraser.

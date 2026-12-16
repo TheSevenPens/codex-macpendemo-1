@@ -24,3 +24,7 @@ Launch with `./mac depth` or package with `./mac depth-bundle`. See [compositing
 ## Stage 3B · Brushes
 
 Use `./mac brushes` for [wet brushes, dynamics, stabilizer and symmetry](stage-3b/README.md).
+
+## Stage 3C · Selections
+
+Run `./mac selections` for the combined painter or build `.build/Selections.app` with `./mac selections-bundle`. See [selection, fill and transform controls](stage-3c/README.md). Export flattened PNG before closing.

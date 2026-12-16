@@ -8,12 +8,13 @@ build) swift build --build-system native --package-path probe -c release ;;
 pen) swift run --build-system native --package-path probe -c release Probe --pen ;;
 probe) swift run --build-system native --package-path probe -c release Probe ;;
 test) shift; swift test --build-system native --disable-xctest -Xswiftc -F -Xswiftc "$DEVELOPER_DIR/Library/Developer/Frameworks" -Xlinker -rpath -Xlinker "$DEVELOPER_DIR/Library/Developer/Frameworks" "$@" ;;
-bundle|painting-bundle|depth-bundle|brushes-bundle)
+bundle|painting-bundle|depth-bundle|brushes-bundle|selections-bundle)
   swift build --build-system native -c release --product Studio
   app=.build/Studio.app
   if [[ "$1" == painting-bundle ]]; then app=.build/Painting.app; fi
   if [[ "$1" == depth-bundle ]]; then app=.build/Depth.app; fi
   if [[ "$1" == brushes-bundle ]]; then app=.build/Brushes.app; fi
+  if [[ "$1" == selections-bundle ]]; then app=.build/Selections.app; fi
   target="$app/Contents"
   mkdir -p "$target/MacOS" "$target/Resources/spec/strokes"
   cp shell/Bundle.plist "$target/Info.plist"
@@ -32,12 +33,18 @@ bundle|painting-bundle|depth-bundle|brushes-bundle)
     plutil -replace CFBundleIdentifier -string com.thesevenpens.macpendemo.brushes "$target/Info.plist"
     plutil -replace CFBundleDisplayName -string Brushes "$target/Info.plist"
   fi
+  if [[ "$1" == selections-bundle ]]; then
+    plutil -insert SelectionsMode -bool YES "$target/Info.plist"
+    plutil -replace CFBundleIdentifier -string com.thesevenpens.macpendemo.selections "$target/Info.plist"
+    plutil -replace CFBundleDisplayName -string Selections "$target/Info.plist"
+  fi
   cp .build/release/Studio "$target/MacOS/Studio"
   cp shell/spec/*.json "$target/Resources/spec/"
   cp shell/spec/strokes/*.json "$target/Resources/spec/strokes/"
   codesign --force --sign - "$app"
   codesign --verify --strict "$app"
   ;;
+selections) shift; swift run --build-system native -c release Studio --selections "$@" ;;
 brushes) shift; swift run --build-system native -c release Studio --brushes "$@" ;;
 depth) shift; swift run --build-system native -c release Studio --depth "$@" ;;
 paint) shift; swift run --build-system native -c release Studio --painting "$@" ;;

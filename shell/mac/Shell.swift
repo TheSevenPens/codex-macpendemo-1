@@ -2,6 +2,7 @@ import Cocoa
 import Core
 
 package struct Snapshot {
+  package var regionTool = "", regionNote = ""
   package var nodes = [PaintDocument.Layer](), onMask = false, layerOnly = false
   package var brush = "Round", eraseWith = false
   package var title = "Untitled", dirty = false, width = 0, height = 0, status = "", angle = 0.0,
@@ -25,6 +26,7 @@ package struct Snapshot {
 }
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
+  lazy var regions = SelectionPanel(self)
   lazy var colors = Colors(self)
   lazy var depthPanel = DepthPanel(self)
   lazy var editor = BrushEditor(self)
@@ -164,7 +166,7 @@ package struct Snapshot {
       "view.zoomOut", "view.zoomIn", "view.rotateLeft", "view.rotateRight", "view.mirrorX",
       "view.mirrorY",
     ] + (painting ? ["layer.duplicate", "tool.eyedropper", "color.swap"] : [])
-      + (depth ? ["layer.newGroup", "layer.addMask"] : [])
+      + regionTools + (depth ? ["layer.newGroup", "layer.addMask"] : [])
     {
       let c = command(id)
       let title = c["label"] as! String
@@ -178,7 +180,10 @@ package struct Snapshot {
       (id.hasPrefix("view") ? status : id.hasPrefix("tool") ? left : right).addSubview(b)
     }
     if painting {
-      window.title = "Studio · Painting"
+      window.title =
+        selections
+        ? "Studio · Selections"
+        : brushes ? "Studio · Brushes" : depth ? "Studio · Depth" : "Studio · Painting"
       left.addSubview(backSwatch)
       backSwatch.click = { [weak self] in self?.choose("color.bg") }
       backSwatch.toolTip = "Background color"
@@ -284,7 +289,8 @@ package struct Snapshot {
       if !r { y += header }
       switch title {
       case "Tools":
-        for (i, id) in (["tool.brush", "tool.eraser"] + (painting ? ["tool.eyedropper"] : []))
+        for (i, id)
+          in (["tool.brush", "tool.eraser"] + (painting ? ["tool.eyedropper"] : []) + regionTools)
           .enumerated()
         {
           let btn = buttons[id]!
@@ -294,6 +300,21 @@ package struct Snapshot {
         }
         if open { y += size("iconButton") }
       case "Brush options":
+        if selections {
+          let other = !current.regionTool.isEmpty
+          b.title =
+            other
+            ? (current.regionTool == "tool.move"
+              ? "TRANSFORM" : current.regionTool == "tool.fill" ? "FILL OPTIONS" : "SELECT OPTIONS")
+            : "BRUSH OPTIONS"
+          editor.open.isHidden = other
+          regions.layout(&y, open)
+          if other {
+            editor.choices.forEach { $0.isHidden = true }
+            settings.forEach { $0.isHidden = true }
+            break
+          }
+        }
         if painting { editor.layout(&y, open) }
         for s in settings {
           s.isHidden = !open || (painting && !editor.promoted(s.path))

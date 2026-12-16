@@ -94,6 +94,7 @@ extension Studio {
       paintingChecks()
       if depth { depthChecks() }
       if brushes { brushChecks() }
+      if selections { selectionChecks() }
     } else {
       qualify()
       await screenCheck()

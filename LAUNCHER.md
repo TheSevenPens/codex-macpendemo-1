@@ -60,3 +60,9 @@ Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`
 ## [Stage 3B · Brushes](stage-3b/README.md)
 
 Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --stress`. Pen qualification is pending.
+
+## [Stage 3C · Selections](stage-3c/README.md)
+
+Use `./mac selections` for the current editor, `./mac selections --selftest` for the native workflow or `./mac selections --selftest --stress` for 4000 × 3000 timings. Build the standalone local app with `./mac selections-bundle`. The other configurations remain available separately.
+
+Stage 3 paints on one target at a time and has no touch gestures. Applying a transform clips pixels beyond the canvas, even if they were visible while dragging. PNG export flattens the artwork. Closing discards the editable layer stack, masks and undo history.

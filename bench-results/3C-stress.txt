@@ -1,0 +1,11 @@
+2026-12-15 17:31:27.333 Studio[30684:954847] Studio started on Wacom DTH246
+Wand 4000 x 3000 122.13 ms
+Bucket 4000 x 3000 145.10 ms
+Bucket with one barrier pixel, gap 4 and AA 430.38 ms
+Build outline 48.07 ms
+Lift 52.07 ms
+Prepare drag 8.52 ms
+Fit drag submission p95 0.117 ms
+Exact move release 257.86 ms
+Bilinear rotation apply 491.55 ms
+Undo 0.07 ms

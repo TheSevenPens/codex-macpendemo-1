@@ -1,4 +1,4 @@
-"""Exercise Stage 2B and 3A regressions in an isolated SwiftPM build."""
+"""Exercise Stage 2B and Stage 3 regressions in an isolated SwiftPM build."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -6,6 +6,13 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 faults = [
+    ("shared/Dynamics.swift", "speed / 2000", "speed / 1000", "dynamicsAndSpeed"),
+    ("shared/Wet.swift", "fx.visible ? sample(id)", "false ? sample(id)", "samplingScope"),
+    ("shared/Dynamics.swift", "0..<copies", "0..<(copies-1)", "quarterTurnAndTilt"),
+    ("shared/mask/Selection.swift", "(gap + 1) / 2", "0", "islandsGapAndReference"),
+    ("shared/Transform.swift", "let reflected = center + (p - center) * sign", "let reflected = p", "transformsPreservePixels"),
+    ("shared/Wet.swift", "Double(selection?[i] ?? 255)", "Double(255)", "brushBoundaries"),
+    ("shared/Transform.swift", "lost += 1", "lost += 0", "floatingApplyAndCancel"),
     ("shared/Blend.swift", "case .multiply: return b * s", "case .multiply: return b + s", "guideModes"),
     ("shared/Blend.swift", "case .invert: return 1 - c", "case .invert: return c", "adjustmentMath"),
     ("shared/Compositor.swift", "s.erase ? 0 :", "s.erase ? 1 :", "masksAreReversible"),
@@ -20,7 +27,7 @@ faults = [
 ]
 with TemporaryDirectory() as folder:
     work = Path(folder)
-    for directory in ["stage-3b", "stage-3a", "stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
+    for directory in ["stage-3c","stage-3b", "stage-3a", "stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
         shutil.copytree(root / directory, work / directory)
     for name in ["mac", "Package.swift"]:
         shutil.copy2(root / name, work / name)

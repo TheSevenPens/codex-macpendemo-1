@@ -54,6 +54,7 @@ final class PaintStroke {
   }
   // Cache only the unflattened layer result. Paper, lower layers and layer
   // opacity must never enter a history tile. A new dab invalidates its tile.
+  var selection: CoverageMask?
   var wet: WetStroke?
   var guides = Guides(), signals = Signals(), seed: UInt32 = 1
   var stringPoint: P?
@@ -258,6 +259,8 @@ final class PaintStroke {
           } else if brush.endTaper && brush.taper > 0 {
             lastCoverage[id] = travel + distance
           }
+          let region = selection?.tiles[id]
+          if selection != nil && region == nil { continue }
           rendered[id] = nil
           changed.insert(id)
           masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
@@ -288,10 +291,18 @@ final class PaintStroke {
 
                 let i = y % edge * edge + x % edge
                 if air {
-                  a = Double(mask[i]) / 255 + (1 - Double(mask[i]) / 255) * a * brush.flow * flow
+                  a =
+                    Double(mask[i]) / 255
+                    + (Double(region?[i] ?? 255) / 255 - Double(mask[i]) / 255) * a * brush.flow
+                    * flow
                 }
                 let value = UInt8((min(1, a) * 255).rounded())
-                mask[i] = max(mask[i], value)
+                if let region {
+                  mask[i] = max(
+                    mask[i], air ? min(region[i], value) : CoverageMask.multiply(region[i], value))
+                } else {
+                  mask[i] = max(mask[i], value)
+                }
               }
             }
           }
@@ -359,6 +370,7 @@ package final class PaintDocument {
   }
   enum Edit {
     case tree(Stack, Stack, Int)
+    case transform(Int, Layer, Layer, CoverageMask?, CoverageMask?, P, P)
     case paint(Int, [Change])
     case insert(Int, Layer)
     case delete(Int, Layer)
@@ -370,6 +382,8 @@ package final class PaintDocument {
     case paper(Pixel, Bool, Pixel, Bool)
     var bytes: Int {
       switch self {
+      case .transform(_, let a, let b, let m, let n, _, _):
+        return a.payload + b.payload + area * ((m?.tiles.count ?? 0) + (n?.tiles.count ?? 0))
       case .tree(_, _, let bytes): return bytes
       case .paint(_, let changes):
         return changes.reduce(0) { $0 + (($1.before?.count ?? 0) + ($1.after?.count ?? 0)) * 4 }
@@ -400,6 +414,17 @@ package final class PaintDocument {
   package let width: Int, height: Int, budget: Int
   package var view = ViewMap()
   package private(set) var layers = (1...3).map { Layer(name: "Layer \($0)") }, selected = 1
+  var rotationPivot: P?
+  package var selection: CoverageMask? {
+    didSet {
+      rotationPivot = nil
+      selectionVersion &+= 1
+    }
+  }
+  package var selectionVersion = 0
+  package var previousSelection: CoverageMask?
+  package var floating: Floating?
+  var previewTiles: [Int: Tile]?
   package var guides = Guides()
   var stroke: PaintStroke?
   var advanced = false
@@ -430,11 +455,12 @@ package final class PaintDocument {
     }
   }
   package func begin(_ brush: PaintBrush, color: Pixel, erase: Bool) {
-    guard paintBlock == nil else { return }
+    guard floating == nil, paintBlock == nil else { return }
     maskStroke = onMask && layers[selected].mask != nil
     prefix.removeAll()
     stroke = PaintStroke(brush, color, erase)
     stroke?.guides = guides
+    stroke?.selection = selection
     if brush.wet && !erase && !maskStroke {
       advanced = true
       stroke?.wet = WetStroke(self)
@@ -611,6 +637,17 @@ package final class PaintDocument {
     }
   }
   private func apply(_ edit: Edit, _ forward: Bool) {
+    rotationPivot = nil
+    if case .transform(let i, let a, let b, let from, let to, let prior, let next) = edit {
+      invalidateAll()
+      layers[i] = forward ? b : a
+      selected = i
+      selection = forward ? to : from
+      rotationPivot = forward ? next : prior
+      onMask = false
+      invalidateAll()
+      return
+    }
     if case .tree(let a, let b, _) = edit {
       invalidateAll()
       let state = forward ? b : a
@@ -637,10 +674,10 @@ package final class PaintDocument {
     case .insert(_, let layer), .delete(_, let layer): invalid.formUnion(layer.tiles.keys)
     case .move(let a, let b): invalid.formUnion(layers[forward ? a : b].tiles.keys)
     case .rename(let i, _, _), .lock(let i, _, _): selected = i
-    case .tree, .paper: break
+    case .transform, .tree, .paper: break
     }
     switch edit {
-    case .tree: break
+    case .transform, .tree: break
     case .paint(let i, let changes):
       for c in changes { layers[i].tiles[c.index] = forward ? c.after : c.before }
       layers[i].version = UUID()
@@ -805,6 +842,10 @@ extension PaintDocument {
     record(.lock(selected, alpha, alpha ? layer.alphaLock : layer.locked))
   }
   package func clear() {
+    if let selection {
+      paintRegion(selection, color: Pixel(repeating: 255), clear: true)
+      return
+    }
     if onMask {
       resetMask()
       return

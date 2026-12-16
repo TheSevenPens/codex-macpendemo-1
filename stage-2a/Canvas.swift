@@ -84,6 +84,7 @@ final class Canvas: NSView {
     let begin = CACurrentMediaTime()
     drain()
     if painting && doc.tick(begin) { display.pending = true }
+    if selections && display.pending { host.regionUI.draw() }
     if brushes && display.pending { drawGuides() }
     if bounds.width > 0 { display.render(doc, scale) }
     bench?.frame(begin, CACurrentMediaTime() - begin)
@@ -120,6 +121,7 @@ final class Canvas: NSView {
     if finished { host.shell.refresh() }
   }
   @objc func cancel() {
+    if selections && host != nil { host.regionUI.interrupt() }
     cancels += 1
     samples.removeAll()
     doc.cancel()
@@ -151,6 +153,10 @@ final class Canvas: NSView {
       tablet
       ? (!lift && (pressure > 0 || e.buttonMask.rawValue & 1 != 0))
       : e.type == .leftMouseDown || e.type == .leftMouseDragged
+    if selections && owner == nil && !pan && drag == nil && !host.regionUI.tool.isEmpty {
+      host.regionUI.input(p, contact, e.modifierFlags, e.type == .leftMouseDown && e.clickCount > 1)
+      return
+    }
     if brushes && doc.guides.symmetry != 0 && owner == nil && !pan {
       let v = p - doc.view.screen(origin)
       if movingAxis || (contact && hypot(v.x, v.y) < 11) {

@@ -86,6 +86,12 @@ extension Shell {
       closePicker()
       return true
     }
+    if current.regionTool == "tool.move", !(window.firstResponder is NSTextView),
+      [53, 36, 76].contains(e.keyCode)
+    {
+      run(e.keyCode == 53 ? "transform.cancel" : "transform.apply")
+      return true
+    }
     if let text = window.firstResponder as? NSTextView {
       if flags == .command {
         switch k {
@@ -135,6 +141,10 @@ extension Shell {
   }
   func run(_ id: String) {
     notice.isHidden = true
+    if regionTools.contains(id) || id == "edit.transform" {
+      editor.close()
+      closed.remove("Brush options")
+    }
     if let reason = current.disabled[id] {
       if id == "layer.clear" || id == "edit.clear" { layerWarning(reason) } else { message(reason) }
       return
@@ -164,6 +174,11 @@ extension Shell {
         a.messageText = "Depth · Stage 3A"
         a.informativeText =
           "Layers blend in 8-bit sRGB. Dark gradients can show steps. Clipping uses paint and mask coverage regardless of base opacity. On masks, black and the eraser hide, white reveals. Drag onto a folder to move inside. Use the row menu to move out.\n\nPNG export flattens layers. Closing discards the editable drawing. No touch, selections or paint mixing."
+      }
+      if selections {
+        a.messageText = "Selections · Stage 3C"
+        a.informativeText =
+          "S selects, G fills and V transforms. Shift adds, Option subtracts, both intersect. Control constrains the shape and Command draws from the center. Drag a corner to scale or the round handle to turn. Enter applies and Escape cancels. Applying clips outside pixels. PNG export flattens the drawing. Closing discards editable layers."
       }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":

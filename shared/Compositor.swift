@@ -66,6 +66,7 @@ extension PaintDocument {
           continue
         }
         var source = layer.tiles[id]
+        if focus && live, let previewTiles { source = previewTiles[id] }
         if layer.group {
           let children = layers.indices.filter { layers[$0].parent == layer.id }
           if !layer.isolated {
