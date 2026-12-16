@@ -54,3 +54,21 @@ PF4 preview | 200 rotated hover updates at 3×, no ink operations | 0.0805 ms me
 PF5 recorded input | 90 readings and lift per brush, one warm-up then one measured replay per size | Worst p95 app work 0.696 ms, worst p95 arrival to submission 0.351 ms, zero late callbacks
 
 PF5 rows in the raw files give brush, frame work p95 in ms, arrival to ink submission p95 in ms, late callback count and verdict. The screens use live view callbacks. Equal timestamps are sent together at recorded speed. Work includes input handling, offscreen command submission, preview updates, readout invalidation and presentation submission. Deferred AppKit drawing, GPU completion and scanout are outside those CPU timings. PF3 is a submission measurement only. The mask is drawn by region, but the composite and final blit cover the full texture. These tester measurements are separate from the 4000 × 3000 painting baseline and do not resolve the Dell gate.
+
+## Studio on Wacom DTH246 · December 15
+
+Run `python3 shell/gate.py` for the timed replay and `python3 shell/report-gate.py <report.json>` for the summary. Both runs measured the Stage 2A configuration before the additional 2B brush work.
+
+The [first run](bench-results/2A-2026-12-16T00-11-29+00-00.json) missed every largest Fit trial and one switch trial. Committing an untapered stroke now reuses tiles already presented during contact. The [second run](bench-results/2A-2026-12-16T00-22-13+00-00.json) passed 34 of 35 trials. A 33.35 ms interval after switching documents, with 2.04 ms app work, was classified below the app. That classification does not establish a root cause. The gate remains failed.
+
+Workload | Passed trials | Late intervals | App | Below app | Strokes | Worst lift ms
+---|---|---|---|---|---|---
+fast | 5/5 | 0 | 0 | 0 | 15 | 6.45
+slowLight | 5/5 | 0 | 0 | 0 | 5 | 4.24
+loops | 5/5 | 0 | 0 | 0 | 20 | 4.3
+largestFit | 5/5 | 0 | 0 | 0 | 10 | 16.44
+largest200 | 5/5 | 0 | 0 | 0 | 10 | 7.38
+afterSwitch | 4/5 | 1 | 0 | 1 | 10 | 6.2
+sustained | 5/5 | 0 | 0 | 0 | 30 | 6.73
+
+The [accelerated replay](bench-results/2A-after-lift.txt) measured PF6 three-layer 256 × 256 work at 4.83 ms median and diagonal commit at 0.75 ms across 124 tiles. PF7 full view and small updates had medians of 0.64 and 0.68 ms. PF8 Round figure eight at Fit had a 7.79 ms p95 and a 13.22 ms lift. With taper the lift took 27.44 ms. The log includes per-second means, Eraser and zoomed cases. These measurements use a synthetic frame clock and wait for GPU completion.
