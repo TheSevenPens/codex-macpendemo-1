@@ -76,7 +76,6 @@ final class Curve: Box {
       "Dynamics off", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
     ])
   let bend = Setting("Bend", "bend", -100, 100, "%")
-  let curveHint = label("Drag the dots to set limits.", small: true)
   weak var anchor: Button?
   var editingBrush = ""
   // Index in Motion.drivers. Keep the file format independent of the row order.
@@ -387,7 +386,7 @@ extension BrushEditor {
     }
     let r = shell.root.convert(anchor.bounds, from: anchor)
     let w: CGFloat = 280
-    let h: CGFloat = 354
+    let h: CGFloat = 346
     let x = min(
       shell.root.bounds.width - w - pad, (panel.isHidden ? shell.leftWidth : panel.frame.maxX) + 6)
     let y = max(strip, min(shell.root.bounds.height - bar - h, r.midY - 46))
@@ -397,8 +396,7 @@ extension BrushEditor {
     dynamics.place(sensor, 14, 42, w - 28, row)
     dynamics.place(curve, (w - 190) / 2, 80, 190, 190)
     dynamics.place(bend, 14, 280, w - 28, row)
-    dynamics.place(curveHint, 14, 318, w - 86, 20)
-    dynamics.place(reset, w - 68, 316, 56, 24)
+    dynamics.place(reset, w - 70, 310, 56, 24)
   }
 
   func refreshDynamics() {
@@ -428,7 +426,6 @@ extension BrushEditor {
     caption.font = .systemFont(ofSize: 14, weight: .semibold)
     dynamics.layer?.backgroundColor = s.color("panelRaised").cgColor
     dynamics.layer?.borderColor = s.color("border").cgColor
-    curveHint.textColor = s.color("textMuted")
     closeDynamicsButton.image = s.icon("close")
     s.style(closeDynamicsButton, false)
   }
