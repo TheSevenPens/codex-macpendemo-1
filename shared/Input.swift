@@ -106,3 +106,20 @@ public func recording(_ key: String, _ indices: [Int], _ size: P) -> [[Sample]] 
     }
   }
 }
+
+package func spreadBursts(_ samples: inout [(Phase, Sample)], previousTime: inout Double?) {
+  var i = 0
+  while i < samples.count {
+    if samples[i].0 == .down { previousTime = nil }
+    let t = samples[i].1.time
+    var end = i + 1
+    while end < samples.count && samples[end].0 == .move && samples[end].1.time == t { end += 1 }
+    if let start = previousTime, t > start && end - i > 1 {
+      for j in i..<end {
+        samples[j].1.time = start + (t - start) * Double(j - i + 1) / Double(end - i)
+      }
+    }
+    previousTime = t
+    i = end
+  }
+}

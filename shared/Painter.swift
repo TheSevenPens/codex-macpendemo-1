@@ -31,6 +31,9 @@ private final class PaintStroke {
   var lastTime: Double?, filtered: P?, filteredForce = 0.0, tip: P?
   var points = [(P, Double)]()
   var total: Double?
+  var lastCoverage = [Int: Double]()
+  var redraw: Set<Int>?
+  var fullRedraw = false
   func receive(_ sample: Sample, view: ViewMap, width: Int, height: Int) {
     let f = sample.kind == "mouse" ? 1 : sample.pressure ?? 0
     guard f > 0, sample.p.x.isFinite, sample.p.y.isFinite else { return }
@@ -65,8 +68,14 @@ private final class PaintStroke {
     guard brush.endTaper, brush.taper > 0, travel > 0 else { return }
     total = travel
     let path = points
-    changed.formUnion(masks.keys)
-    masks.removeAll()
+    // Clear only tiles touched by the original or replacement tail. Replaying
+    // earlier dabs into those tiles preserves crossings with the stroke body.
+    let limit = travel - brush.taper
+    var tail = Set(lastCoverage.compactMap { $0.value >= limit ? $0.key : nil })
+    if fullRedraw { tail = Set(masks.keys) }
+    redraw = tail
+    changed.formUnion(tail)
+    for id in tail { masks[id] = nil }
     last = nil
     travel = 0
     for (p, f) in path { append(p, f, width: width, height: height) }
@@ -96,6 +105,13 @@ private final class PaintStroke {
       for ty in top / edge...(bottom - 1) / edge {
         for tx in left / edge...(right - 1) / edge {
           let id = ty * ((width + edge - 1) / edge) + tx
+          if let redraw {
+            if !redraw.contains(id) {
+              guard travel + distance >= (total ?? 0) - brush.taper else { continue }
+            }
+          } else if brush.endTaper && brush.taper > 0 {
+            lastCoverage[id] = travel + distance
+          }
           changed.insert(id)
           masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
             mask in
@@ -284,9 +300,15 @@ package final class PaintDocument {
     if let s = stroke { invalid.formUnion(s.masks.keys) }
     stroke = nil
   }
-  package func commit() {
+  package private(set) var revision = 0, redrawnTiles = 0, strokeTiles = 0
+  package private(set) var endpoint: P?
+  package func commit(fullRedraw: Bool = false) {
     guard let s = stroke else { return }
+    s.fullRedraw = fullRedraw
+    strokeTiles = s.masks.count
     s.finish(width: width, height: height)
+    endpoint = s.last?.0
+    redrawnTiles = s.redraw?.count ?? 0
     invalid.formUnion(s.masks.keys)
     invalid.formUnion(s.changed)
     stroke = nil
@@ -306,6 +328,7 @@ package final class PaintDocument {
     record(.paint(selected, changes))
   }
   private func record(_ edit: Edit) {
+    revision += 1
     apply(edit, true)
     historyBytes -= future.reduce(0) { $0 + $1.bytes }
     future.removeAll()
@@ -390,5 +413,26 @@ package final class Painter {
     let erase = erasing || s.isEraser
     current.begin(erase ? eraser : round, color: color, erase: erase)
     current.append(s)
+  }
+}
+
+extension PaintDocument {
+  // Incoming rows are premultiplied RGBA, cropped against document bounds.
+  package func loadPixels(_ pixels: [Pixel], width w: Int, height h: Int) {
+    precondition(w > 0 && h > 0 && pixels.count == w * h && !active && revision == 0)
+    let columns = (width + edge - 1) / edge
+    for y in stride(from: 0, to: min(height, h), by: edge) {
+      for x in stride(from: 0, to: min(width, w), by: edge) {
+        var tile = Tile(repeating: .zero, count: area)
+        for j in 0..<min(edge, min(height, h) - y) {
+          let start = (y + j) * w + x
+          let n = min(edge, min(width, w) - x)
+          tile.replaceSubrange(j * edge..<j * edge + n, with: pixels[start..<start + n])
+        }
+        let id = y / edge * columns + x / edge
+        layers[selected].tiles[id] = tile
+        invalid.insert(id)
+      }
+    }
   }
 }

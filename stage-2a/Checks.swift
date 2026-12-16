@@ -89,6 +89,7 @@ extension Studio {
     model.focus(0)
     shell.refresh()
     verify(doc === parent && !doc.dirty, "first document unchanged")
+    qualify()
     print("Studio passed display-scale, layer, history, keyboard and document checks")
     exit(0)
   }

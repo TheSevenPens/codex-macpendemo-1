@@ -64,27 +64,22 @@ final class Canvas: NSView {
     doc.view = ViewMap(z, 0, false, center - dim * z / 2)
     display.pending = true
   }
+  weak var bench: Bench?
+  var incoming = 0, cancels = 0
+  func send(_ phase: Core.Phase, _ sample: Sample) {
+    incoming += 1
+    samples.append((phase, sample))
+  }
   @objc func tick() {
+    let begin = CACurrentMediaTime()
     drain()
     if bounds.width > 0 { display.render(doc, scale) }
+    bench?.frame(begin, CACurrentMediaTime() - begin)
   }
   func drain() {
     guard !samples.isEmpty else { return }
     var finished = false
-    var i = 0
-    while i < samples.count {
-      if samples[i].0 == .down { previousTime = nil }
-      let t = samples[i].1.time
-      var end = i + 1
-      while end < samples.count && samples[end].0 == .move && samples[end].1.time == t { end += 1 }
-      if let start = previousTime, t > start && end - i > 1 {
-        for j in i..<end {
-          samples[j].1.time = start + (t - start) * Double(j - i + 1) / Double(end - i)
-        }
-      }
-      previousTime = t
-      i = end
-    }
+    spreadBursts(&samples,previousTime:&previousTime)
     for (phase, s) in samples {
       switch phase {
       case .down:
@@ -109,6 +104,7 @@ final class Canvas: NSView {
     if finished { host.shell.refresh() }
   }
   @objc func cancel() {
+    cancels += 1
     samples.removeAll()
     doc.cancel()
     owner = nil
@@ -164,7 +160,7 @@ final class Canvas: NSView {
       p, e.timestamp, tablet ? pressure : nil, tablet ? P(e.tilt.x, -e.tilt.y) * 90 : nil,
       tablet ? (360 - Double(e.rotation)).truncatingRemainder(dividingBy: 360) : nil,
       eraser ? 32 : 1, eraser ? "eraser" : tablet ? "pen" : "mouse", id)
-    samples.append((contact ? (owner == nil ? .down : .move) : .up, s))
+    send(contact ? (owner == nil ? .down : .move) : .up, s)
     owner = contact ? id : nil
   }
   override func mouseDown(with e: NSEvent) { input(e) }

@@ -2,6 +2,7 @@ import Cocoa
 import Core
 import MacShell
 
+let measuring = CommandLine.arguments.contains("--measure")
 let testing = CommandLine.arguments.contains("--selftest")
 let app = NSApplication.shared
 func hexString(_ p: Pixel) -> String {
@@ -20,7 +21,7 @@ func hexString(_ p: Pixel) -> String {
     model.eraser.smoothing = 1
     model.eraser.amount = 10
     model.eraser.pressureMode = 1
-    shell = Shell(self, test: testing)
+    shell = Shell(self, test: testing || measuring)
     NSEvent.addLocalMonitorForEvents(matching: .tabletProximity) { [weak self] e in
       self?.surface.proximity(e)
       return e
@@ -29,6 +30,7 @@ func hexString(_ p: Pixel) -> String {
     shell.refresh()
     NSLog("Studio started on %@", shell.window.screen?.localizedName ?? "unknown")
     if CommandLine.arguments.contains("--gallery") { shell.showGallery() }
+    if measuring { Task { await Bench(self).measure() } }
     if testing { DispatchQueue.main.async { self.checks() } }
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
