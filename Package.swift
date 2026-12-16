@@ -16,6 +16,7 @@ let package = Package(
     .testTarget(name: "MotionChecks", dependencies: ["Core"], path:"stage-3b", exclude:["README.md"]),
     .testTarget(name: "SelectionChecks", dependencies: ["Core"], path:"stage-3c", exclude:["README.md"]),
     .target(name:"Documents", dependencies:["Core","Artwork"],path:"stage-4b", exclude:["README.md"]),
-    .testTarget(name:"DocumentChecks", dependencies:["Core","Documents","Artwork"],path:"stage-4a", exclude:["README.md"]),
+    .executableTarget(name:"SaveProbe",dependencies:["Core","Documents"],path:"stage-4a/Crash"),
+    .testTarget(name:"DocumentChecks", dependencies:["Core","Documents","Artwork"],path:"stage-4a", exclude:["README.md","Crash"]),
     .testTarget(name: "Checks", dependencies: ["Core", "Artwork"], path: "test"),
   ], swiftLanguageModes: [.v5])

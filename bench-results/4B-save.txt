@@ -1,0 +1,4 @@
+2026-12-15 18:12:12.587 Studio[33963:996804] Studio started on Wacom DTH246
+During-save scripted tick p95 ms 8.766625003772788
+Save 1 elapsed ms 999.7693749974133 paint layers encoded 10
+Save 2 elapsed ms 176.2313333383645 paint layers encoded 1

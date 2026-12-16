@@ -43,3 +43,14 @@ import Testing
   #expect(throws: DocumentError.self) { try Images.validate(0, 1, p.available) }
   try Images.validate(2480, 3508, p.available)
 }
+@Test func pasteLargerSource() {
+  let d = PaintDocument(3, 2)
+  var source = [Pixel](repeating: .zero, count: 40)
+  let red = Pixel(255, 0, 0, 255)
+  source[36] = red
+  #expect(d.pasteFloating(source, width: 10))
+  #expect(d.floating!.losses().0 == 1)
+  d.floating!.offset = P(-5, -2)
+  d.renderTransform(apply: true)
+  #expect(d.planeAt(d.selected)[4] == red)
+}

@@ -124,3 +124,11 @@ The [release stress run](bench-results/3C-stress.txt) on a 4000 × 3000 canvas m
 Creating the full outline took 48 ms and lifting the selection took 52 ms. Preparing the floating preview took another 9 ms. At Fit the 95th percentile for submitting a drag update to Core Animation was 0.117 ms over 120 updates. This measures CPU submission only. It excludes display presentation and end-to-end pen latency. Exact release after a one-pixel move took 258 ms including the clipping count and UI refresh. Applying a 30-degree bilinear rotation took 492 ms. These operations currently run synchronously and can pause the UI on a large document.
 
 The December 15 work on 3C included about six minutes of implementation, three minutes of checks and two minutes of fixes. Timing runs overlapped development. Five-trial qualification and real pen use remain open.
+
+## Documents on Wacom DTH246
+
+The [ten-layer save exercise](bench-results/4B-save.txt) uses a 4000 × 3000 page and ten sparsely painted layers. During the first save, the harness draws a stroke in 60 scripted updates. It checks that the first saved position remains behind that stroke and the second reaches it. The first interval was 1000 ms and the next was 176 ms. The first includes the draw loop and polling. The writer encoded ten layer originals, then one. The merged image, thumbnail, paper and any needed compatibility fallbacks are separate work. These results do not predict a densely painted ten-layer file.
+
+The 95th percentile of the manually invoked canvas tick during encoding was 8.77 ms. This is CPU work through render submission, excluding scanout and physical input latency. The save test uses temporary files and synchronous file flush before replacement. A separate process-death test interrupts both named saves and recovery snapshots after staging. It checks the previous image after reopening.
+
+The [4B single-trial painting run](bench-results/4B-2026-12-16T02-12-14+00-00.json) passed all seven workloads, including both maximum-size workloads, switching and the sustained trial. This ran before the last changes to future-layer offset preservation and the disk-full fault test. It is separate from the five-trial gate.

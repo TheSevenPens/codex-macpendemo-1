@@ -13,3 +13,13 @@ The first gate checkpoint has 13 invalid Wacom trials. Closing the calibration w
 `./run-checks.sh` includes the three Stage 3 configurations and their Swift tests. The 3C workflow exercises a rotated, mirrored lasso, outline animation shutdown, clipboard, bucket, drag, clipping count, cancel, apply and undo. The [selection checks](stage-3c/Regions.swift) include six brush families, nonzero winding, reference layers, selected islands, soft edges, gap closing, odd and even flips, and repeated quarter turns.
 
 `python3 shell/painting-faults.py` copies the package into a temporary directory. The December 15 run rejected all 18 injected faults. These include broken dynamics, visible sampling, radial count, gap closing, forward flip, wet selection coverage and clipping count. The script requires the named test to fail. A build error is insufficient.
+
+## Stage 4 · Documents
+
+The full run includes the native Tabs and Documents workflows. The [document tests](stage-4a/Tests.swift) exercise dirty-state branching, history trimming, tab order, limits and recovering a pasted mark outside a smaller destination. [File checks](stage-4a/Files.swift) exercise byte stability, exact picture and tree preservation, unknown layer attachments and external changes, masks and clipped fallbacks, damaged files, shared session locks and incremental saves.
+
+SaveProbe starts a separate process for each interruption. After the temporary file has been synchronized but before replacement, the child signals the parent. The parent kills only that child and checks a known pixel from the old file or abandoned snapshot. All work takes place under a fresh temporary directory. The Python interoperability fixture builds a deflated archive and grayscale PNG independently, runs the Swift reader and writer, then checks the resulting archive with Python's ZIP implementation.
+
+The Stage 4 fault run caught all 23 mutations including five new ones. Those five break saved-position identity, ignore a changed file, drop clipping, reuse stale encoded pixels and make a conflicting external layer visible.
+
+The recovery check also injects ENOSPC between file synchronization and replacement and verifies the prior bytes. This tests error handling without filling the user's disk. Both the recovery failure and external-change cases must leave the existing destination intact.

@@ -125,9 +125,13 @@ extension Studio {
     }
     changedTab(fit: true)
   }
-  func closePage(_ i: Int) -> Bool {
+  func closePage(_ i: Int, quit: Bool = false) -> Bool {
     guard model.documents.indices.contains(i), model.canChange else { return false }
     let d = model.documents[i]
+    if fileMode && files.state(d).saving {
+      shell.message("Wait for saving to finish.")
+      return false
+    }
     if d.dirty {
       let a = NSAlert()
       a.messageText = "Save changes to “" + d.name + "”?"
@@ -138,8 +142,13 @@ extension Studio {
         a.informativeText = "Editable saving is available in Documents. Closing discards changes."
       }
       let answer = a.runModal()
+      if fileMode && answer == .alertFirstButtonReturn {
+        files.save(d, close: true, quit: quit)
+        return false
+      }
       if answer != .alertThirdButtonReturn { return false }
     }
+    if fileMode { files.closed(d) }
     guard model.closeTab(i) else { return false }
     changedTab()
     return true
@@ -150,10 +159,14 @@ extension Studio {
       shell.message("Finish the stroke or transform before closing.")
       return false
     }
-    while !model.documents.isEmpty { if !closePage(model.front) { return false } }
+    while !model.documents.isEmpty { if !closePage(model.front, quit: true) { return false } }
     return true
   }
   func openImage(_ url: URL) {
+    if fileMode {
+      files.open(url)
+      return
+    }
     do {
       present(
         try Images.open(Data(contentsOf: url), name: url.lastPathComponent, free: model.available))

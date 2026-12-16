@@ -180,6 +180,13 @@ extension Shell {
         a.informativeText =
           "S selects, G fills and V transforms. Shift adds, Option subtracts, both intersect. Control constrains the shape and Command draws from the center. Drag a corner to scale or the round handle to turn. Enter applies and Escape cancels. Applying clips outside pixels. PNG export flattens the drawing. Closing discards editable layers."
       }
+      if tabMode {
+        a.messageText = fileMode ? "Documents · Stage 4B" : "Tabs · Stage 4A"
+        a.informativeText +=
+          fileMode
+          ? "\n\nCommand-S saves editable OpenRaster layers, groups, masks, clips, adjustments, paper, locks and blend settings. Other apps may show simplified fallbacks. History and selections stay in memory. Recovery copies are local."
+          : "\n\nUse Command-N for a new document. Export PNG before closing."
+      }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":
       theme = String(id.dropFirst("view.theme".count))

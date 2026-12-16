@@ -54,3 +54,17 @@ Depth added compositing and editable masks, Brushes added wet sampling and dynam
 Three checks changed the implementation. Repeated quarter turns moved odd boxes because a fresh half-pixel tie always rounded up. The transform history now carries the previous corner when it remains a nearest corner. A deliberate broken forward flip initially passed the output tests because resampling uses the inverse mapping. The new test also checks transformed handle positions. The large fill check found and fixed a faint canvas border. See [timings and measurement limitations](PERFORMANCE.md#selections-on-wacom-dth246).
 
 The scripted workflow covers mirrored and rotated views and six zoom settings. Trusted physical input, hardware latency, the full five-trial gates and final artist review are outstanding. No completion tags were created. The [guided pen session](probe/GUIDED-SESSION.md) should stay on the mapped Cintiq. At the end, include group shading, a wet stroke across two colors, a lasso across the mirrored view, pen-only selection modes and a clipped transform followed by Undo. Keep eraser checks skippable for pens without an eraser.
+
+## Stage 4 review on the Mac
+
+The Tabs checkpoint is e79acc6. The Documents build adds editable local files. A unique token follows every committed step through undo, redo and branches. A save captures its token and a copy-on-write document on the main thread. A serial worker encodes the captured layers. On success, the saved token advances even if the artist has moved elsewhere in history. The native test holds the worker until another stroke has landed, reads back the disk copy, then checks that undo clears the dot.
+
+On first testing, a recovery path appeared under both /var and /private/var on macOS. The test now resolves these aliases. A small paste destination also exposed premature cropping. The floating source now has its own dimensions, so off-page marks can be moved back before Apply.
+
+The reader preserves unknown layer data and checks fallback CRCs. A changed fallback for a future layer opens as an additional hidden pixel layer. A future layer may have a negative offset, so the original PNG needs its original coordinates even though the local preview has already been cropped. Plain pixel layers use the edited fallback when it has changed externally.
+
+### Interoperability
+
+Python's ZIP reader and the system unzip tool accepted the native writer's output. The separate fixture tests a deflated archive created without the Swift writer. Two Krita command-line attempts, one with a temporary profile, blocked in macOS security-scoped bookmark resolution during Krita startup. Neither produced a converted image. No conclusion about the appearance in Krita follows from these tests. No existing Krita documents or preferences were changed by the test harness.
+
+Final artist qualification remains pending. Use the mapped Cintiq at the end of development. Check a reference-to-drawing transfer, saving while painting, reopening layers after restarting Documents and recovering an interrupted session using a disposable drawing. The earlier five-trial performance and trusted-input qualifications remain separate. No stage completion tags were added.

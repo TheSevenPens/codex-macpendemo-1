@@ -70,3 +70,7 @@ Stage 3 paints on one target at a time and has no touch gestures. Applying a tra
 ## [Stage 4A · Tabs](stage-4a/README.md)
 
 Use `./mac tabs`, `./mac tabs-bundle` or `./mac tabs --selftest`. Command-N creates documents and Command-W closes a tab. Export PNG before closing this configuration.
+
+## [Stage 4B · Documents](stage-4b/README.md)
+
+Launch the current editor with `./mac documents`, package it with `./mac documents-bundle`, or run `./mac documents --selftest`. Command-O opens OpenRaster, PNG, JPEG and WebP files. Command-S writes editable OpenRaster. Use Help → Storage for local recovery information. Opening external files can clip pixels outside the page. Other apps may show simplified layers. Selections and history are session-only.

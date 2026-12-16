@@ -10,6 +10,7 @@ func hexString(_ p: Pixel) -> String {
   String(format: "#%02X%02X%02X", Int(p.x), Int(p.y), Int(p.z))
 }
 @MainActor final class Studio: NSObject, Client, NSApplicationDelegate {
+  lazy var files = Files(self)
   var nextPage = 2
   lazy var regionUI = RegionUI(self)
   let surface = Canvas(), model = Painter()
@@ -101,6 +102,7 @@ func hexString(_ p: Pixel) -> String {
     }
     shell.show()
     shell.refresh()
+    if fileMode { files.start() }
     NSLog("Studio started on %@", shell.window.screen?.localizedName ?? "unknown")
     if CommandLine.arguments.contains("--gallery") { shell.showGallery() }
     if measuring { Task { await Bench(self).measure() } }
@@ -111,7 +113,13 @@ func hexString(_ p: Pixel) -> String {
           try? await Task.sleep(for: .milliseconds(50))
         }
         if painting && CommandLine.arguments.contains("--stress") {
-          if selections { self.regionStress() } else { self.stressPainting() }
+          if fileMode {
+            try! await self.saveStress()
+          } else if selections {
+            self.regionStress()
+          } else {
+            self.stressPainting()
+          }
           exit(0)
         }
         await self.checks()
@@ -245,6 +253,7 @@ func hexString(_ p: Pixel) -> String {
     let center = surface.center
     let scale = surface.scale
     if doc.active { return }
+    if fileMode && files.command(id) { return }
     if tabMode && tabCommand(id) { return }
     if selections && regionUI.run(id) {
       surface.display.pending = true

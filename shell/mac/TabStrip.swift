@@ -88,3 +88,20 @@ final class DropRoot: Box {
     return drop?(url, convert(sender.draggingLocation, from: nil)) ?? false
   }
 }
+extension Shell {
+  package func recents(_ paths: [URL], _ pictures: [URL: NSImage]) {
+    guard let item = items["file.openRecent"] else { return }
+    let menu = NSMenu()
+    for (i, path) in paths.enumerated() {
+      let row = menu.addItem(
+        withTitle: path.lastPathComponent, action: #selector(performCommand(_:)), keyEquivalent: "")
+      row.target = self
+      row.representedObject = "recent." + String(i)
+      row.toolTip = path.path
+      row.image = pictures[path]
+    }
+    item.submenu = menu
+    item.isHidden = paths.isEmpty
+  }
+  package func progress(_ message: String) { line.stringValue = message }
+}

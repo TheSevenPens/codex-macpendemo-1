@@ -96,6 +96,7 @@ extension Studio {
       if brushes { brushChecks() }
       if selections { selectionChecks() }
       if tabMode { tabChecks() }
+      if fileMode { try! await fileChecks() }
     } else {
       qualify()
       await screenCheck()

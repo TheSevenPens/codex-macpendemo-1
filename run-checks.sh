@@ -14,3 +14,6 @@ fi
 ./mac brushes --selftest
 ./mac selections --selftest
 ./mac tabs --selftest
+./mac documents --selftest
+swift run --build-system native -c release SaveProbe
+python3 shell/foreign-ora.py

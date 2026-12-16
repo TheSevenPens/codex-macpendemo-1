@@ -134,14 +134,12 @@ import MacShell
       if id == "edit.cut" { doc.clear() }
     case "edit.paste":
       if tabMode, let clip {
-        let frame = PaintDocument(doc.width, doc.height)
-        frame.loadPixels(clip, width: clipWidth, height: clip.count / clipWidth)
-        doc.importLayer(frame.planeAt(frame.selected), named: "Pasted")
-        doc.selectionCommand("select.none")
-        if doc.startTransform() {
+        if doc.pasteFloating(clip, width: clipWidth) {
           reset()
           tool = "tool.move"
-          loss = (0, 0)
+          loss = doc.floating!.losses()
+        } else {
+          host.shell.message("The copied area is empty.")
         }
       } else if let clip, clipWidth == doc.width, clip.count == doc.width * doc.height {
         doc.importLayer(clip, named: "Pasted")
@@ -282,7 +280,9 @@ import MacShell
       handle =
         distance(p - knob(f)) * doc.view.zoom < 13
         ? 2 : f.corners.contains { distance(p - $0) * doc.view.zoom < 13 } ? 1 : 0
-      if ghost.contents == nil { ghost.contents = Artwork.image(f.lifted, doc.width, doc.height) }
+      if ghost.contents == nil {
+        ghost.contents = Artwork.image(f.lifted, f.sourceWidth, f.sourceHeight)
+      }
       doc.previewUnderlay()
       surface.display.pending = true
       ghost.isHidden = false
@@ -403,7 +403,7 @@ extension RegionUI {
     let path = CGMutablePath()
     if let f = doc.floating {
       if !ghost.isHidden {
-        ghost.bounds = CGRect(x: 0, y: 0, width: doc.width, height: doc.height)
+        ghost.bounds = CGRect(x: 0, y: 0, width: f.sourceWidth, height: f.sourceHeight)
         ghost.setAffineTransform(matrix { view.screen(f.map($0)) })
       }
       let corners = f.corners.map(pt)

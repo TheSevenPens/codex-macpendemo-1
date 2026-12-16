@@ -339,6 +339,7 @@ final class PaintStroke {
 
 package final class PaintDocument {
   package struct Layer: Equatable {
+    package var preservedSource: (file: String, x: Int, y: Int)?
     package var extensions = [String: String](), attachments = [String: Data]()
     package var name: String
     package var id = UUID(), locked = false, alphaLock = false
@@ -850,7 +851,7 @@ extension PaintDocument {
     if advanced { moveBranch(to: to) } else { record(.move(selected, to)) }
   }
   package func lock(alpha: Bool) {
-    guard !active else { return }
+    guard layers[selected].preservedSource == nil, !active else { return }
     let layer = layers[selected]
     record(.lock(selected, alpha, alpha ? layer.alphaLock : layer.locked))
   }
@@ -1003,3 +1004,4 @@ extension Painter {
     return true
   }
 }
+extension PaintDocument.Layer { package var payloadBytes: Int { payload } }

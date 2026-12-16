@@ -3,6 +3,7 @@ import Foundation
 package final class Floating {
   package let low: P, high: P
   let width: Int, height: Int
+  package let sourceWidth: Int, sourceHeight: Int
   package let original: [Pixel], lifted: [Pixel], rest: [Pixel], coverage: [UInt8]?
   package var offset = P.zero, scale = P(repeating: 1), angle = 0.0
   package var flipX = false, flipY = false, filter = 0
@@ -16,6 +17,8 @@ package final class Floating {
       && offset == offset.rounded(.towardZero) ? 1 : 2
   }
   init?(_ d: PaintDocument) {
+    sourceWidth = d.width
+    sourceHeight = d.height
     width = d.width
     height = d.height
     original = d.plane(d.layers[d.selected])
@@ -55,6 +58,36 @@ package final class Floating {
     lifted = image
     rest = under
   }
+  // A pasted layer can have a larger source than its destination. Keep
+  // every source pixel available until the floating copy is committed.
+  init?(paste pixels: [Pixel], stride: Int, destination d: PaintDocument) {
+    width = d.width
+    height = d.height
+    sourceWidth = stride
+    sourceHeight = pixels.count / stride
+    var left = stride
+    var top = sourceHeight
+    var right = 0
+    var bottom = 0
+    for i in pixels.indices where pixels[i].w > 0 {
+      let x = i % stride
+      let y = i / stride
+      left = min(left, x)
+      top = min(top, y)
+      right = max(right, x + 1)
+      bottom = max(bottom, y + 1)
+    }
+    guard left < right, top < bottom else { return nil }
+    low = P(Double(left), Double(top))
+    high = P(Double(right), Double(bottom))
+    pivot = ((low + high) / 2).rounded(.toNearestOrAwayFromZero)
+    lifted = pixels
+    coverage = nil
+    rest = Array(repeating: .zero, count: width * height)
+    let frame = PaintDocument(width, height)
+    frame.loadPixels(pixels, width: stride, height: sourceHeight)
+    original = frame.planeAt(frame.selected)
+  }
   func rotate(_ p: P, _ a: Double) -> P {
     P(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a))
   }
@@ -78,7 +111,7 @@ package final class Floating {
     var lost = 0
     for i in lifted.indices where lifted[i].w > 0 {
       total += 1
-      let q = map(P(Double(i % width) + 0.5, Double(i / width) + 0.5))
+      let q = map(P(Double(i % sourceWidth) + 0.5, Double(i / sourceWidth) + 0.5))
       if q.x < 0 || q.x >= Double(width) || q.y < 0 || q.y >= Double(height) { lost += 1 }
     }
     return (lost, total)
@@ -89,8 +122,8 @@ package final class Floating {
     if method == 1 {
       let i = Int(floor(p.x))
       let j = Int(floor(p.y))
-      guard i >= 0 && j >= 0 && i < width && j < height else { return (.zero, 0) }
-      let k = j * width + i
+      guard i >= 0 && j >= 0 && i < sourceWidth && j < sourceHeight else { return (.zero, 0) }
+      let k = j * sourceWidth + i
       return (lifted[k], coverage?[k] ?? 255)
     }
     let left = Int(floor(x))
@@ -104,10 +137,10 @@ package final class Floating {
     }
     var a = SIMD4<Double>.zero
     var m = 0.0
-    for j in top + 1 - r...top + r where j >= 0 && j < height {
+    for j in top + 1 - r...top + r where j >= 0 && j < sourceHeight {
       let vy = kernel(y - Double(j))
-      for i in left + 1 - r...left + r where i >= 0 && i < width {
-        let k = j * width + i
+      for i in left + 1 - r...left + r where i >= 0 && i < sourceWidth {
+        let k = j * sourceWidth + i
         let f = vy * kernel(x - Double(i))
         a += SIMD4<Double>(lifted[k]) * f
         m += Double(coverage?[k] ?? 255) * f
@@ -150,6 +183,15 @@ package final class Floating {
 }
 
 extension PaintDocument {
+  @discardableResult package func pasteFloating(_ pixels: [Pixel], width stride: Int) -> Bool {
+    guard !active, floating == nil, stride > 0, pixels.count % stride == 0,
+      let source = Floating(paste: pixels, stride: stride, destination: self)
+    else { return false }
+    importLayer(source.original, named: "Pasted")
+    selectionCommand("select.none")
+    floating = source
+    return true
+  }
   @discardableResult package func startTransform() -> Bool {
     guard !active, floating == nil, !onMask, paintBlock == nil, layers[selected].paintable else {
       return false
