@@ -4,7 +4,13 @@ import Core
 let tokens = read("tokens.json")
 let commands = read("commands.json")
 let artwork = read("icons.json")
-let table = (commands["commands"] as! [JSON]).filter { $0["stage"] as? String == "2A" }
+package let painting =
+  CommandLine.arguments.contains("--painting")
+  || Bundle.main.object(forInfoDictionaryKey: "PaintingMode") as? Bool == true
+let table = (commands["commands"] as! [JSON]).filter {
+  $0["stage"] as? String == "2A"
+    || (painting && $0["stage"] as? String == "2B" && $0["id"] as? String != "brush.settings")
+}
 func number(_ path: String) -> CGFloat {
   var node: Any = tokens
   for key in path.split(separator: ".") { node = (node as! JSON)[String(key)]! }

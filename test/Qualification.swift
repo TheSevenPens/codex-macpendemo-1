@@ -196,3 +196,37 @@ private func filtered(
   while e.canRedo { e.redo() }
   #expect(e.layers == final)
 }
+@Test func projectedTiltAndTwist() {
+  let pen = Sample(P(42, 72), 0, 1, P(45, 0), 0)
+  for mirrored in [true, false] {
+    let map = ViewMap(2.5, .pi / 2, mirrored, P(87, 95))
+    let sample = map.documentSample(pen)
+    let stamp = Stamp(sample, .direction)
+    #expect(abs(cos(stamp.angle)) < 1e-8 && stamp.radii.x > stamp.radii.y)
+    #expect(abs(sample.twist! - 270) < 1e-8)
+    #expect(length(map.screen(stamp.p) - pen.p) < 1e-8)
+  }
+}
+
+@Test func liftReusesPresentedTiles() {
+  let a = Painter()
+  let d = a.current
+  a.round.size = 300
+  let p = P(2050, 1560)
+  a.begin(Sample(p, 0, 1))
+  d.append(Sample(P(3050, 1560), 0.5, 1))
+  var live = [Int: [Pixel]]()
+  d.flush { x, y, _, _, pixels in live[y * 4000 + x] = pixels }
+  #expect(!live.isEmpty)
+  d.commit()
+  var uploads = 0
+  d.flush { _, _, _, _, _ in uploads += 1 }
+  #expect(uploads == 0)
+  var after = [Int: [Pixel]]()
+  d.invalidateAll()
+  d.flush { x, y, _, _, pixels in after[y * 4000 + x] = pixels }
+  #expect(after.allSatisfy { live[$0.key] == $0.value })
+  d.undo()
+  d.flush { _, _, _, _, _ in uploads += 1 }
+  #expect(uploads > 0)
+}

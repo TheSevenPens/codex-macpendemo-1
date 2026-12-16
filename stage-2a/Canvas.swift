@@ -7,6 +7,7 @@ final class Canvas: NSView {
   let display = Display()
   var link: CADisplayLink?
   var scale = 1.0, oldSize = P.zero, pan = false, drag: P?, owner: Int?
+  var picking = false
   var previousTime: Double?
   var tools = [Int: Bool](), samples = [(Core.Phase, Sample)]()
   var center: P { P(bounds.midX, bounds.midY) }
@@ -79,11 +80,13 @@ final class Canvas: NSView {
   func drain() {
     guard !samples.isEmpty else { return }
     var finished = false
-    spreadBursts(&samples,previousTime:&previousTime)
+    spreadBursts(&samples, previousTime: &previousTime)
     for (phase, s) in samples {
       switch phase {
       case .down:
-        if !doc.layers[doc.selected].visible {
+        if doc.layers[doc.selected].locked {
+          host.shell.message("Unlock the selected layer before painting.")
+        } else if !doc.layers[doc.selected].visible {
           host.shell.message("Show the selected layer before painting.")
         } else {
           host.used = true
@@ -108,6 +111,7 @@ final class Canvas: NSView {
     samples.removeAll()
     doc.cancel()
     owner = nil
+    picking = false
     drag = nil
     display.pending = true
   }
@@ -142,6 +146,20 @@ final class Canvas: NSView {
         host.shell.refresh()
       } else {
         drag = nil
+      }
+      return
+    }
+    if painting
+      && (picking
+        || (owner == nil && contact && (host.dropper || e.modifierFlags.contains(.option))))
+    {
+      picking = contact
+      let point = doc.view.doc(p)
+      if picking && point.x >= 0 && point.y >= 0 && point.x < Double(doc.width)
+        && point.y < Double(doc.height)
+      {
+        host.model.color = doc.pixel(Int(point.x), Int(point.y))
+        host.shell.refresh()
       }
       return
     }

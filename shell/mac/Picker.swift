@@ -41,7 +41,7 @@ extension Shell {
     return type == .tabletPoint && !picker.isHidden
   }
   func positionPicker() {
-    let fg = colorTarget == "color.fg"
+    let fg = colorTarget != "paper.color"
     let opener = fg ? swatch : paper
     let p = root.convert(opener.bounds, from: opener)
     let h = 2 * pad + 3 * row
@@ -52,7 +52,7 @@ extension Shell {
   }
   func choose(_ key: String) {
     colorTarget = key
-    let c = hex(key == "paper.color" ? current.paper : current.fg)
+    let c = hex(key == "paper.color" ? current.paper : key == "color.bg" ? current.bg : current.fg)
     preview.layer?.backgroundColor = c.cgColor
     for (slider, v) in zip(channels, [c.redComponent, c.greenComponent, c.blueComponent]) {
       slider.doubleValue = v * 255

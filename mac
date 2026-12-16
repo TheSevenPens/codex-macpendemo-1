@@ -8,17 +8,25 @@ build) swift build --build-system native --package-path probe -c release ;;
 pen) swift run --build-system native --package-path probe -c release Probe --pen ;;
 probe) swift run --build-system native --package-path probe -c release Probe ;;
 test) swift test --build-system native --disable-xctest -Xswiftc -F -Xswiftc "$DEVELOPER_DIR/Library/Developer/Frameworks" -Xlinker -rpath -Xlinker "$DEVELOPER_DIR/Library/Developer/Frameworks" ;;
-bundle)
+bundle|painting-bundle)
   swift build --build-system native -c release --product Studio
-  target=.build/Studio.app/Contents
+  app=.build/Studio.app
+  if [[ "$1" == painting-bundle ]]; then app=.build/Painting.app; fi
+  target="$app/Contents"
   mkdir -p "$target/MacOS" "$target/Resources/spec/strokes"
   cp shell/Bundle.plist "$target/Info.plist"
+  if [[ "$1" == painting-bundle ]]; then
+    plutil -insert PaintingMode -bool YES "$target/Info.plist"
+    plutil -replace CFBundleIdentifier -string com.thesevenpens.macpendemo.painting "$target/Info.plist"
+    plutil -replace CFBundleDisplayName -string Painting "$target/Info.plist"
+  fi
   cp .build/release/Studio "$target/MacOS/Studio"
   cp shell/spec/*.json "$target/Resources/spec/"
   cp shell/spec/strokes/*.json "$target/Resources/spec/strokes/"
-  codesign --force --sign - .build/Studio.app
-  codesign --verify --strict .build/Studio.app
+  codesign --force --sign - "$app"
+  codesign --verify --strict "$app"
   ;;
+paint) shift; swift run --build-system native -c release Studio --painting "$@" ;;
 studio) shift; swift run --build-system native -c release Studio "$@" ;;
 tester) shift; swift run --build-system native -c release PenTester "$@" ;;
 stage) shift; swift run --build-system native -c release Stage "$@" ;;

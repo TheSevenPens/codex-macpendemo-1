@@ -29,3 +29,19 @@ extension ViewMap {
     if let next { adjust(about: center, scale: scale, zoom: next) }
   }
 }
+extension ViewMap {
+  package func documentSample(_ raw: Sample) -> Sample {
+    var local = raw
+    local.p = doc(raw.p)
+    if let tilt = raw.tilt {
+      let v = documentVector(P(tan(tilt.x * .pi / 180), tan(tilt.y * .pi / 180)))
+      local.tilt = P(atan(v.x), atan(v.y)) * 180 / Double.pi
+    }
+    if let twist = raw.twist {
+      let a = twist * .pi / 180
+      let v = documentVector(P(cos(a), sin(a)))
+      local.twist = (atan2(v.y, v.x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+    }
+    return local
+  }
+}

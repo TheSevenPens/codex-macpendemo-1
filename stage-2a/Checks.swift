@@ -22,13 +22,13 @@ extension Studio {
     }
     return result
   }
-  func checks() {
+  func checks() async {
     historyChecks()
     verify(shell.window.firstResponder === surface, "canvas startup focus")
     surface.tick()
     for theme in ["Light", "Dark"] {
       shell.exercise(theme)
-      shell.capture(".cache/studio-" + theme + ".png")
+      shell.capture((painting ? ".cache/painting-" : ".cache/studio-") + theme + ".png")
     }
     replayCanvas()
     let parent = doc
@@ -89,7 +89,10 @@ extension Studio {
     model.focus(0)
     shell.refresh()
     verify(doc === parent && !doc.dirty, "first document unchanged")
-    qualify()
+    if !painting {
+      qualify()
+      await screenCheck()
+    }
     print("Studio passed display-scale, layer, history, keyboard and document checks")
     exit(0)
   }

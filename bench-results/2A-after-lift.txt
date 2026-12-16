@@ -1,0 +1,26 @@
+✔ Test run with 24 tests in 1 suite passed after 2.837 seconds.
+2026-12-15 16:21:55.041 Studio[23199:869999] History 512 MiB peak 39715200 retained 203 dropped 0
+2026-12-15 16:21:55.077 Studio[23199:869999] History 20 MiB peak 20955392 retained 90 dropped 113
+Shell Light passed native layout, command, control, picker and focus checks
+Shell Dark passed native layout, command, control, picker and focus checks
+V4/V5 passed random patch, 90 degrees, 4x blocks and checkerboard at six scales
+Deleted full layer history bytes 48513152
+PF6 three layers 256-square ms ["max": 4.893541663477663, "median": 4.83291666751029, "p95": 4.893541663477663] diagonal commit ms 0.7490416683140211 tiles 124
+PF7 full view ms ["p95": 1.1876666685566306, "max": 1.1876666685566306, "median": 0.6352500058710575] small updates ms ["max": 1.3778749998891726, "median": 0.6847500044386834, "p95": 1.3778749998891726]
+PF8 Fit fast round means [0.5736034486446818] stats ["p95": 0.8143333325278945, "max": 1.3518333362299018, "median": 0.5664583368343301] lift 1.4690833268105052 steps 1 redraw 0 of 95
+PF8 Fit fast eraser means [0.5167169548603224] stats ["max": 0.7220833358587697, "p95": 0.7107916680979542, "median": 0.5217916695983149] lift 1.1064999998779967 steps 1 redraw 0 of 98
+PF8 Fit figureEight round means [5.569611805306825, 5.740116666978186, 6.601400694125914, 6.5301506940159015] stats ["median": 6.003833332215436, "p95": 7.794208337145392, "max": 9.825041670410428] lift 13.221666660683695 steps 1 redraw 0 of 963
+PF8 Fit figureEight eraser means [3.1106458331729905, 3.165606250452887, 2.9707874993619043, 3.0712493048971132] stats ["max": 4.478916664083954, "p95": 3.755750003620051, "median": 3.0259166669566184] lift 7.016791663772892 steps 1 redraw 0 of 1017
+PF8 Fit taper round means [4.50562291686462, 5.576406249868644, 6.424661804824912, 6.494202777200068] stats ["p95": 7.5706249990616925, "max": 9.228416667610873, "median": 5.840041660121642] lift 27.43637499952456 steps 1 redraw 115 of 880
+PF8 Fit taper eraser means [2.629349305667953, 2.9209618054058715, 3.026846528276413, 2.7704527775010015] stats ["p95": 3.485541667032521, "max": 4.247416662110481, "median": 2.8604583349078894] lift 18.560583332146052 steps 1 redraw 115 of 880
+PF8 200% fast round means [0.35942241334725683] stats ["p95": 0.7222916683531366, "max": 0.8424166662734933, "median": 0.3470833325991407] lift 0.7949166611069813 steps 1 redraw 0 of 23
+PF8 200% fast eraser means [0.27766235695613933] stats ["median": 0.2670833346201107, "p95": 0.4102500024600886, "max": 0.6690416703349911] lift 0.6352083291858435 steps 1 redraw 0 of 24
+PF8 200% figureEight round means [2.3287548604760864, 2.5330979162390577, 2.932811806385871, 3.005767361537437] stats ["p95": 6.189875006384682, "max": 6.998916665907018, "median": 0.7407083321595564] lift 4.903124994598329 steps 1 redraw 0 of 160
+PF8 200% figureEight eraser means [1.406426389197198, 1.326784722065592, 1.2514159720012685, 1.2382118047147135] stats ["p95": 2.7940833315369673, "max": 3.351416664372664, "median": 1.4969166659284383] lift 1.8840000047930516 steps 1 redraw 0 of 161
+V9 own window 300 × 200 pixel mismatches 0 border SIMD4<UInt8>(255, 0, 255, 255)
+Studio passed display-scale, layer, history, keyboard and document checks
+2026-12-15 16:22:02.086 Studio[23217:870336] History 512 MiB peak 39715200 retained 203 dropped 0
+2026-12-15 16:22:02.122 Studio[23217:870336] History 20 MiB peak 20955392 retained 90 dropped 113
+Shell Light passed native layout, command, control, picker and focus checks
+Shell Dark passed native layout, command, control, picker and focus checks
+Studio passed display-scale, layer, history, keyboard and document checks

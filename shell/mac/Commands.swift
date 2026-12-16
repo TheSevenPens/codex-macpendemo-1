@@ -8,6 +8,9 @@ extension Shell {
     if key.contains("Ctrl+") { flags.insert(.command) }
     if key.contains("Shift+") { flags.insert(.shift) }
     let k = String(key.split(separator: "+").last ?? "").lowercased()
+    if k == "tab" { return ("\t", flags) }
+    if k == "backspace" { return ("\u{8}", flags) }
+    if k == "delete" { return ("\u{7f}", flags) }
     return (k == "space" ? " " : k == "plus" ? "+" : k, flags)
   }
   func menus() {
@@ -80,6 +83,14 @@ extension Shell {
       }
       return false
     }
+    if painting && (e.keyCode == 51 || e.keyCode == 117) && flags.isEmpty {
+      run("edit.clear")
+      return true
+    }
+    if painting && k == "?" {
+      run("help.shortcuts")
+      return true
+    }
     for c in table {
       for key in c["keys"] as! [String] {
         let (char, mods) = shortcut(key)
@@ -108,12 +119,21 @@ extension Shell {
       return
     }
     switch id {
+    case "view.hidePanels":
+      panelsHidden.toggle()
+      window.makeFirstResponder(client.canvas)
+    case "layer.rename": renameSelected()
+    case "help.shortcuts": shortcuts()
     case "file.quit": window.performClose(nil)
     case "help.notes":
       let a = NSAlert()
-      a.messageText = "Studio · Stage 2A"
+      a.messageText = painting ? "Studio · Stage 2B" : "Studio · Stage 2A"
       a.informativeText =
         "Use B for Round. Tap E to switch to Eraser or hold it for one stroke. Hold Space and drag to pan. Use the wheel to zoom.\n\nThis build has no file saving. Closing the window discards the painting."
+      if painting {
+        a.informativeText =
+          "B paints, E erases and I picks color. Tab hides panels. Exported PNGs flatten layers and omit undo history. Closing discards the editable painting."
+      }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":
       theme = String(id.dropFirst("view.theme".count))
@@ -190,7 +210,13 @@ extension Shell {
     set("layer.current", String(index), .end)
     let menu = NSMenu()
     menu.autoenablesItems = false
-    for id in ["layer.delete", "layer.toggleVisible"] {
+    for id
+      in (painting
+      ? [
+        "layer.rename", "layer.duplicate", "layer.toggleVisible", "layer.toggleLock",
+        "layer.alphaLock", "layer.clear", "layer.delete",
+      ] : ["layer.delete", "layer.toggleVisible"])
+    {
       menu.addItem(items[id]!.copy() as! NSMenuItem)
     }
     menu.popUp(positioning: nil, at: .zero, in: layers[index])
@@ -198,6 +224,9 @@ extension Shell {
   func updateRows() {
     let n = current.layers.count
     if layers.count != n + 1 {
+      paper.removeFromSuperview()
+      for v in rowTools { v.removeFromSuperview() }
+      rowTools = []
       for b in layers + eyes { b.removeFromSuperview() }
       layers = []
       eyes = []
@@ -206,7 +235,15 @@ extension Shell {
           if i < n { self?.set("layer.current", String(i), .end) }
         }
         btn.alignment = .left
-        if i < n { btn.context = { [weak self] in self?.layerMenu(i) } }
+        if i < n {
+          if painting {
+            btn.double = { [weak self] in
+              self?.set("layer.current", String(i), .end)
+              self?.renameSelected()
+            }
+          }
+          btn.context = { [weak self] in self?.layerMenu(i) }
+        }
         let eye = Button("") { [weak self] in
           self?.set("layer.visible", i == n ? "paper" : String(i), .end)
         }
@@ -242,8 +279,9 @@ extension Shell {
             ]))
       }
       let para = NSMutableParagraphStyle()
-      para.firstLineHeadIndent = isPaper ? 78 : 40
-      para.headIndent = 40
+      para.firstLineHeadIndent = isPaper ? 78 : painting ? 126 : 40
+      para.headIndent = painting ? 126 : 40
+      para.lineBreakMode = .byTruncatingTail
       text.addAttribute(
         .paragraphStyle, value: para, range: NSRange(location: 0, length: text.length))
       btn.attributedTitle = text
@@ -252,6 +290,7 @@ extension Shell {
       eye.image = icon(visible ? "eye" : "eyeOff")
       eye.toolTip = (visible ? "Hide " : "Show ") + title
       eye.setAccessibilityLabel(eye.toolTip)
+      if painting && !isPaper { layerTools(i, y, eye) }
       if isPaper {
         rows.place(paper, 39, y + 8, 28, 24)
         paper.layer?.backgroundColor = hex(current.paper).cgColor
@@ -260,6 +299,12 @@ extension Shell {
   }
   package func refresh() {
     current = client.snapshot()
+    if painting {
+      backSwatch.layer?.backgroundColor = hex(current.bg).cgColor
+      if panelsHidden { current.checked.insert("view.hidePanels") }
+      zoomMenu.selectItem(at: -1)
+      zoomMenu.title = String(Int(((current.values["zoom"] ?? 1) * 100).rounded())) + "%"
+    }
     current.checked.insert("view.theme" + theme)
     tab.stringValue = current.title + (current.dirty ? "  •" : "")
     line.stringValue = "\(current.width) × \(current.height) px  ·  " + current.status

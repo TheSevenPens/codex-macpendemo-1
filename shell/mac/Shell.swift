@@ -6,11 +6,13 @@ package struct Snapshot {
     fg = "#000000", paper = "#ffffff", paperVisible = true
   package var values = [String: Double](), layers = [(name: String, visible: Bool, opacity: Int)](),
     selected = 0
+  package var bg = "#ffffff", locks = [(Bool, Bool)]()
   package var checked = Set<String>(), disabled = [String: String]()
   package init() {}
 }
 @MainActor package protocol Client: AnyObject {
   var canvas: NSView { get }
+  func thumbnail(_ index: Int) -> NSImage
   func snapshot() -> Snapshot
   func run(_ id: String)
   func setValue(_ path: String, _ value: String, _ phase: Phase)
@@ -26,6 +28,9 @@ package struct Snapshot {
   let scroll = NSScrollView(), list = NSScrollView(), rows = Box()
   var headers = [String: Button](), buttons = [String: Button](), settings = [Setting](),
     items = [String: NSMenuItem]()
+  var panelsHidden = false
+  let zoomMenu = NSPopUpButton(), backSwatch = Button("") {}
+  var rowTools = [NSView]()
   var layers = [Button](), eyes = [Button]()
   let swatch = Button("") {}, hexField = Field(), paper = Button("") {},
     opacity = Setting("Opacity", "layer.opacity", 0, 100, "%")
@@ -118,7 +123,7 @@ package struct Snapshot {
       "tool.brush", "tool.eraser", "layer.new", "layer.delete", "view.fit", "view.actual",
       "view.zoomOut", "view.zoomIn", "view.rotateLeft", "view.rotateRight", "view.mirrorX",
       "view.mirrorY",
-    ] {
+    ] + (painting ? ["layer.duplicate", "tool.eyedropper", "color.swap"] : []) {
       let c = command(id)
       let title = c["label"] as! String
       let b = Button(c["icon"] == nil ? title : "") { [weak self] in self?.run(id) }
@@ -129,6 +134,16 @@ package struct Snapshot {
       b.setAccessibilityLabel(tip)
       buttons[id] = b
       (id.hasPrefix("view") ? status : id.hasPrefix("tool") ? left : right).addSubview(b)
+    }
+    if painting {
+      window.title = "Studio · Painting"
+      left.addSubview(backSwatch)
+      backSwatch.click = { [weak self] in self?.choose("color.bg") }
+      backSwatch.toolTip = "Background color"
+      zoomMenu.addItems(withTitles: zoomLevels.map { String(Int(($0 * 100).rounded())) + "%" })
+      zoomMenu.controlSize = .small
+      zoomMenu.target = self
+      zoomMenu.action = #selector(chooseZoom)
     }
     left.addSubview(swatch)
     left.addSubview(hexField)
@@ -197,8 +212,13 @@ package struct Snapshot {
     tabs.place(tab, pad, 1, number("regions.tabStrip.tabMinWidth") + 24, strip - 1)
     root.place(scroll, 0, strip, leftWidth, mid)
     root.place(right, w - rightWidth, strip, rightWidth, mid)
-    let frame = NSRect(
-      x: leftWidth + border, y: strip, width: w - leftWidth - rightWidth - 2 * border, height: mid)
+    for v in [tabs, scroll, right, status] as [NSView] { v.isHidden = panelsHidden }
+    let frame =
+      panelsHidden
+      ? root.bounds
+      : NSRect(
+        x: leftWidth + border, y: strip, width: w - leftWidth - rightWidth - 2 * border, height: mid
+      )
     if client.canvas.frame != frame { client.canvas.frame = frame }
     root.place(status, 0, h - bar, w, bar)
     var y: CGFloat = 0
@@ -208,11 +228,14 @@ package struct Snapshot {
       b.image = icon(open ? "chevronDown" : "chevronRight")
       let r = title == "Layers"
       (r ? right : left).place(
-        b, pad, r ? 0 : y, leftWidth - 2 * pad - (r ? 2 * (small + gap) : 0), header)
+        b, pad, r ? 0 : y, leftWidth - 2 * pad - (r ? (painting ? 3 : 2) * (small + gap) : 0),
+        header)
       if !r { y += header }
       switch title {
       case "Tools":
-        for (i, id) in ["tool.brush", "tool.eraser"].enumerated() {
+        for (i, id) in (["tool.brush", "tool.eraser"] + (painting ? ["tool.eyedropper"] : []))
+          .enumerated()
+        {
           let btn = buttons[id]!
           let side = size("iconButton")
           btn.isHidden = !open
@@ -228,13 +251,23 @@ package struct Snapshot {
           }
         }
       case "Color":
+        if painting {
+          left.place(backSwatch, 153, y, 30, small)
+          left.place(buttons["color.swap"]!, 190, y, small, small)
+          backSwatch.isHidden = !open
+          buttons["color.swap"]!.isHidden = !open
+        }
         swatch.isHidden = !open
         hexField.isHidden = !open
         left.place(swatch, pad, y, 46, small)
         left.place(hexField, pad + 46 + gap, y, size("hexField"), small)
         if open { y += row }
       default:
-        for (i, id) in ["layer.delete", "layer.new"].enumerated() {
+        for (i, id)
+          in (painting
+          ? ["layer.delete", "layer.duplicate", "layer.new"] : ["layer.delete", "layer.new"])
+          .enumerated()
+        {
           right.place(
             buttons[id]!, rightWidth - pad - small - CGFloat(i) * (small + gap), 2, small, small)
         }
@@ -251,6 +284,11 @@ package struct Snapshot {
       "view.mirrorY", "view.mirrorX", "view.rotateRight", "angle", "view.rotateLeft", "view.zoomIn",
       "view.zoomOut", "view.actual", "view.fit",
     ] {
+      if painting && id == "view.zoomOut" {
+        x -= size("zoomMenu")
+        status.place(zoomMenu, x, 2, size("zoomMenu"), small)
+        x -= gap
+      }
       let width =
         id == "angle"
         ? size("angleField") : id == "view.actual" ? 46 : id == "view.fit" ? 34 : small

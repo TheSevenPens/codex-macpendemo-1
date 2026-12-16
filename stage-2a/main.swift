@@ -1,3 +1,4 @@
+import Artwork
 import Cocoa
 import Core
 import MacShell
@@ -13,6 +14,16 @@ func hexString(_ p: Pixel) -> String {
   var shell: Shell!
   var canvas: NSView { surface }
   var doc: PaintDocument { model.current }
+  var dropper = false, background = Pixel(repeating: 255)
+  var thumbnails = [UUID: (UUID, NSImage)]()
+  func thumbnail(_ index: Int) -> NSImage {
+    let layer = doc.layers[index]
+    if let cached = thumbnails[layer.id], cached.0 == layer.version { return cached.1 }
+    let image = NSImage(
+      cgImage: Artwork.image(doc.thumbnail(index), 40, 30), size: NSSize(width: 40, height: 30))
+    thumbnails[layer.id] = (layer.version, image)
+    return image
+  }
   var heldAt = 0.0, wasErasing = false, used = false
   func applicationDidFinishLaunching(_ notification: Notification) {
     surface.host = self
@@ -31,7 +42,15 @@ func hexString(_ p: Pixel) -> String {
     NSLog("Studio started on %@", shell.window.screen?.localizedName ?? "unknown")
     if CommandLine.arguments.contains("--gallery") { shell.showGallery() }
     if measuring { Task { await Bench(self).measure() } }
-    if testing { DispatchQueue.main.async { self.checks() } }
+    if testing {
+      Task { @MainActor in
+        for _ in 0..<40 {
+          if self.shell.window.isKeyWindow && self.shell.window.isVisible { break }
+          try? await Task.sleep(for: .milliseconds(50))
+        }
+        await self.checks()
+      }
+    }
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if shell.window.isVisible && !shell.allowQuit() { return .terminateCancel }
@@ -54,8 +73,19 @@ func hexString(_ p: Pixel) -> String {
     s.paperVisible = doc.showPaper
     s.layers = doc.layers.map { ($0.name, $0.visible, Int(($0.opacity * 100).rounded())) }
     s.selected = doc.selected
+    if painting {
+      s.bg = hexString(background)
+      s.locks = doc.layers.map { ($0.locked, $0.alphaLock) }
+      let layer = doc.layers[doc.selected]
+      if layer.locked {
+        s.checked.insert("layer.toggleLock")
+        s.disabled["edit.clear"] = "Unlock this layer before clearing."
+        s.disabled["layer.clear"] = s.disabled["edit.clear"]
+      }
+      if layer.alphaLock { s.checked.insert("layer.alphaLock") }
+    }
     s.dirty = model.documents.contains { $0.dirty } || !surface.samples.isEmpty
-    s.checked.insert(model.erasing ? "tool.eraser" : "tool.brush")
+    s.checked.insert(dropper ? "tool.eyedropper" : model.erasing ? "tool.eraser" : "tool.brush")
     if v.mirror { s.checked.insert("view.mirrorX") }
     if v.vertical { s.checked.insert("view.mirrorY") }
     if !doc.canUndo { s.disabled["edit.undo"] = "Nothing to undo" }
@@ -69,10 +99,15 @@ func hexString(_ p: Pixel) -> String {
       "endTaper": b.endTaper ? 1 : 0,
       "layer.opacity": 100 * (doc.previewOpacity ?? doc.layers[doc.selected].opacity),
     ]
+    s.values["zoom"] = v.zoom * surface.scale
     let flip = (v.mirror ? " · Mirror H" : "") + (v.vertical ? " · Mirror V" : "")
     let memory = String(format: "%.1f MB", Double(doc.historyBytes) / 1e6)
     s.status =
       "\(Int((v.zoom*surface.scale*100).rounded()))% · \(Int(s.angle.rounded()))°\(flip) · \(model.erasing ? "Eraser":"Round") \(Int(b.size)) px · \(doc.layers[doc.selected].name) · Undo \(memory)"
+    if painting {
+      s.status =
+        (dropper ? "Eyedropper" : model.erasing ? "Erase" : "Paint " + s.fg) + " · " + s.status
+    }
     return s
   }
   func held(_ id: String, _ down: Bool) {
@@ -83,6 +118,7 @@ func hexString(_ p: Pixel) -> String {
       return
     }
     if down {
+      dropper = false
       heldAt = ProcessInfo.processInfo.systemUptime
       wasErasing = model.erasing
       used = false
@@ -98,6 +134,21 @@ func hexString(_ p: Pixel) -> String {
     let scale = surface.scale
     if doc.active { return }
     switch id {
+    case "file.import", "file.exportOnPaper", "file.exportTransparent":
+      Artwork.file(id, doc: doc, window: shell.window) { [weak self] msg in
+        guard let self else { return }
+        self.surface.display.pending = true
+        self.shell.refresh()
+        if let msg { self.shell.message(msg) }
+      }
+    case "layer.duplicate": doc.duplicate()
+    case "layer.toggleLock", "layer.alphaLock": doc.lock(alpha: id == "layer.alphaLock")
+    case "edit.clear", "layer.clear": doc.clear()
+    case "color.swap":
+      let old = model.color
+      model.color = background
+      background = old
+    case "tool.eyedropper": dropper = true
     case "edit.undo": doc.undo()
     case "edit.redo": doc.redo()
     case "layer.new": doc.addLayer()
@@ -115,7 +166,9 @@ func hexString(_ p: Pixel) -> String {
     case "view.mirrorX", "view.mirrorY":
       doc.view.adjust(
         about: center, scale: scale, flipX: id == "view.mirrorX", flipY: id == "view.mirrorY")
-    case "tool.brush", "tool.eraser": model.erasing = id == "tool.eraser"
+    case "tool.brush", "tool.eraser":
+      dropper = false
+      model.erasing = id == "tool.eraser"
     case "brush.smaller", "brush.larger":
       let n = model.brush.size
       model.brush.size = min(
@@ -144,18 +197,22 @@ func hexString(_ p: Pixel) -> String {
     case "endTaper": model.brush.endTaper = n > 0
     case "view.zoom": doc.view.adjust(about: surface.center, scale: surface.scale, zoom: n)
     case "view.angle": doc.view.adjust(about: surface.center, scale: surface.scale, degrees: n)
-    case "color.fg", "paper.color":
+    case "color.fg", "color.bg", "paper.color":
       let text = value.hasPrefix("#") ? String(value.dropFirst()) : value
       guard text.count == 6, let c = UInt32(text, radix: 16) else {
         shell.message("Enter a six-digit hex color.")
         return
       }
       let pixel = Pixel(UInt8(c >> 16), UInt8(c >> 8 & 255), UInt8(c & 255), 255)
-      if key == "color.fg" {
+      if key == "color.bg" {
+        background = pixel
+      } else if key == "color.fg" {
         model.color = pixel
       } else {
         doc.setPaper(pixel, visible: doc.showPaper)
       }
+    case "layer.name": doc.rename(value)
+    case "layer.move": doc.move(to: i)
     case "layer.current": doc.select(i)
     case "layer.visible":
       if value == "paper" {

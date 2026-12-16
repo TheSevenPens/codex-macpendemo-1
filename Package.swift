@@ -7,7 +7,10 @@ let package = Package(
     .target(name: "Core", path: "shared"),
     .executableTarget(name: "Stage", dependencies: ["Core"], path: "stage-0"),
     .executableTarget(name: "PenTester", dependencies: ["Core"], path: "stage-1"),
+    .target(name: "Artwork", dependencies: ["Core"], path: "stage-2b", exclude: ["README.md"]),
     .target(name: "MacShell", dependencies: ["Core"], path: "shell/mac"),
-    .executableTarget(name: "Studio", dependencies: ["Core","MacShell"], path: "stage-2a", exclude:["README.md"]),
-    .testTarget(name: "Checks", dependencies: ["Core"], path: "test"),
+    .executableTarget(
+      name: "Studio", dependencies: ["Core", "MacShell", "Artwork"], path: "stage-2a",
+      exclude: ["README.md"]),
+    .testTarget(name: "Checks", dependencies: ["Core", "Artwork"], path: "test"),
   ], swiftLanguageModes: [.v5])

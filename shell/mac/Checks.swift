@@ -49,6 +49,24 @@ extension Shell {
         check(s.field.frame.width >= w + 4 && s.field.frame.width == 48, "C5 " + widest)
       }
     }
+    if painting {
+      let start = current.selected
+      run("layer.duplicate")
+      check(current.selected == start + 1 && current.layers.count == 4, "Duplicate")
+      run("layer.toggleLock")
+      check(current.locks[start + 1].0 && current.disabled["layer.clear"] != nil, "Lock")
+      run("edit.undo")
+      run("edit.undo")
+      run("view.hidePanels")
+      check(canvas.frame == root.bounds && right.isHidden, "Hide panels")
+      run("view.hidePanels")
+      check(canvas.frame == frame && !right.isHidden, "Restore panels")
+      let old = current.fg
+      run("color.swap")
+      check(current.bg == old, "Color swap")
+      run("color.swap")
+      check(rowTools.count == 12, "Layer controls")
+    }
     let first = settings[0]
     buttons["tool.eraser"]!.performClick(nil)
     run("brush.larger")
