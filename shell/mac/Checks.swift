@@ -82,7 +82,8 @@ extension Shell {
       }
       checkModeOrder()
       check(
-        colors.wheel.bounds.width == colors.wheel.bounds.height && colors.wheel.bounds.width == 200,
+        colors.wheel.bounds.width == colors.wheel.bounds.height && colors.wheel.bounds.width == 160
+          && colors.wheel.frame.midX == colors.box.bounds.midX,
         "K4")
       set("color.fg", "#abc", .end)
       colors.favorite(0, 0)
@@ -105,11 +106,11 @@ extension Shell {
       }
       let saturation = wheel.selected.saturation
       let value = wheel.selected.value
-      drag(NSPoint(x: 100, y: 10), NSPoint(x: 100, y: 140))
+      drag(NSPoint(x: 80, y: 8), NSPoint(x: 80, y: 112))
       check(
         wheel.selected.hue == 240 && wheel.selected.saturation == saturation
           && wheel.selected.value == value, "K4 ring drag")
-      drag(NSPoint(x: 100, y: 100), NSPoint(x: 190, y: 100))
+      drag(NSPoint(x: 80, y: 80), NSPoint(x: 152, y: 80))
       check(current.fg == "#0000FF" && !current.dirty, "K4 triangle drag")
       check(
         saved?[1] == "#AABBCC" && store.stringArray(forKey: "studio.favorites") == saved,
@@ -559,6 +560,7 @@ extension Shell {
     let paperColor = current.paper
     paper.performClick(nil)
     precondition(!picker.isHidden && colorTarget == "paper.color")
+    precondition(flyColors.wheel.bounds.width == picker.bounds.width - 40)
     pickerHex.submit("#184870")
     flyColors.fields[0].submit("58")
     precondition(current.paper.uppercased() == "#3A4870" && current.fg == fg && current.bg == bg)
@@ -596,7 +598,8 @@ extension Shell {
     rightEdge.resize(355)
     root.layoutSubtreeIfNeeded()
     precondition(
-      leftWidth == 480 && rightWidth == 355 && colors.wheel.bounds.width == dockContent - 40)
+      leftWidth == 480 && rightWidth == 355
+        && colors.wheel.bounds.width == ((dockContent - 40) * 0.8).rounded())
     precondition(client.canvas.frame.width >= 320 && depthPanel.badges[i].title == "Normal")
     precondition(root.hitTest(NSPoint(x: leftWidth - 3, y: 300)) === leftEdge)
     precondition(hexField.frame.maxX <= scroll.contentSize.width)

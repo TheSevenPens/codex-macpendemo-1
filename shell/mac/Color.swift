@@ -125,7 +125,8 @@ private final class Favorites: Box {
       ? shell.current.paper : key == "color.bg" ? shell.current.bg : shell.current.fg
   }
   @discardableResult func arrange(_ width: CGFloat) -> CGFloat {
-    let side = width - 2 * (minLeft / 2 - pad - size("colorWheel.diameter") / 2)
+    let fullSize = width - 2 * (minLeft / 2 - pad - size("colorWheel.diameter") / 2)
+    let side = flyout ? fullSize : (fullSize * 0.8).rounded()
     box.place(wheel, (width - side) / 2, 0, side, side)
     let column = floor(width / 3)
     for (i, f) in fields.enumerated() {
