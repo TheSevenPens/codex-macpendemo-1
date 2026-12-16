@@ -142,7 +142,7 @@ package struct Snapshot {
     ]
     if painting {
       settings += [
-        Setting("Edge", "antialias", choices: ["None", "Weak", "Medium", "Strong"]),
+        Setting("Anti-aliasing", "antialias", choices: ["None", "Weak", "Medium", "Strong"]),
         Setting("Hardness", "hardness", 0, 100, "%"), Setting("Flow", "flow", 1, 100, "%"),
         Setting("Rate", "rate", 1, 120), Setting("Spray still", "spray"),
         Setting("Grain", "grain", 0, 100, "%"),
@@ -171,6 +171,7 @@ package struct Snapshot {
           Setting("Curve low", "low", 0, 99, "%"), Setting("Curve full", "high", 1, 100, "%"),
         ], at: 2)
     }
+    settings.first { $0.path == "antialias" }?.labelWidth = 80
     settings.first { $0.path == "smoothing" }?.popup.toolTip = "Position smoothing"
     settings.first { $0.path == "pressureMode" }?.popup.toolTip = "Pressure smoothing"
     for s in settings + [opacity] {
