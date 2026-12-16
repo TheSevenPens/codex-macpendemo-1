@@ -119,8 +119,9 @@ func hexString(_ p: Pixel) -> String {
       }
     }
     NSLog("Studio started on %@", shell.window.screen?.localizedName ?? "unknown")
-    if !testing && !measuring && CommandLine.arguments.contains("--brush-settings") {
-      shell.showBrushSettings()
+    if !testing && !measuring, let index = CommandLine.arguments.firstIndex(of: "--brush-settings")
+    {
+      shell.showBrushSettings(section: CommandLine.arguments.dropFirst(index + 1).first)
     }
     if CommandLine.arguments.contains("--gallery") { shell.showGallery() }
     if measuring { Task { await Bench(self).measure() } }

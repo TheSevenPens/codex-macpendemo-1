@@ -63,12 +63,13 @@ final class Curve: Box {
     ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
     ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
-    ("Dynamics", ["output", "source", "low", "high", "bend"]),
+    ("Dynamics", ["source", "output", "low", "high", "bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
   var tabs = [Button]()
   var group = 0
   let hint = label("", small: true)
+  let mappingArrow = label("→")
   func rows(_ index: Int) -> [Int] {
     groups[index].paths.compactMap { path in
       applicable(path) ? copies.firstIndex { $0.path == path } : nil
@@ -100,6 +101,8 @@ final class Curve: Box {
     s.root.addSubview(panel)
     panel.layer?.borderWidth = 1
     panel.addSubview(scroll)
+    mappingArrow.font = .systemFont(ofSize: 20, weight: .medium)
+    mappingArrow.alignment = .center
     for (i, section) in groups.enumerated() {
       let b = Button(section.name) { [weak self] in self?.selectGroup(i) }
       b.setAccessibilityLabel(section.name)
@@ -134,7 +137,7 @@ final class Curve: Box {
     }
     curve.send = { [weak self] k, n in self?.shell.set(k, String(n), .end) }
     let labels = [
-      "amount": "Position amt.", "pressureMode": "Pressure",
+      "output": "Characteristic", "amount": "Position amt.", "pressureMode": "Pressure",
       "pressureAmount": "Pressure amt.", "baseAngle": "Tip angle",
     ]
     for source in s.settings {
@@ -144,6 +147,8 @@ final class Curve: Box {
         title, path, source.slider.minValue, source.slider.maxValue, source.unit,
         choices: source.popup.itemTitles)
       duplicate.labelWidth = 90
+      duplicate.stackedMenu = path == "source" || path == "output"
+      if duplicate.stackedMenu { duplicate.popup.toolTip = title }
       duplicate.send = source.send
       copies.append(duplicate)
       let b = Button("") { [weak self] in
@@ -222,7 +227,20 @@ final class Curve: Box {
       eyes[i].isHidden = v.isHidden
     }
     var top: CGFloat = 0
-    for i in indices {
+    mappingArrow.isHidden = !graph || !brushes
+    if !mappingArrow.isHidden {
+      let arrowWidth: CGFloat = 28
+      let menuWidth = (width - 2 * pad - 2 - arrowWidth) / 2
+      mappingArrow.textColor = s.color("text")
+      content.place(mappingArrow, pad + menuWidth, 25, arrowWidth, 26)
+      for i in indices where copies[i].stackedMenu {
+        let x = copies[i].path == "source" ? pad : pad + menuWidth + arrowWidth
+        content.place(copies[i], x, 0, menuWidth, 54)
+        content.place(eyes[i], x + menuWidth - 24, 0, 24, 24)
+      }
+      top = 58
+    }
+    for i in indices where !copies[i].stackedMenu {
       let v = copies[i]
       if v.path == "low" {
         content.place(caption, pad, top + 9, 160, 18)

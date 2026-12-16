@@ -139,8 +139,14 @@ extension Shell {
     }
     return false
   }
-  package func showBrushSettings() {
-    if painting && editor.panel.isHidden { run("brush.settings") }
+  package func showBrushSettings(section: String? = nil) {
+    guard painting else { return }
+    if editor.panel.isHidden { run("brush.settings") }
+    if let index = editor.groups.firstIndex(where: { $0.name == section }),
+      !editor.tabs[index].isHidden
+    {
+      editor.selectGroup(index)
+    }
   }
   func run(_ id: String) {
     notice.isHidden = true

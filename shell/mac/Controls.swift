@@ -211,6 +211,7 @@ final class Setting: Box {
     check = NSButton(checkboxWithTitle: "", target: nil, action: nil)
   let path: String, unit: String
   var labelWidth = size("settingLabel")
+  var stackedMenu = false
   var send: (Double, Phase) -> Void = { _, _ in }
   init(
     _ title: String, _ key: String, _ lo: Double = 0, _ hi: Double = 100, _ suffix: String = "",
@@ -260,6 +261,11 @@ final class Setting: Box {
   }
   override func layout() {
     super.layout()
+    if stackedMenu {
+      name.frame = NSRect(x: 2, y: 3, width: bounds.width - 26, height: 18)
+      popup.frame = NSRect(x: 0, y: 26, width: bounds.width, height: size("height"))
+      return
+    }
     let x = labelWidth + gap
     name.frame.size.width = labelWidth
     for v in [slider as NSView, popup, check] { v.frame.origin.x = x }

@@ -126,6 +126,32 @@ extension Shell {
         }
       }
       editor.tabs[editor.groups.firstIndex { $0.name == "Dynamics" }!].click()
+      if brushes {
+        let source = editor.copies.first { $0.path == "source" }!
+        let output = editor.copies.first { $0.path == "output" }!
+        let arrow = editor.mappingArrow
+        check(
+          !arrow.isHidden && source.frame.maxX <= arrow.frame.minX
+            && output.frame.minX >= arrow.frame.maxX && source.frame.midY == output.frame.midY,
+          "Sensor → Characteristic")
+        let old = source.popup.indexOfSelectedItem
+        output.popup.selectItem(at: 3)
+        output.pick()
+        let angle = source.popup.indexOfSelectedItem
+        source.popup.selectItem(at: 3)
+        source.pick()
+        capture(".cache/group-Tilt" + theme + ".png")
+        output.popup.selectItem(at: 0)
+        output.pick()
+        check(source.popup.indexOfSelectedItem == old, "Size sensor retained")
+        output.popup.selectItem(at: 3)
+        output.pick()
+        check(source.popup.indexOfSelectedItem == 3, "Angle sensor retained")
+        source.popup.selectItem(at: angle)
+        source.pick()
+        output.popup.selectItem(at: 0)
+        output.pick()
+      }
       let graph = editor.curve
       check(
         editor.image.image != nil && graph.frame.width == graph.frame.height

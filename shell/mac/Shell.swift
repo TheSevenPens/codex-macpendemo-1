@@ -152,9 +152,10 @@ package struct Snapshot {
       settings.insert(
         contentsOf: [
           Setting(
-            "Drive", "output", choices: ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"]),
+            "Aspect", "output",
+            choices: ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"]),
           Setting(
-            "Using", "source",
+            "Sensor", "source",
             choices: [
               "Fixed", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
             ]),
