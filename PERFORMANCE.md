@@ -98,3 +98,11 @@ The benchmark used the isolated release build at 523cde0. The final shortcut val
 ### Timing of this 2B follow-up
 
 December 15, local Pacific time. The two single-trial runs took 2 min 2 s each. The five-trial gate took 10 min 6 s from 16:43:24 to 16:53:30. Building and checking overlapped. Approximate active time was four minutes adding the brush and shell changes and test cases, one minute investigating the lift and switch intervals and one minute revising the tile path. These estimates exclude the earlier 2B checkpoint and are not additive with automated run time.
+
+## Depth on Wacom DTH246
+
+The [first stress attempt](bench-results/3A-stress-first.txt) exposed a test setup error. The eraser’s path missed the single dab seeded at the canvas center. It correctly created no history. The revised setup paints along the recording before erasing it. All 20 [accelerated workloads](bench-results/3A-stress.txt) passed, including 300 px upright and leaning Pencil, stationary Airbrush and a long taper. Worst lift was 16.33 ms.
+
+The 4000 × 3000 fixture has twelve sparsely marked paint leaves, two groups, a mask and an Invert adjustment. Each timed stroke targets a paint layer immediately under Invert. At a simulated 2.25× scale the median cold probe for one center tile was 0.067 ms and the median warm probe 0.024 ms. The compositor visited 15 nodes cold and two warm. The largest sampled cache payload before lift was 27,836,416 bytes, excluding Swift container overhead, stroke masks, history and Metal resources. Cache entries are built on demand during contact and released at lift or cancellation. The recorded per-second means include these cold misses. A heavily populated stack or painting inside nested folders can cost more.
+
+The [single real-time trial per workload](bench-results/3A-2026-12-16T01-10-25+00-00.json) on the Cintiq passed all seven workloads with zero late intervals. Worst lift was 9.95 ms. Run with `python3 shell/gate.py --stage 3A --single` after building Depth. Five-trial qualification remains separate. On December 15, implementation of 3A took roughly eight minutes, test writing and review about three minutes, investigation and rework about a minute, with a 122-second real-time trial and other verification overlapping that work.

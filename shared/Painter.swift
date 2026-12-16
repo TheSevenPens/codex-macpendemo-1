@@ -22,10 +22,10 @@ package struct PaintBrush: Codable, Equatable {
 
 // Premultiplied 8-bit RGBA. Blank tiles are absent.
 package typealias Pixel = SIMD4<UInt8>
-private typealias Tile = [Pixel]
-private let edge = 64
-private let area = edge * edge
-private func composite(
+typealias Tile = [Pixel]
+let edge = 64
+let area = edge * edge
+func composite(
   _ base: Pixel, _ color: Pixel, _ opacity: Double, erase: Bool, preserve: Bool = false
 ) -> Pixel {
   if preserve {
@@ -42,7 +42,7 @@ private func composite(
   return Pixel(clamping: SIMD4<Int>(result.rounded(.toNearestOrAwayFromZero)))
 }
 
-private final class PaintStroke {
+final class PaintStroke {
   let brush: PaintBrush, color: Pixel, erase: Bool
   // Empty, unlocked tiles have only 256 possible results for a given stroke.
   lazy var swatches: [Pixel] = (0...255).map {
@@ -258,17 +258,34 @@ package final class PaintDocument {
     package var name: String
     package var id = UUID(), locked = false, alphaLock = false
     package var version = UUID()
+    package var parent: UUID?
+    package var group = false, isolated = true, clipped = false
+    package var blend = Blend.normal
+    package var mask: CoverageMask?
+    package var adjustment: Adjustment?
+    package var paintable: Bool { !group && adjustment == nil }
+    var canBase: Bool { paintable || (group && isolated) }
+    var payload: Int { area * (tiles.count * 4 + (mask?.tiles.count ?? 0)) }
     package static func == (a: Self, b: Self) -> Bool {
       a.name == b.name && a.locked == b.locked && a.alphaLock == b.alphaLock
         && a.opacity == b.opacity && a.visible == b.visible && a.tiles == b.tiles
+        && a.parent == b.parent
+        && a.group == b.group && a.isolated == b.isolated && a.clipped == b.clipped
+        && a.blend == b.blend && a.mask == b.mask && a.adjustment == b.adjustment
     }
     package var opacity = 1.0, visible = true
-    fileprivate var tiles = [Int: Tile]()
+    var tiles = [Int: Tile]()
   }
-  private struct Change {
+  struct Change {
     let index: Int, before: Tile?, after: Tile?
   }
-  private enum Edit {
+  struct Stack {
+    var layers: [Layer]
+    var selected: Int
+    var target: Bool
+  }
+  enum Edit {
+    case tree(Stack, Stack, Int)
     case paint(Int, [Change])
     case insert(Int, Layer)
     case delete(Int, Layer)
@@ -280,6 +297,7 @@ package final class PaintDocument {
     case paper(Pixel, Bool, Pixel, Bool)
     var bytes: Int {
       switch self {
+      case .tree(_, _, let bytes): return bytes
       case .paint(_, let changes):
         return changes.reduce(0) { $0 + (($1.before?.count ?? 0) + ($1.after?.count ?? 0)) * 4 }
       case .insert(_, let layer), .delete(_, let layer): return layer.tiles.count * area * 4 + 128
@@ -290,12 +308,12 @@ package final class PaintDocument {
   private var nextNumber = 4
   package func addLayer() {
     guard stroke == nil else { return }
-    record(.insert(selected + 1, Layer(name: "Layer \(nextNumber)")))
+    insertNode(Layer(name: "Layer \(nextNumber)"))
     nextNumber += 1
   }
   package func deleteLayer() {
     guard stroke == nil, layers.count > 1 else { return }
-    record(.delete(selected, layers[selected]))
+    if advanced { removeBranch() } else { record(.delete(selected, layers[selected])) }
   }
   package func setOpacity(_ value: Double) {
     let clipped = max(0, min(1, value))
@@ -309,7 +327,21 @@ package final class PaintDocument {
   package let width: Int, height: Int, budget: Int
   package var view = ViewMap()
   package private(set) var layers = (1...3).map { Layer(name: "Layer \($0)") }, selected = 1
-  private var stroke: PaintStroke?
+  var stroke: PaintStroke?
+  var advanced = false
+  package var onMask = false
+  var maskStroke = false
+  var prefix = [Int: Backdrop]()
+  package var previewBlend: Blend? {
+    didSet {
+      advanced = true
+      invalidateAll()
+    }
+  }
+  package var previewAdjustment: Adjustment? { didSet { invalidateAll() } }
+  package var operations = 0
+  package var cacheBytes: Int { prefix.values.reduce(0) { $0 + area * 4 + ($1.base?.count ?? 0) } }
+
   private var past = [Edit](), future = [Edit]()
   package private(set) var historyBytes = 0
   package init(_ width: Int = 4000, _ height: Int = 3000, budget: Int = 512 * 1024 * 1024) {
@@ -318,10 +350,15 @@ package final class PaintDocument {
     self.budget = budget
   }
   package func select(_ i: Int) {
-    if stroke == nil && layers.indices.contains(i) { selected = i }
+    if stroke == nil && layers.indices.contains(i) {
+      if selected != i { onMask = false }
+      selected = i
+    }
   }
   package func begin(_ brush: PaintBrush, color: Pixel, erase: Bool) {
-    guard layers[selected].visible && !layers[selected].locked else { return }
+    guard paintBlock == nil else { return }
+    maskStroke = onMask && layers[selected].mask != nil
+    prefix.removeAll()
     stroke = PaintStroke(brush, color, erase)
   }
   package func tick(_ time: Double) -> Bool {
@@ -335,6 +372,9 @@ package final class PaintDocument {
     precondition((0..<width).contains(x) && (0..<height).contains(y))
     let id = y / edge * ((width + edge - 1) / edge) + x / edge
     let i = y % edge * edge + x % edge
+    if advanced {
+      return composedTile(id, background: showPaper ? paper : .zero, checker: !showPaper)[i]
+    }
     var result = showPaper ? paper : Pixel(repeating: ((x / 12 + y / 12) % 2 == 0 ? 212 : 242))
     result.w = 255
     for (n, layer) in layers.enumerated() where layer.visible {
@@ -350,7 +390,7 @@ package final class PaintDocument {
     }
     return result
   }
-  private var invalid = Set<Int>()
+  var invalid = Set<Int>()
   package var canUndo: Bool { !past.isEmpty }
   package var canRedo: Bool { !future.isEmpty }
   package var dirty: Bool { !past.isEmpty || dropped || stroke != nil }
@@ -368,6 +408,8 @@ package final class PaintDocument {
   }
   package var previewOpacity: Double?
   package func invalidateAll() {
+    prefix.removeAll()
+    if layers.contains(where: { $0.adjustment != nil }) { invalid.formUnion(0..<tileCount) }
     for layer in layers { invalid.formUnion(layer.tiles.keys) }
   }
   package func flush(_ upload: (Int, Int, Int, Int, [Pixel]) -> Void) {
@@ -378,11 +420,27 @@ package final class PaintDocument {
     let columns = (width + edge - 1) / edge
     var buffer = Tile(repeating: .zero, count: area)
     var paperSwatches: [Pixel]?
+    var emptyResult: Tile?
     for id in invalid {
       let x = id % columns * edge
       let y = id / columns * edge
       let w = min(edge, width - x)
       let h = min(edge, height - y)
+      if advanced {
+        // Adjustment layers may change the paper everywhere. Empty regions
+        // share a uniform result and do not need repeated color conversions.
+        if showPaper && stroke == nil
+          && !layers.contains(where: { $0.tiles[id] != nil || $0.mask?.tiles[id] != nil })
+        {
+          if emptyResult == nil { emptyResult = composedTile(id, background: paper) }
+          upload(x, y, w, h, emptyResult!)
+        } else {
+          upload(
+            x, y, w, h, composedTile(id, background: showPaper ? paper : .zero, checker: !showPaper)
+          )
+        }
+        continue
+      }
       // Resolve dictionary entries once per tile. Untouched layers cost no pixel loop.
       if showPaper {
         buffer.withUnsafeMutableBufferPointer { $0.update(repeating: paper) }
@@ -428,6 +486,7 @@ package final class PaintDocument {
   package func cancel() {
     if let s = stroke { invalid.formUnion(s.masks.keys) }
     stroke = nil
+    prefix.removeAll()
   }
   package private(set) var revision = 0, redrawnTiles = 0, strokeTiles = 0
   package private(set) var endpoint: P?
@@ -442,6 +501,11 @@ package final class PaintDocument {
     // Only queued changes, catch-up and taper need another presentation.
     invalid.formUnion(s.changed)
     stroke = nil
+    prefix.removeAll()
+    if maskStroke {
+      commitMask(s)
+      return
+    }
     var changes = [Change]()
     for (id, mask) in s.masks {
       let old = layers[selected].tiles[id]
@@ -455,7 +519,7 @@ package final class PaintDocument {
     record(.paint(selected, changes))
     invalid = pending
   }
-  private func record(_ edit: Edit) {
+  func record(_ edit: Edit) {
     revision += 1
     apply(edit, true)
     historyBytes -= future.reduce(0) { $0 + $1.bytes }
@@ -468,6 +532,22 @@ package final class PaintDocument {
     }
   }
   private func apply(_ edit: Edit, _ forward: Bool) {
+    if case .tree(let a, let b, _) = edit {
+      invalidateAll()
+      let state = forward ? b : a
+      layers = state.layers
+      selected = state.selected
+      onMask = state.target
+      advanced = true
+      invalidateAll()
+      return
+    }
+    if advanced { if case .paint = edit {} else { invalidateAll() } }
+    let previous = selected
+    defer {
+      if previous != selected { onMask = false }
+      if advanced { if case .paint = edit {} else { invalidateAll() } }
+    }
     switch edit {
     case .paint(let i, let changes):
       invalid.formUnion(changes.map { $0.index })
@@ -478,9 +558,10 @@ package final class PaintDocument {
     case .insert(_, let layer), .delete(_, let layer): invalid.formUnion(layer.tiles.keys)
     case .move(let a, let b): invalid.formUnion(layers[forward ? a : b].tiles.keys)
     case .rename(let i, _, _), .lock(let i, _, _): selected = i
-    case .paper: break
+    case .tree, .paper: break
     }
     switch edit {
+    case .tree: break
     case .paint(let i, let changes):
       for c in changes { layers[i].tiles[c.index] = forward ? c.after : c.before }
       layers[i].version = UUID()
@@ -615,6 +696,10 @@ extension PaintDocument {
 extension PaintDocument {
   package func duplicate() {
     guard !active else { return }
+    if advanced {
+      copyBranch()
+      return
+    }
     var copy = layers[selected]
     copy.id = UUID()
     copy.name += " copy"
@@ -627,7 +712,7 @@ extension PaintDocument {
   }
   package func move(to: Int) {
     guard !active, layers.indices.contains(to), to != selected else { return }
-    record(.move(selected, to))
+    if advanced { moveBranch(to: to) } else { record(.move(selected, to)) }
   }
   package func lock(alpha: Bool) {
     guard !active else { return }
@@ -635,8 +720,12 @@ extension PaintDocument {
     record(.lock(selected, alpha, alpha ? layer.alphaLock : layer.locked))
   }
   package func clear() {
+    if onMask {
+      resetMask()
+      return
+    }
     let layer = layers[selected]
-    guard !active, !layer.locked, !layer.tiles.isEmpty else { return }
+    guard !active, !isLocked(selected), !layer.tiles.isEmpty else { return }
     record(
       .paint(selected, layer.tiles.map { Change(index: $0.key, before: $0.value, after: nil) }))
   }
@@ -646,7 +735,7 @@ extension PaintDocument {
     temp.loadPixels(pixels, width: width, height: height)
     var layer = temp.layers[temp.selected]
     layer.name = name
-    record(.insert(selected + 1, layer))
+    insertNode(layer)
   }
   package func thumbnail(_ index: Int) -> [Pixel] {
     var pixels = [Pixel](repeating: .zero, count: 1200)
@@ -660,6 +749,7 @@ extension PaintDocument {
     return pixels
   }
   package func flattened(transparent: Bool) -> [Pixel] {
+    if advanced { return composedImage(transparent) }
     var pixels = [Pixel](repeating: transparent ? .zero : paper, count: width * height)
     let columns = (width + edge - 1) / edge
     for layer in layers where layer.visible {
@@ -678,4 +768,8 @@ extension PaintDocument {
     }
     return pixels
   }
+}
+
+extension PaintBrush {
+  package static func roundTip(_ size: Double) -> PaintBrush { PaintBrush(size: size) }
 }

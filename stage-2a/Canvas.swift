@@ -85,7 +85,9 @@ final class Canvas: NSView {
     for (phase, s) in samples {
       switch phase {
       case .down:
-        if doc.layers[doc.selected].locked {
+        if depth, let block = doc.paintBlock {
+          host.shell.layerWarning(block)
+        } else if doc.layers[doc.selected].locked {
           host.shell.layerWarning("Unlock the selected layer before painting.")
         } else if !doc.layers[doc.selected].visible {
           host.shell.layerWarning("Show the selected layer before painting.")
@@ -159,7 +161,11 @@ final class Canvas: NSView {
       if picking && point.x >= 0 && point.y >= 0 && point.x < Double(doc.width)
         && point.y < Double(doc.height)
       {
-        host.model.color = doc.pixel(Int(point.x), Int(point.y))
+        if host.layerOnly {
+          if let p = doc.sampleLayer(Int(point.x), Int(point.y)) { host.model.color = p }
+        } else {
+          host.model.color = doc.pixel(Int(point.x), Int(point.y))
+        }
         host.shell.refresh()
       }
       return

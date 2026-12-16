@@ -1,4 +1,4 @@
-"""Exercise Stage 2B regressions in an isolated SwiftPM build."""
+"""Exercise Stage 2B and 3A regressions in an isolated SwiftPM build."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -6,6 +6,11 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 faults = [
+    ("shared/Blend.swift", "case .multiply: return b * s", "case .multiply: return b + s", "guideModes"),
+    ("shared/Blend.swift", "case .invert: return 1 - c", "case .invert: return c", "adjustmentMath"),
+    ("shared/Compositor.swift", "s.erase ? 0 :", "s.erase ? 1 :", "masksAreReversible"),
+    ("shared/Compositor.swift", "if canCache, let cached", "if false, let cached", "paintPreviewAndCache"),
+    ("shared/Compositor.swift", "if !layer.isolated", "if false", "groupedOpacityAndAdjustment"),
     ("shared/Painter.swift", "brush.spray, let last", "true, let last", "airbrushClock"),
     ("shared/Painter.swift", "1 + 2 * cos(orientation", "1 + 0 * cos(orientation", "pencilThroughView"),
     ("shared/Painter.swift", "erasing || s.isEraser", "erasing", "pressureWidthsAndEraserEnd"),
@@ -15,7 +20,7 @@ faults = [
 ]
 with TemporaryDirectory() as folder:
     work = Path(folder)
-    for directory in ["stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
+    for directory in ["stage-3a", "stage-0", "stage-1", "stage-2a", "stage-2b", "test", "shared", "shell"]:
         shutil.copytree(root / directory, work / directory)
     for name in ["mac", "Package.swift"]:
         shutil.copy2(root / name, work / name)

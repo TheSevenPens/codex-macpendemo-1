@@ -125,7 +125,9 @@ extension Shell {
       let original = current.layers.map { $0.name }
       let other = start == 0 ? 1 : 0
       let menu = contextMenu(for: other)
-      check(current.selected == other && menu.items.count == 7, "Layer menu selection")
+      check(
+        current.selected == other && (depth ? menu.items.count > 7 : menu.items.count == 7),
+        "Layer menu selection")
       guard
         let delete = menu.items.firstIndex(where: {
           $0.representedObject as? String == "layer.delete"

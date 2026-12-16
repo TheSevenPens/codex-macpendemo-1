@@ -209,6 +209,7 @@ struct Frame { let start: Double, ms: Double, work: Double }
     return j
   }
   func trial(_ item: JSON, _ number: Int) async -> JSON {
+    if depth { studio.buildDepthScene(studio.doc) }
     let before = memory()
     let id = item["id"] as! String
     if let z = item["zoom"] as? Double {

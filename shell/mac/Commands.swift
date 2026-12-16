@@ -160,6 +160,11 @@ extension Shell {
         a.informativeText =
           "B paints, E erases and I picks color. Tab hides panels. Exported PNGs flatten layers and omit undo history. Closing discards the editable painting.\n\nThis version has no touch input, blend modes, groups, masks, selections, layer transforms or fill tool."
       }
+      if depth {
+        a.messageText = "Depth · Stage 3A"
+        a.informativeText =
+          "Layers blend in 8-bit sRGB. Dark gradients can show steps. Clipping uses paint and mask coverage regardless of base opacity. On masks, black and the eraser hide, white reveals. Drag onto a folder to move inside. Use the row menu to move out.\n\nPNG export flattens layers. Closing discards the editable drawing. No touch, selections or paint mixing."
+      }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":
       theme = String(id.dropFirst("view.theme".count))
@@ -254,11 +259,16 @@ extension Shell {
       if id == "layer.toggleLock" { action.title = current.locks[index].0 ? "Unlock" : "Lock" }
       menu.addItem(action)
     }
+    if depth { depthPanel.addContext(menu, index) }
     return menu
   }
   func updateRows() {
     let n = current.layers.count
     if layers.count != n + 1 {
+      if depth {
+        for mask in depthPanel.masks { mask.removeFromSuperview() }
+        depthPanel.masks = []
+      }
       paper.removeFromSuperview()
       for v in rowTools { v.removeFromSuperview() }
       rowTools = []
@@ -289,14 +299,29 @@ extension Shell {
     }
     let h = size("layerRow")
     let side = size("layerRowIcon")
-    rows.frame = NSRect(x: 0, y: 0, width: rightWidth, height: CGFloat(n + 1) * h)
+    let shown = depth ? depthPanel.visibleRows() : Array((0..<n).reversed())
+    rows.frame = NSRect(x: 0, y: 0, width: rightWidth, height: CGFloat(shown.count + 1) * h)
     for i in 0...n {
       let btn = layers[i]
       let eye = eyes[i]
       let isPaper = i == n
-      let y = CGFloat(isPaper ? n : n - i - 1) * h
+      let hidden = !isPaper && !shown.contains(i)
+      let y = CGFloat(isPaper ? shown.count : shown.firstIndex(of: i) ?? 0) * h
+      btn.isHidden = hidden
+      eye.isHidden = hidden
       let visible = isPaper ? current.paperVisible : current.layers[i].visible
-      let title = isPaper ? "Paper" : current.layers[i].name
+      var title = isPaper ? "Paper" : current.layers[i].name
+      var detail = ""
+      var inset = painting ? 126.0 : 40.0
+      if depth && !isPaper {
+        let node = current.nodes[i]
+        if node.mask != nil { inset = 152 }
+        if node.parent != nil { title = "  " + title }
+        if node.clipped { title = "↳ " + title }
+        detail =
+          node.group && !node.isolated
+          ? "Pass · " : node.adjustment == nil ? node.blend.rawValue + " · " : ""
+      }
       rows.place(btn, 0, y, rightWidth, h)
       style(btn, i == current.selected)
       let text = NSMutableAttributedString(
@@ -307,7 +332,7 @@ extension Shell {
       if !isPaper {
         text.append(
           NSAttributedString(
-            string: "\n\(current.layers[i].opacity)%",
+            string: "\n" + detail + "\(current.layers[i].opacity)%",
             attributes: [
               .font: NSFont.monospacedDigitSystemFont(
                 ofSize: number("text.small"), weight: .regular),
@@ -315,8 +340,8 @@ extension Shell {
             ]))
       }
       let para = NSMutableParagraphStyle()
-      para.firstLineHeadIndent = isPaper ? 78 : painting ? 126 : 40
-      para.headIndent = painting ? 126 : 40
+      para.firstLineHeadIndent = isPaper ? 78 : inset
+      para.headIndent = inset
       para.lineBreakMode = .byTruncatingTail
       text.addAttribute(
         .paragraphStyle, value: para, range: NSRange(location: 0, length: text.length))
@@ -327,6 +352,15 @@ extension Shell {
       eye.toolTip = (visible ? "Hide " : "Show ") + title
       eye.setAccessibilityLabel(eye.toolTip)
       if painting && !isPaper { layerTools(i, y, eye) }
+      if depth && !isPaper {
+        let start = i * 4
+        for k in start..<start + 4 { rowTools[k].isHidden = hidden }
+        depthPanel.rowDetails(i, y, rowTools[start + 2] as! Button, rowTools[start + 3] as! Button)
+        if hidden {
+          rowTools[start + 2].isHidden = true
+          depthPanel.masks[i].isHidden = true
+        }
+      }
       if isPaper {
         rows.place(paper, 39, y + 8, 28, 24)
         paper.layer?.backgroundColor = hex(current.paper).cgColor
@@ -356,6 +390,7 @@ extension Shell {
       item.isEnabled = current.disabled[id] == nil
       item.state = current.checked.contains(id) ? .on : .off
     }
+    if depth { depthPanel.refresh() }
     updateRows()
     if painting {
       editor.refresh()

@@ -10,3 +10,4 @@ fi
 ./mac tester --selftest
 ./mac studio --selftest
 ./mac paint --selftest
+./mac depth --selftest

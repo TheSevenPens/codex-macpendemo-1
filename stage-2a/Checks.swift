@@ -92,6 +92,7 @@ extension Studio {
     if painting {
       await shell.checkShortcutSheet()
       paintingChecks()
+      if depth { depthChecks() }
     } else {
       qualify()
       await screenCheck()

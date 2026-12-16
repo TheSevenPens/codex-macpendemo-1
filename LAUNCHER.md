@@ -52,3 +52,7 @@ Use `./mac studio` for the native AppKit window, `./mac studio --gallery` for th
 Run `./mac paint` for the editor, `./mac paint --selftest` for functional checks and `./mac paint --selftest --stress` for accelerated workload measurements. Use `./mac painting-bundle` to package the local app. Studio remains available separately.
 
 Painting exports a flat PNG. Closing loses the layer stack and history. Touch input, blend modes, layer groups, masks, selections, transforms and fill are unavailable. [Performance results](PERFORMANCE.md) are separate from the pending real-pen session.
+
+## [Stage 3A · Depth](stage-3a/README.md)
+
+Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`. The signed local app is `.build/Depth.app`. The previous Painting configuration remains available. Real-pen qualification is pending.

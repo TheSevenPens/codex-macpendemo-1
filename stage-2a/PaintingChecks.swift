@@ -74,6 +74,7 @@ extension Studio {
     func trial(_ name: String, _ mode: String, _ zoom: Double) {
       let d = PaintDocument()
       model.add(d)
+      if depth { buildDepthScene(d) }
       surface.fit()
       if zoom == 2 { d.view.adjust(about: surface.center, scale: scale, zoom: 2) }
       model.choose(name)
@@ -84,18 +85,43 @@ extension Studio {
       model.brush.taper = mode == "taper" ? 1000 : 0
       if mode == "taper" { model.brush.amount = 80 }
       model.color = Pixel(84, 102, 231, 255)
-      if name == "Eraser" || mode == "import" {
+      var samples = recording(big ? "figureEight" : "fast", [0], surface.center * 2)[0]
+      if depth && name == "Eraser" {
+        d.begin(PaintBrush.roundTip(300), color: Pixel(50, 80, 180, 255), erase: false)
+        for sample in samples {d.append(sample)}
+        d.commit()
+      } else if name == "Eraser" || mode == "import" {
         d.importLayer(Array(repeating: Pixel(190, 140, 55, 255), count: 12_000_000), named: "Base")
         if name != "Eraser" { d.addLayer() }
       }
-      var samples = recording(big ? "figureEight" : "fast", [0], surface.center * 2)[0]
       if name == "Pencil" {
         for i in samples.indices { samples[i].tilt = mode == "upright" ? .zero : P(65, 0) }
       }
       let rev = d.revision
       noThumbnails = mode == "no-thumb"
       shell.refresh()
-      _ = frame(0)
+      let setup = frame(0)
+      var cold = 0.0
+      var warm = 0.0
+      var priorOps = 0
+      var warmOps = 0
+      if depth {
+        let p = Sample(surface.center, 0, 1)
+        model.begin(p)
+        let t = now()
+        let before = d.operations
+        _ = d.pixel(2000, 1500)
+        priorOps = d.operations - before
+        cold = (now() - t) * 1000
+        let t2 = now()
+        let ops = d.operations
+        _ = d.pixel(2000, 1500)
+        warm = (now() - t2) * 1000
+        warmOps = d.operations - ops
+        precondition(warmOps == 2 && priorOps == 15)
+        d.cancel()
+        _ = frame(0)
+      }
       var times = [Double]()
       var i = 0
       if mode == "still" {
@@ -111,6 +137,11 @@ extension Studio {
           times.append(frame(end))
         }
       }
+      if depth {
+        print(
+          "3A setup", setup, "cold tile", cold, "warm tile", warm, "ops", priorOps, warmOps,
+          "prefix bytes", d.cacheBytes)
+      }
       surface.send(.up, samples.last!)
       let lift = frame(Double(times.count + 1) / 60)
       let means = stride(from: 0, to: times.count, by: 60).map { k -> Double in
@@ -119,7 +150,8 @@ extension Studio {
       }
       let passed = lift < 150 && means.allSatisfy { $0 < 1000 / 60 } && d.revision == rev + 1
       print(
-        "2B", mode, name, zoom == 2 ? "200%" : "Fit", "seconds", means, "p95", stats(times)["p95"]!,
+        depth ? "3A" : "2B", mode, name, zoom == 2 ? "200%" : "Fit", "seconds", means, "p95",
+        stats(times)["p95"]!,
         "lift", lift, "history", d.revision - rev, "pass", passed)
       precondition(d.revision == rev + 1)
       model.removeTestDocument()
@@ -128,7 +160,7 @@ extension Studio {
     for tip in ["Round", "Eraser", "Airbrush", "Pencil"] {
       for z in [1.0, 2.0] {
         if tip == "Pencil" { autoreleasepool { trial(tip, "upright", z) } }
-        for mode in ["fast", "no-thumb", "import", "max"] {
+        for mode in depth ? ["fast", "max"] : ["fast", "no-thumb", "import", "max"] {
           autoreleasepool { trial(tip, mode, z) }
         }
       }

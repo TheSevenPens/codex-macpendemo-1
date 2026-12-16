@@ -2,6 +2,7 @@ import Cocoa
 import Core
 
 package struct Snapshot {
+  package var nodes = [PaintDocument.Layer](), onMask = false, layerOnly = false
   package var brush = "Round", eraseWith = false
   package var title = "Untitled", dirty = false, width = 0, height = 0, status = "", angle = 0.0,
     fg = "#000000", paper = "#ffffff", paperVisible = true
@@ -14,6 +15,7 @@ package struct Snapshot {
 @MainActor package protocol Client: AnyObject {
   var canvas: NSView { get }
   func preview() -> NSImage
+  func maskImage(_ index: Int) -> NSImage
   func thumbnail(_ index: Int) -> NSImage
   func snapshot() -> Snapshot
   func run(_ id: String)
@@ -24,6 +26,7 @@ package struct Snapshot {
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
   lazy var colors = Colors(self)
+  lazy var depthPanel = DepthPanel(self)
   lazy var editor = BrushEditor(self)
   var gallery: Gallery?
   package let window: NSWindow
@@ -135,7 +138,9 @@ package struct Snapshot {
       "tool.brush", "tool.eraser", "layer.new", "layer.delete", "view.fit", "view.actual",
       "view.zoomOut", "view.zoomIn", "view.rotateLeft", "view.rotateRight", "view.mirrorX",
       "view.mirrorY",
-    ] + (painting ? ["layer.duplicate", "tool.eyedropper", "color.swap"] : []) {
+    ] + (painting ? ["layer.duplicate", "tool.eyedropper", "color.swap"] : [])
+      + (depth ? ["layer.newGroup", "layer.addMask"] : [])
+    {
       let c = command(id)
       let title = c["label"] as! String
       let b = Button(c["icon"] == nil ? title : "") { [weak self] in self?.run(id) }
@@ -175,6 +180,7 @@ package struct Snapshot {
     }
     preparePicker()
     menus()
+    if depth { depthPanel.install() }
     applyTheme()
     refresh()
     monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] e in
@@ -247,7 +253,8 @@ package struct Snapshot {
         b, pad, r ? 0 : y,
         leftWidth - 2 * pad
           - (r
-            ? (painting ? 3 : 2) * (small + gap) : (painting && title == "Brush options" ? 78 : 0)),
+            ? (depth ? 5 : painting ? 3 : 2) * (small + gap)
+            : (painting && title == "Brush options" ? 78 : 0)),
         header)
       if !r { y += header }
       switch title {
@@ -290,8 +297,10 @@ package struct Snapshot {
         }
       default:
         for (i, id)
-          in (painting
-          ? ["layer.delete", "layer.duplicate", "layer.new"] : ["layer.delete", "layer.new"])
+          in (depth
+          ? ["layer.delete", "layer.duplicate", "layer.addMask", "layer.newGroup", "layer.new"]
+          : painting
+            ? ["layer.delete", "layer.duplicate", "layer.new"] : ["layer.delete", "layer.new"])
           .enumerated()
         {
           right.place(
@@ -300,7 +309,9 @@ package struct Snapshot {
         opacity.isHidden = !open
         list.isHidden = !open
         right.place(opacity, pad, header, rightWidth - 2 * pad, row)
-        right.place(list, 0, header + row + gap, rightWidth, mid - header - row - gap)
+        let extra = depth ? depthPanel.layout(open) : 0
+        right.place(
+          list, 0, header + row + gap + extra, rightWidth, max(0, mid - header - row - gap - extra))
       }
       y += number("spacing.sectionGap")
     }

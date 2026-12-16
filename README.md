@@ -16,3 +16,7 @@ Run `./mac studio` or `./mac bundle` for a local Studio.app. See [controls, limi
 ## Stage 2B · Painting for Mac
 
 Use `./mac paint` or build Painting.app with `./mac painting-bundle`. See [brushes, color, layers and PNG export](stage-2b/README.md).
+
+## Stage 3A · Depth
+
+Launch with `./mac depth` or package with `./mac depth-bundle`. See [compositing controls and tests](stage-3a/README.md).

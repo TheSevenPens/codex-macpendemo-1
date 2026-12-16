@@ -29,6 +29,11 @@ func hexString(_ p: Pixel) -> String {
     }
     model.choose("Round")
   }
+  var layerOnly = false
+  func maskImage(_ index: Int) -> NSImage {
+    NSImage(
+      cgImage: Artwork.image(doc.maskThumb(index), 40, 30), size: NSSize(width: 40, height: 30))
+  }
   var noThumbnails = false
   var thumbnails = [UUID: (UUID, NSImage)]()
   func thumbnail(_ index: Int) -> NSImage {
@@ -137,6 +142,31 @@ func hexString(_ p: Pixel) -> String {
     if v.vertical { s.checked.insert("view.mirrorY") }
     if !doc.canUndo { s.disabled["edit.undo"] = "Nothing to undo" }
     if !doc.canRedo { s.disabled["edit.redo"] = "Nothing to redo" }
+    if depth {
+      let node = doc.layers[doc.selected]
+      s.nodes = doc.layers
+      s.onMask = doc.onMask
+      s.layerOnly = layerOnly
+      if node.clipped { s.checked.insert("layer.clip") }
+      if node.group && node.isolated { s.checked.insert("layer.isolated") }
+      if node.mask?.enabled == false { s.checked.insert("layer.toggleMask") }
+      if !node.paintable { s.disabled["layer.alphaLock"] = "Select a paint layer." }
+      if !node.group { s.disabled["layer.isolated"] = "Select a group." }
+      if !doc.canClip {
+        s.disabled["layer.clip"] = "A paint layer or isolated group is required below."
+      }
+      if let reason = doc.mergeBlock { s.disabled["layer.mergeDown"] = reason }
+      if !doc.canRemove { s.disabled["layer.delete"] = "Keep at least one layer." }
+      if node.mask == nil { s.disabled["layer.toggleMask"] = "Add a mask first." }
+      if node.mask == nil || !node.paintable || doc.isLocked(doc.selected) {
+        s.disabled["layer.applyMask"] = "Select an unlocked paint layer with a mask."
+      }
+      if let reason = doc.paintBlock {
+        s.disabled["edit.clear"] = reason
+        s.disabled["layer.clear"] = reason
+      }
+      if let a = doc.previewAdjustment { s.nodes[doc.selected].adjustment = a }
+    }
     if doc.layers.count == 1 { s.disabled["layer.delete"] = "Keep at least one layer." }
     s.values = [
       "size": b.size, "opacity": 100 * b.opacity, "low": 100 * b.low, "high": 100 * b.high,
@@ -161,6 +191,13 @@ func hexString(_ p: Pixel) -> String {
       s.status =
         (dropper ? "Eyedropper" : model.erasing || model.eraseWithBrush ? "Erase" : "Paint " + s.fg)
         + " · " + s.status
+    }
+    if depth {
+      if dropper {
+        s.status = (layerOnly ? "Layer only · " : "Composite · ") + s.status
+      } else if doc.onMask {
+        s.status = "MASK · " + s.status
+      }
     }
     return s
   }
@@ -195,6 +232,15 @@ func hexString(_ p: Pixel) -> String {
         self.shell.refresh()
         if let msg { self.shell.message(msg) }
       }
+    case "layer.newGroup", "layer.wrapInGroup": doc.wrapGroup()
+    case "layer.moveOut": doc.moveOut()
+    case "layer.clip": doc.toggleClip()
+    case "layer.isolated": doc.toggleIsolation()
+    case "layer.addMask": doc.addMask()
+    case "layer.toggleMask": doc.toggleMask()
+    case "layer.deleteMask": doc.removeMask()
+    case "layer.applyMask": doc.applyMask()
+    case "layer.mergeDown": if let note = doc.mergeDown() { shell.message(note) }
     case "layer.duplicate": doc.duplicate()
     case "layer.toggleLock", "layer.alphaLock": doc.lock(alpha: id == "layer.alphaLock")
     case "edit.clear", "layer.clear": doc.clear()
@@ -282,6 +328,22 @@ func hexString(_ p: Pixel) -> String {
         model.color = pixel
       } else {
         doc.setPaper(pixel, visible: doc.showPaper)
+      }
+    case "pick.layer": layerOnly = n > 0
+    case "layer.target": doc.onMask = value == "mask" && doc.layers[doc.selected].mask != nil
+    case "layer.blend":
+      if phase == .end {
+        if let mode = Blend(rawValue: value) { doc.setBlend(mode) } else { doc.previewBlend = nil }
+      } else {
+        doc.previewBlend = Blend(rawValue: value)
+      }
+    case "layer.adjust": if let kind = Adjustment.Kind(rawValue: value) { doc.addAdjustment(kind) }
+    case "layer.settings":
+      if var a = doc.layers[doc.selected].adjustment {
+        let values = value.split(separator: ",").compactMap { Double($0) }
+        guard values.count == a.values.count, values.allSatisfy({ $0.isFinite }) else { return }
+        a.values = values
+        if phase == .end { doc.changeAdjustment(a) } else { doc.previewAdjustment = a }
       }
     case "layer.name": doc.rename(value)
     case "layer.move": doc.move(to: i)
