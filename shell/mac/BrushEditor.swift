@@ -60,7 +60,10 @@ final class Curve: Box {
         "pigment", "allLayers",
       ]
     ),
-    ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
+    (
+      "Stroke",
+      brushes ? ["spacing", "scatter", "taper", "endTaper"] : ["minimum", "taper", "endTaper"]
+    ),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
     ("Smoothing", ["smoothing", "amount", "string", "catchUp", "pressureMode", "pressureAmount"]),
     ("Pressure", ["bend"]),
@@ -75,6 +78,7 @@ final class Curve: Box {
     choices: [
       "Dynamics off", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
     ])
+  let minimum = Setting("Minimum size", "minimum", 0, 300, "px")
   let bend = Setting("Bend", "bend", -100, 100, "%")
   weak var anchor: Button?
   var editingBrush = ""
@@ -119,7 +123,8 @@ final class Curve: Box {
       closeDynamicsButton.toolTip = "Close dynamics"
       closeDynamicsButton.setAccessibilityLabel(closeDynamicsButton.toolTip)
       closeDynamicsButton.click = { [weak self] in self?.closeDynamics() }
-      for v in [sensor, bend] {
+      minimum.labelWidth = 92
+      for v in [sensor, bend, minimum] {
         let path = v.path
         v.send = { [weak self] value, phase in self?.shell.set(path, String(value), phase) }
       }
@@ -347,7 +352,7 @@ final class Curve: Box {
     curve.ink = s.color("accent")
     curve.grid = s.color("border")
     curve.needsDisplay = true
-    for v in copies + (brushes ? [sensor, bend] : []) {
+    for v in copies + (brushes ? [sensor, bend, minimum] : []) {
       v.name.textColor = s.color("textMuted")
       v.field.textColor = s.color("text")
       v.field.drawsBackground = false
@@ -363,7 +368,8 @@ final class Curve: Box {
     let stamp =
       state.brush + state.fg + String(state.eraseWith)
       + String(describing: copies.map { values[$0.path] ?? 0 })
-      + "|\(curve.low)|\(curve.high)|\(curve.bend)" + String(describing: state.drivers)
+      + "|\(values["minimum"] ?? 0)|\(curve.low)|\(curve.high)|\(curve.bend)"
+      + String(describing: state.drivers)
     if stamp != previewKey {
       previewKey = stamp
       image.image = s.client.preview()
@@ -401,7 +407,8 @@ extension BrushEditor {
     }
     let r = shell.root.convert(anchor.bounds, from: anchor)
     let w: CGFloat = 280
-    let h: CGFloat = 346
+    let isSize = shell.current.values["output"] == 0
+    let h: CGFloat = isSize ? 384 : 346
     let x = min(
       shell.root.bounds.width - w - pad, (panel.isHidden ? shell.leftWidth : panel.frame.maxX) + 6)
     let y = max(strip, min(shell.root.bounds.height - bar - h, r.midY - 46))
@@ -412,6 +419,8 @@ extension BrushEditor {
     dynamics.place(curve, (w - 190) / 2, 80, 190, 190)
     dynamics.place(bend, 14, 280, w - 28, row)
     dynamics.place(reset, w - 70, 310, 56, 24)
+    minimum.isHidden = !isSize
+    if isSize { dynamics.place(minimum, 14, 344, w - 28, row) }
   }
 
   func refreshDynamics() {

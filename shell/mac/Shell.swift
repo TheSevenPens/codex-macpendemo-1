@@ -149,7 +149,7 @@ package struct Snapshot {
       ]
     }
     if brushes {
-      settings.removeAll { $0.path == "bend" }
+      settings.removeAll { $0.path == "bend" || $0.path == "minimum" }
       settings += [
         Setting("Strength", "strength", 0, 100, "%"), Setting("Length", "carry", 0, 100, "%"),
         Setting("Add color", "pigment", 0, 100, "%"), Setting("All layers", "allLayers"),

@@ -146,6 +146,12 @@ extension Shell {
   package func showBrushSettings(section: String? = nil) {
     guard painting else { return }
     if editor.panel.isHidden { run("brush.settings") }
+    if brushes && section == "Size" {
+      editor.selectGroup(0)
+      root.layoutSubtreeIfNeeded()
+      editor.copies.first { $0.path == "size" }?.dynamics?.click()
+      return
+    }
     if let index = editor.groups.firstIndex(where: { $0.name == section }),
       !editor.tabs[index].isHidden
     {

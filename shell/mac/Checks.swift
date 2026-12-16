@@ -176,6 +176,18 @@ extension Shell {
         check(
           source.popup.titleOfSelectedItem == "Dynamics off" && size.title == "DYN"
             && settings[0].dynamics?.title == "DYN", "Off state")
+        let floorControl = editor.minimum
+        check(
+          !floorControl.isHiddenOrHasHiddenAncestor
+            && floorControl.frame.minY >= editor.reset.frame.maxY
+            && !settings.contains { $0.path == "minimum" }, "Minimum size in Size dynamics only")
+        let before = current.values["minimum"]!
+        let preview = editor.previewKey
+        floorControl.send(17, .end)
+        check(
+          current.values["minimum"] == 17 && editor.previewKey != preview
+            && current.drivers[0].source == 0, "Minimum size independent of sensor")
+        floorControl.send(before, .end)
         source.popup.selectItem(at: 1)
         source.pick()
         check(size.title == "DYN ✓" && settings[0].dynamics?.title == "DYN ✓", "Enabled state")
@@ -191,7 +203,8 @@ extension Shell {
           "Switch DYN in one click")
         opacityButton.click()
         check(
-          current.values["output"] == 1 && editor.caption.stringValue == "Opacity dynamics",
+          current.values["output"] == 1 && editor.caption.stringValue == "Opacity dynamics"
+            && floorControl.isHidden,
           "Opacity popup")
         editor.closeDynamicsButton.click()
         editor.tabs[editor.groups.firstIndex { $0.name == "Tip & texture" }!].click()
@@ -270,7 +283,10 @@ extension Shell {
             === dock
             && dock.frame.minX > settings[0].field.frame.maxX, "DYN beside dock value")
         dock.click()
-        check(editor.panel.isHidden && !editor.dynamics.isHidden, "Open dynamics from dock")
+        check(
+          editor.panel.isHidden && !editor.dynamics.isHidden
+            && !editor.minimum.isHiddenOrHasHiddenAncestor,
+          "Open Size dynamics and minimum from dock")
         let original = current.drivers[0].source
         editor.sensor.popup.selectItem(at: original == 0 ? 1 : 0)
         editor.sensor.pick()
