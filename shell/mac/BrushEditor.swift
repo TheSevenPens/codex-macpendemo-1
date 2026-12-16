@@ -136,7 +136,8 @@ final class Curve: Box {
   func layout(_ y: inout CGFloat, _ visible: Bool) {
     let s = shell
     let w = leftWidth - 2 * pad
-    s.left.place(open, leftWidth - pad - 76, y - header + 2, 76, 24)
+    let heading = s.headers["Brush options"]!.frame
+    s.left.place(open, leftWidth - pad - 76, heading.midY - 12, 76, 24)
     for (i, b) in choices.enumerated() {
       b.isHidden = !visible || (i >= toolCount && s.current.brush == "Eraser")
       let x = i < toolCount ? CGFloat(i) * 34 : w - Double(names.count - i) * 28

@@ -22,7 +22,7 @@ import Cocoa
       let show =
         i < 2
         ? state.values["ink.target"] == 1 && (i == 0 || state.values["ink.erase"] == 1)
-        : state.checked.contains("view.showVectorPaths")
+        : state.values["ink.target"] == 1 && state.checked.contains("view.showVectorPaths")
       field.isHidden = !open || !show || !state.regionTool.isEmpty
       if field.isHidden { continue }
       field.show(state.values[field.path] ?? 0)

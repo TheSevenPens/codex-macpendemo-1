@@ -140,8 +140,10 @@ import MacShell
     host.model.add(d)
     host.shell.refresh()
     host.shell.depthAction("layer.newVector")
+    host.shell.checkBrushHeader(vector: true, paths: false)
     host.shell.depthAction("layer.reference")
     host.shell.depthAction("view.showVectorPaths")
+    host.shell.checkBrushHeader(vector: true, paths: true)
     host.model.choose("Round")
     for zoom in [0.5, 1, 1.25, 1.5, 2, 3] {
       d.view = ViewMap(zoom, 0.43, true, P(200, 20))
@@ -163,6 +165,7 @@ import MacShell
     host.shell.depthAction("edit.undo")
     host.shell.depthAction("layer.rasterize")
     precondition(!d.vectorTarget)
+    host.shell.checkBrushHeader(vector: false, paths: true)
     host.model.erasing = false
     host.model.removeTestDocument()
     host.shell.refresh()

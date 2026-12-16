@@ -2,6 +2,22 @@ import Cocoa
 import Core
 
 extension Shell {
+  package func checkBrushHeader(vector: Bool, paths: Bool) {
+    precondition(testing && vectorMode)
+    let button = editor.open
+    let heading = headers["Brush options"]!
+    precondition(!button.isHidden && button.frame.midY == heading.frame.midY)
+    precondition(!button.frame.intersects(heading.frame))
+    for field in inkPanel.fields where !field.isHidden {
+      precondition(!field.frame.intersects(button.frame))
+    }
+    precondition(inkPanel.fields[3].isHidden == !(vector && paths))
+    let center = NSPoint(x: button.frame.midX, y: button.frame.midY)
+    precondition(left.hitTest(left.convert(center, to: left.superview)) === button)
+    button.performClick(nil)
+    precondition(!editor.panel.isHidden)
+    editor.close()
+  }
   package func exercise(_ theme: String) {
     func check(_ ok: Bool, _ reason: String) {
       if !ok {
