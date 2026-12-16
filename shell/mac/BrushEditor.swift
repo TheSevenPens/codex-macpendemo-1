@@ -158,8 +158,8 @@ final class Curve: Box {
     }
     curve.send = { [weak self] k, n in self?.shell.set(k, String(n), .end) }
     let labels = [
-      "amount": "Position amt.", "pressureMode": "Pressure",
-      "pressureAmount": "Pressure amt.", "baseAngle": "Tip angle",
+      "smoothing": "Smoothing", "pressureMode": "Smoothing",
+      "amount": "Amount", "pressureAmount": "Amount", "baseAngle": "Tip angle",
     ]
     for source in s.settings {
       let path = source.path
@@ -168,6 +168,18 @@ final class Curve: Box {
         title, path, source.slider.minValue, source.slider.maxValue, source.unit,
         choices: source.popup.itemTitles)
       duplicate.labelWidth = 90
+      var accessibleTitle = title
+      if title == "Smoothing" || title == "Amount" {
+        let pressure = path == "pressureMode" || path == "pressureAmount"
+        accessibleTitle = (pressure ? "Pressure " : "Position ") + title.lowercased()
+        if title == "Amount" { source.name.stringValue = pressure ? "Press. amt." : "Pos. amt." }
+        for control in [source, duplicate] {
+          control.name.toolTip = accessibleTitle
+          for input in [control.popup as NSControl, control.slider, control.field] {
+            input.setAccessibilityLabel(accessibleTitle)
+          }
+        }
+      }
       if brushes, let index = properties.firstIndex(of: path) {
         source.labelWidth = 52
         duplicate.labelWidth = 62
@@ -191,7 +203,7 @@ final class Curve: Box {
         self.shell.store.set(list, forKey: self.key)
         self.shell.refresh()
       }
-      b.toolTip = "Show " + title + " in dock"
+      b.toolTip = "Show " + accessibleTitle + " in dock"
       b.setAccessibilityLabel(b.toolTip)
       eyes.append(b)
       content.addSubview(duplicate)

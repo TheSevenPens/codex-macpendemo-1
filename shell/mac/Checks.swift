@@ -126,6 +126,14 @@ extension Shell {
           editor.smoothingHeaders.values.allSatisfy { $0.isHidden != smoothing },
           "Smoothing headings visible only in Smoothing")
         if smoothing {
+          for (path, expected) in [
+            "smoothing": "Smoothing", "amount": "Amount", "pressureMode": "Smoothing",
+            "pressureAmount": "Amount",
+          ] {
+            check(
+              editor.copies.first { $0.path == path }?.name.stringValue == expected,
+              "Smoothing label " + path)
+          }
           let position = editor.smoothingHeaders["smoothing"]!.frame
           let pressure = editor.smoothingHeaders["pressureMode"]!.frame
           for k in active {
