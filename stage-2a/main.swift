@@ -97,6 +97,12 @@ func hexString(_ p: Pixel) -> String {
     model.eraser.pressureMode = 1
     if brushes { loadMotion() }
     if painting && !testing && !measuring { restoreBrushes(from: .standard) }
+    if !testing && !measuring, let i = CommandLine.arguments.firstIndex(of: "--foreground"),
+      CommandLine.arguments.indices.contains(i + 1),
+      let color = InkColor.decode(CommandLine.arguments[i + 1])
+    {
+      model.color = color
+    }
     shell = Shell(self, test: testing || measuring)
     NSEvent.addLocalMonitorForEvents(matching: .tabletProximity) { [weak self] e in
       self?.surface.proximity(e)

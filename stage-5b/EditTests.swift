@@ -286,3 +286,29 @@ private func shape(_ kind: Int, _ a: P, _ b: P) -> InkPath {
   d.undo()
   #expect(d.visibleInk == [line])
 }
+
+@Test func twistDrivenSizeOnRoundBrush() {
+  for vector in [false, true] {
+    for (driver, angle, invisible) in [
+      (4, Double?.none, true), (4, 0, true), (4, 120, false), (1, nil, false),
+    ] {
+      let d = PaintDocument(120, 120)
+      if vector { d.addVector() }
+      let original = d.layers
+      var brush = PaintBrush(size: 95)
+      brush.motion = Motion()
+      brush.motion!.drivers[0] = Driver(driver)
+      d.begin(brush, color: Pixel(255, 0, 0, 255), erase: false)
+      for i in 0...20 {
+        d.append(Sample(P(40 + Double(i) * 2, 60), Double(i) / 120, 0.9, P(5, 20), angle))
+      }
+      d.commit()
+      #expect(d.zeroTwistSize == invisible)
+      if invisible {
+        #expect(d.layers == original)
+      } else {
+        #expect(d.planeAt(d.selected)[60 * 120 + 60].x > 0)
+      }
+    }
+  }
+}

@@ -84,6 +84,7 @@ final class PaintStroke {
   }
   var masks = [Int: [UInt8]]()
   var last: (P, Double)?
+  var hasDiameter = false
   var remaining = 0.0, travel = 0.0
   var changed = Set<Int>()
   var lastTime: Double?, filtered: P?, filteredForce = 0.0, tip: P?
@@ -205,6 +206,7 @@ final class PaintStroke {
         let t = max(0, min(1, min(arc, (total ?? .infinity) - arc) / brush.taper))
         d = max(brush.minimum, max(min(1, d), d * t * t * (3 - 2 * t)))
       }
+      if d > 0 { hasDiameter = true }
       remaining = brush.dabInterval(d)
       let alpha = factor(1)
       let flow = factor(2)
@@ -684,7 +686,9 @@ package final class PaintDocument {
   }
   package private(set) var revision = 0, redrawnTiles = 0, strokeTiles = 0
   package private(set) var endpoint: P?
+  package private(set) var zeroTwistSize = false
   package func commit(fullRedraw: Bool = false) {
+    zeroTwistSize = false
     guard let s = stroke else { return }
     if let swipe {
       self.swipe = nil
@@ -696,6 +700,12 @@ package final class PaintDocument {
     s.fullRedraw = fullRedraw
     strokeTiles = s.masks.count
     s.finish(width: width, height: height)
+    if s.last != nil && !s.hasDiameter && s.brush.motion?.drivers.first?.source == 4 {
+      // Don't leave an invisible, selectable path on a vector layer.
+      zeroTwistSize = true
+      cancel()
+      return
+    }
     endpoint = s.last?.0
     redrawnTiles = s.redraw?.count ?? 0
     // The displayed live mask and its committed layer have the same pixels.
