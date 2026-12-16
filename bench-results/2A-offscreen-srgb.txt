@@ -1,0 +1,31 @@
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[2/4] Write swift-version--1AB21518FC5DEDBE.txt
+[4/5] Compiling Core Input.swift
+[5/6] Compiling Studio Bench.swift
+[5/7] Write Objects.LinkFileList
+[6/7] Linking Studio
+Build of product 'Studio' complete! (4.94s)
+2026-12-15 16:20:43.148 Studio[23009:868025] Studio started on Wacom DTH246
+2026-12-15 16:20:43.309 Studio[23009:868025] History 512 MiB peak 39715200 retained 203 dropped 0
+2026-12-15 16:20:43.345 Studio[23009:868025] History 20 MiB peak 20955392 retained 90 dropped 113
+Shell Light passed native layout, command, control, picker and focus checks
+Shell Dark passed native layout, command, control, picker and focus checks
+V4/V5 passed random patch, 90 degrees, 4x blocks and checkerboard at six scales
+Screen capture permission: false
+Deleted full layer history bytes 48513152
+PF6 three layers 256-square ms ["median": 5.31329167279182, "p95": 5.389708334405441, "max": 5.389708334405441] diagonal commit ms 2.2815833290223964 tiles 124
+PF7 full view ms ["median": 0.799624998762738, "p95": 1.2694166653091088, "max": 1.2694166653091088] small updates ms ["max": 1.2267083366168663, "p95": 1.2267083366168663, "median": 0.7387499936157838]
+PF8 Fit fast round means [0.8312456900904212] stats ["p95": 1.367041673802305, "median": 0.7340416705119424, "max": 1.5036249969853088] lift 5.535249998501968 steps 1 redraw 0 of 95
+PF8 Fit fast eraser means [0.6024252878229037] stats ["p95": 0.8335833335877396, "median": 0.6205000026966445, "max": 0.8847916687955149] lift 4.495583329116926 steps 1 redraw 0 of 98
+PF8 Fit figureEight round means [5.594174305103176, 5.7397465276153525, 6.568628471723059, 6.584213193855248] stats ["p95": 7.710291662078816, "max": 9.725083327793982, "median": 6.019041669787839] lift 158.76354166539386 steps 1 redraw 0 of 963
+PF8 Fit figureEight eraser means [3.1466770832291027, 3.122857639027643, 2.966901388572296, 2.945338195301398] stats ["p95": 3.7440833330038004, "max": 4.702124999312218, "median": 3.0248333350755274] lift 69.9934999938705 steps 1 redraw 0 of 1017
+PF8 Fit taper round means [4.554895139032548, 5.592901388323905, 6.439954861586254, 6.477454861184621] stats ["max": 9.129874997597653, "median": 5.887208339117933, "p95": 7.428166660247371] lift 147.85154166747816 steps 1 redraw 115 of 880
+PF8 Fit taper eraser means [2.639143056270162, 2.9001597221698225, 2.785361111818929, 2.6985951384025006] stats ["max": 4.152416666329373, "median": 2.7849583348142914, "p95": 3.42895833455259] lift 68.28954166849144 steps 1 redraw 115 of 880
+PF8 200% fast round means [0.4813060340579952] stats ["max": 0.761958333896473, "p95": 0.720500000170432, "median": 0.44695832912111655] lift 1.4473333285422996 steps 1 redraw 0 of 23
+PF8 200% fast eraser means [0.2984798848046921] stats ["max": 1.0840416653081775, "p95": 0.4219583352096379, "median": 0.26824999804375693] lift 0.8363333326997235 steps 1 redraw 0 of 24
+PF8 200% figureEight round means [2.381747916903502, 2.5242798611240382, 2.968634027395941, 3.0059034727552594] stats ["p95": 6.154499998956453, "max": 7.20875000115484, "median": 0.8368333365069702] lift 29.156333337596152 steps 1 redraw 0 of 160
+PF8 200% figureEight eraser means [1.4195583338732831, 1.2322243055677973, 1.1268145836462888, 1.1351229173063377] stats ["p95": 2.6514999990467913, "max": 3.3061666690628044, "median": 1.481791667174548] lift 10.785916667373385 steps 1 redraw 0 of 161
+V9 own window 300 × 200 pixel mismatches 0 border SIMD4<UInt8>(255, 0, 255, 255)
+Studio passed display-scale, layer, history, keyboard and document checks

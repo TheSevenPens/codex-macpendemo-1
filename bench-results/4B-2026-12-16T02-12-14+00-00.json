@@ -1,0 +1,1728 @@
+{
+  "schema": "pen-bench-result/1",
+  "tool": {
+    "name": "Studio",
+    "version": "1"
+  },
+  "benchmarkVersion": "1",
+  "recordingsVersion": "1",
+  "app": {
+    "project": "codex-macpendemo-1",
+    "stage": "4B"
+  },
+  "startedAt": "2026-12-16T02:12:14+00:00",
+  "trialsAsked": 1,
+  "workloads": [
+    {
+      "id": "fast",
+      "label": "The fast stroke (PF5)",
+      "recording": "fast",
+      "trials": [
+        {
+          "heap": {
+            "after": 251035648,
+            "before": 196673536,
+            "scope": "process peak RSS bytes"
+          },
+          "appWorkReported": true,
+          "segments": [
+            {
+              "intervals": {
+                "p95": 16.838374998769723,
+                "max": 16.90854167100042,
+                "median": 16.679458327416796
+              },
+              "size": 16,
+              "passed": true,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "label": "warm-up",
+              "strokes": [
+                {
+                  "proof": {
+                    "keptFocus": true,
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1
+                  },
+                  "problems": [],
+                  "penUpMs": 9.755916667927522,
+                  "readingsSent": 90,
+                  "stroke": 0
+                }
+              ],
+              "hovers": [],
+              "appWork": {
+                "median": 1.1138333356939256,
+                "p95": 2.0747083326568827,
+                "max": 9.755916667927522,
+                "secondMeans": [
+                  1.1939649623607032
+                ],
+                "reported": true
+              },
+              "seconds": 0.7381598333304282,
+              "failures": [],
+              "warmUp": true,
+              "brush": "Round",
+              "frames": 44
+            },
+            {
+              "label": "fast",
+              "brush": "Round",
+              "frames": 133,
+              "intervals": {
+                "median": 16.680041670042556,
+                "p95": 16.705208334315103,
+                "max": 16.78058333345689
+              },
+              "appWork": {
+                "max": 9.788083327293862,
+                "median": 0.9817916652536951,
+                "p95": 1.9217500012018718,
+                "secondMeans": [
+                  0.9753613385179111,
+                  1.0949125005330036,
+                  1.1733090268535307
+                ],
+                "reported": true
+              },
+              "size": 16,
+              "warmUp": false,
+              "seconds": 2.2144377500007977,
+              "failures": [],
+              "passed": true,
+              "strokes": [
+                {
+                  "problems": [],
+                  "readingsSent": 90,
+                  "proof": {
+                    "keptFocus": true,
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1
+                  },
+                  "penUpMs": 6.719208329741377,
+                  "stroke": 0
+                },
+                {
+                  "proof": {
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "active": true
+                  },
+                  "problems": [],
+                  "stroke": 1,
+                  "readingsSent": 90,
+                  "penUpMs": 8.14304166851798
+                },
+                {
+                  "stroke": 2,
+                  "readingsSent": 90,
+                  "penUpMs": 9.788083327293862,
+                  "proof": {
+                    "active": true,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "late": {
+                "frames": [],
+                "count": 0
+              }
+            }
+          ],
+          "passed": true,
+          "failures": [],
+          "revisionReported": true,
+          "trial": 1
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "slowLight",
+      "label": "A slow, light stroke",
+      "recording": "slowLight",
+      "trials": [
+        {
+          "passed": true,
+          "appWorkReported": true,
+          "trial": 1,
+          "heap": {
+            "before": 195018752,
+            "after": 252657664,
+            "scope": "process peak RSS bytes"
+          },
+          "failures": [],
+          "revisionReported": true,
+          "segments": [
+            {
+              "brush": "Round",
+              "failures": [],
+              "warmUp": true,
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "seconds": 0.7380484166642418,
+              "label": "warm-up",
+              "frames": 44,
+              "intervals": {
+                "p95": 16.702666667697486,
+                "max": 16.718541672162246,
+                "median": 16.68108333251439
+              },
+              "appWork": {
+                "median": 1.1061249970225617,
+                "reported": true,
+                "p95": 1.9686666637426242,
+                "max": 11.117249996459577,
+                "secondMeans": [
+                  1.0645814390128097
+                ]
+              },
+              "size": 16,
+              "strokes": [
+                {
+                  "penUpMs": 11.117249996459577,
+                  "readingsSent": 90,
+                  "problems": [],
+                  "stroke": 0,
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "revisionStep": 1
+                  }
+                }
+              ],
+              "hovers": [],
+              "passed": true
+            },
+            {
+              "passed": true,
+              "failures": [],
+              "intervals": {
+                "median": 16.68108333251439,
+                "p95": 16.70337499672314,
+                "max": 16.84608333016513
+              },
+              "brush": "Round",
+              "seconds": 5.464088458327751,
+              "strokes": [
+                {
+                  "readingsSent": 1246,
+                  "stroke": 0,
+                  "proof": {
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "problems": [],
+                  "penUpMs": 8.7340416648658
+                }
+              ],
+              "warmUp": false,
+              "size": 16,
+              "frames": 327,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "appWork": {
+                "reported": true,
+                "p95": 1.0560416703810915,
+                "median": 0.48762500227894634,
+                "secondMeans": [
+                  0.3636413933489792,
+                  0.4726479170737245,
+                  0.48939861068599083,
+                  0.4598229165518812,
+                  0.48292569457165274,
+                  0.6070000000853235
+                ],
+                "max": 8.7340416648658
+              },
+              "hovers": [],
+              "label": "slowLight"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "loops",
+      "label": "Four hand-drawn loops",
+      "recording": "loops",
+      "trials": [
+        {
+          "revisionReported": true,
+          "failures": [],
+          "segments": [
+            {
+              "strokes": [
+                {
+                  "readingsSent": 90,
+                  "problems": [],
+                  "stroke": 0,
+                  "proof": {
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "active": true
+                  },
+                  "penUpMs": 10.80141666898271
+                }
+              ],
+              "hovers": [],
+              "frames": 44,
+              "brush": "Round",
+              "seconds": 0.737264374998631,
+              "failures": [],
+              "warmUp": true,
+              "passed": true,
+              "size": 16,
+              "intervals": {
+                "p95": 16.69608333031647,
+                "max": 16.90716666780645,
+                "median": 16.681749999406748
+              },
+              "appWork": {
+                "reported": true,
+                "secondMeans": [
+                  1.0140748108824482
+                ],
+                "median": 1.00058333191555,
+                "max": 10.80141666898271,
+                "p95": 1.470249997510109
+              },
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "label": "warm-up"
+            },
+            {
+              "intervals": {
+                "p95": 16.702958339010365,
+                "median": 16.68045833503129,
+                "max": 16.92604166601086
+              },
+              "strokes": [
+                {
+                  "readingsSent": 422,
+                  "stroke": 0,
+                  "penUpMs": 8.5144583354122,
+                  "proof": {
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "problems": []
+                },
+                {
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "revisionStep": 1
+                  },
+                  "readingsSent": 358,
+                  "penUpMs": 9.282166669436265,
+                  "stroke": 1,
+                  "problems": []
+                },
+                {
+                  "penUpMs": 9.050958331499714,
+                  "readingsSent": 356,
+                  "stroke": 2,
+                  "proof": {
+                    "keptFocus": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "active": true
+                  },
+                  "problems": []
+                },
+                {
+                  "problems": [],
+                  "readingsSent": 426,
+                  "penUpMs": 9.855666663497686,
+                  "proof": {
+                    "active": true,
+                    "keptFocus": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true
+                  },
+                  "stroke": 3
+                }
+              ],
+              "warmUp": false,
+              "size": 16,
+              "brush": "Round",
+              "failures": [],
+              "seconds": 7.534995624999283,
+              "appWork": {
+                "reported": true,
+                "median": 0.7310833316296339,
+                "secondMeans": [
+                  0.42650204907614186,
+                  0.6015638886310626,
+                  0.6253243061413135,
+                  0.7106402787030675,
+                  0.9421124999789754,
+                  0.7557182203311379,
+                  0.6234215274162125,
+                  0.8079045707540166
+                ],
+                "max": 9.855666663497686,
+                "p95": 1.4514583308482543
+              },
+              "hovers": [],
+              "passed": true,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "frames": 451,
+              "label": "loops"
+            }
+          ],
+          "trial": 1,
+          "heap": {
+            "after": 252116992,
+            "before": 195100672,
+            "scope": "process peak RSS bytes"
+          },
+          "appWorkReported": true,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "largestFit",
+      "label": "Every brush at its largest size, figure 8, at Fit (PF8)",
+      "recording": "figureEight",
+      "trials": [
+        {
+          "appWorkReported": true,
+          "failures": [],
+          "segments": [
+            {
+              "size": 300,
+              "brush": "Round",
+              "hovers": [],
+              "passed": true,
+              "failures": [],
+              "frames": 44,
+              "seconds": 0.7384293333307141,
+              "strokes": [
+                {
+                  "readingsSent": 90,
+                  "problems": [],
+                  "stroke": 0,
+                  "penUpMs": 12.061208333761897,
+                  "proof": {
+                    "active": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true
+                  }
+                }
+              ],
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "warmUp": true,
+              "intervals": {
+                "max": 17.300208332017064,
+                "p95": 16.72008333116537,
+                "median": 16.679874999681488
+              },
+              "appWork": {
+                "reported": true,
+                "secondMeans": [
+                  2.3322168567987815
+                ],
+                "p95": 4.316875005315524,
+                "max": 12.061208333761897,
+                "median": 2.432958332065027
+              },
+              "label": "warm-up"
+            },
+            {
+              "passed": true,
+              "label": "largestFit",
+              "brush": "Round",
+              "appWork": {
+                "max": 16.09466666559456,
+                "p95": 4.491666666581295,
+                "median": 3.299999996670522,
+                "secondMeans": [
+                  3.020241802899915,
+                  3.4696333334674514,
+                  3.170771527705559,
+                  3.2891805554148354,
+                  2.7566011901529106
+                ],
+                "reported": true
+              },
+              "frames": 255,
+              "strokes": [
+                {
+                  "penUpMs": 16.09466666559456,
+                  "proof": {
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "active": true,
+                    "endedOnPenUp": true
+                  },
+                  "stroke": 0,
+                  "problems": [],
+                  "readingsSent": 961
+                }
+              ],
+              "seconds": 4.254138458330999,
+              "failures": [],
+              "intervals": {
+                "max": 19.508541670802515,
+                "p95": 16.70479166932637,
+                "median": 16.6805833359831
+              },
+              "size": 300,
+              "warmUp": false,
+              "hovers": [],
+              "late": {
+                "count": 0,
+                "frames": []
+              }
+            },
+            {
+              "label": "largestFit",
+              "size": 300,
+              "brush": "Airbrush",
+              "intervals": {
+                "p95": 16.714541663532145,
+                "median": 16.680208333127666,
+                "max": 16.759291669586673
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "penUpMs": 9.164083334326278,
+                  "readingsSent": 961,
+                  "proof": {
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "problems": []
+                }
+              ],
+              "frames": 255,
+              "hovers": [],
+              "warmUp": false,
+              "appWork": {
+                "median": 4.714666669315193,
+                "secondMeans": [
+                  4.346663934215865,
+                  4.644859722247929,
+                  4.819084028228342,
+                  4.907077082680189,
+                  3.0445357141226332
+                ],
+                "reported": true,
+                "max": 9.164083334326278,
+                "p95": 6.047000002581626
+              },
+              "passed": true,
+              "seconds": 4.258446333333268,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "failures": []
+            },
+            {
+              "size": 300,
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 961,
+                  "problems": [],
+                  "proof": {
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "active": true,
+                    "keptFocus": true
+                  },
+                  "penUpMs": 14.093541663896758
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "warmUp": false,
+              "label": "largestFit",
+              "seconds": 4.253004625003086,
+              "frames": 255,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "intervals": {
+                "p95": 16.70775000093272,
+                "median": 16.67954166623531,
+                "max": 16.823500001919456
+              },
+              "appWork": {
+                "secondMeans": [
+                  5.636386111048826,
+                  6.235279166745992,
+                  6.3648631942972616,
+                  6.526817360766775,
+                  3.9159749993511164
+                ],
+                "median": 6.1150416659074835,
+                "reported": true,
+                "p95": 8.514375003869645,
+                "max": 14.093541663896758
+              },
+              "failures": [],
+              "brush": "Pencil"
+            },
+            {
+              "label": "largestFit",
+              "warmUp": false,
+              "size": 300,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "failures": [],
+              "intervals": {
+                "median": 16.6812499955995,
+                "p95": 16.70274999924004,
+                "max": 16.742250001698267
+              },
+              "brush": "Smudge",
+              "passed": true,
+              "seconds": 4.257217375001346,
+              "hovers": [],
+              "appWork": {
+                "median": 4.817916669708211,
+                "p95": 6.419124998501502,
+                "reported": true,
+                "secondMeans": [
+                  4.603310792323309,
+                  4.585793750205387,
+                  4.913027083239285,
+                  4.750588983277616,
+                  2.8116694438116006
+                ],
+                "max": 9.76887500291923
+              },
+              "strokes": [
+                {
+                  "proof": {
+                    "active": true,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1
+                  },
+                  "problems": [],
+                  "readingsSent": 961,
+                  "stroke": 0,
+                  "penUpMs": 4.420333338202909
+                }
+              ],
+              "frames": 255
+            },
+            {
+              "strokes": [
+                {
+                  "problems": [],
+                  "stroke": 0,
+                  "penUpMs": 4.255708336131647,
+                  "proof": {
+                    "revisionStep": 1,
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "keptFocus": true
+                  },
+                  "readingsSent": 961
+                }
+              ],
+              "size": 300,
+              "brush": "Blender",
+              "frames": 255,
+              "appWork": {
+                "reported": true,
+                "max": 11.416791669034865,
+                "p95": 6.580083332664799,
+                "median": 4.669875001127366,
+                "secondMeans": [
+                  4.570438524662349,
+                  5.021628471998459,
+                  4.7414062502260395,
+                  4.381218927214909,
+                  2.726947222739303
+                ]
+              },
+              "hovers": [],
+              "passed": true,
+              "failures": [],
+              "label": "largestFit",
+              "intervals": {
+                "p95": 16.723875000025146,
+                "max": 16.7707500004326,
+                "median": 16.680791668477468
+              },
+              "warmUp": false,
+              "seconds": 4.2576548750002985,
+              "late": {
+                "frames": [],
+                "count": 0
+              }
+            },
+            {
+              "brush": "Eraser",
+              "frames": 255,
+              "hovers": [],
+              "passed": true,
+              "size": 300,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "appWork": {
+                "reported": true,
+                "p95": 4.5941666612634435,
+                "median": 3.471583331702277,
+                "max": 10.567958335741423,
+                "secondMeans": [
+                  3.3114084702693156,
+                  3.404321327684171,
+                  3.43880277784289,
+                  3.6033104165350474,
+                  2.3020555551435486
+                ]
+              },
+              "strokes": [
+                {
+                  "penUpMs": 10.567958335741423,
+                  "proof": {
+                    "active": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true
+                  },
+                  "readingsSent": 961,
+                  "problems": [],
+                  "stroke": 0
+                }
+              ],
+              "intervals": {
+                "p95": 16.707083334040362,
+                "median": 16.68029166467022,
+                "max": 16.87179166765418
+              },
+              "warmUp": false,
+              "seconds": 4.255759958337876,
+              "label": "largestFit",
+              "failures": []
+            }
+          ],
+          "heap": {
+            "after": 332382208,
+            "before": 194985984,
+            "scope": "process peak RSS bytes"
+          },
+          "passed": true,
+          "trial": 1,
+          "revisionReported": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "largest200",
+      "label": "Every brush at its largest size, figure 8, at 200% (PF8)",
+      "recording": "figureEight",
+      "trials": [
+        {
+          "segments": [
+            {
+              "passed": true,
+              "warmUp": true,
+              "appWork": {
+                "secondMeans": [
+                  0.9900748106949984
+                ],
+                "max": 10.44062500295695,
+                "median": 0.4141249955864623,
+                "reported": true,
+                "p95": 2.756166664767079
+              },
+              "frames": 44,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "seconds": 0.7383373333359486,
+              "brush": "Round",
+              "hovers": [],
+              "failures": [],
+              "strokes": [
+                {
+                  "penUpMs": 10.44062500295695,
+                  "readingsSent": 90,
+                  "proof": {
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "stroke": 0,
+                  "problems": []
+                }
+              ],
+              "intervals": {
+                "median": 16.68049999716459,
+                "p95": 16.702208333299495,
+                "max": 16.70445833588019
+              },
+              "label": "warm-up",
+              "size": 300
+            },
+            {
+              "size": 300,
+              "seconds": 4.254115999996429,
+              "failures": [],
+              "label": "largest200",
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "brush": "Round",
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 961,
+                  "penUpMs": 11.037708332878537,
+                  "proof": {
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "problems": []
+                }
+              ],
+              "intervals": {
+                "p95": 16.708166665921453,
+                "max": 16.86712499940768,
+                "median": 16.68104167038109
+              },
+              "frames": 255,
+              "hovers": [],
+              "appWork": {
+                "p95": 4.12625000171829,
+                "reported": true,
+                "median": 0.43920833559241146,
+                "secondMeans": [
+                  0.8750327870671515,
+                  1.1951930554156813,
+                  1.1303659721306758,
+                  1.208165277178826,
+                  1.5239821425763824
+                ],
+                "max": 11.037708332878537
+              },
+              "passed": true,
+              "warmUp": false
+            },
+            {
+              "passed": true,
+              "seconds": 4.254351166673587,
+              "appWork": {
+                "p95": 8.663708336825948,
+                "median": 0.377874996047467,
+                "secondMeans": [
+                  1.6020846998769422,
+                  1.9321125004353235,
+                  2.2334020834629578,
+                  2.0925888891118425,
+                  1.7089345232566953
+                ],
+                "reported": true,
+                "max": 10.602041671518236
+              },
+              "warmUp": false,
+              "frames": 255,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "label": "largest200",
+              "intervals": {
+                "p95": 16.702875000191852,
+                "median": 16.68012500158511,
+                "max": 16.751916664361488
+              },
+              "strokes": [
+                {
+                  "readingsSent": 961,
+                  "proof": {
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true,
+                    "active": true
+                  },
+                  "problems": [],
+                  "penUpMs": 7.13079166598618,
+                  "stroke": 0
+                }
+              ],
+              "failures": [],
+              "hovers": [],
+              "size": 300,
+              "brush": "Airbrush"
+            },
+            {
+              "label": "largest200",
+              "frames": 255,
+              "size": 300,
+              "failures": [],
+              "strokes": [
+                {
+                  "readingsSent": 961,
+                  "proof": {
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "active": true
+                  },
+                  "problems": [],
+                  "stroke": 0,
+                  "penUpMs": 7.634916670212988
+                }
+              ],
+              "hovers": [],
+              "warmUp": false,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "brush": "Pencil",
+              "seconds": 4.254692791670095,
+              "passed": true,
+              "intervals": {
+                "p95": 16.7033750039991,
+                "median": 16.681125001923647,
+                "max": 16.734833327063825
+              },
+              "appWork": {
+                "median": 1.1012500035576522,
+                "max": 12.649374999455176,
+                "reported": true,
+                "p95": 10.822791664395481,
+                "secondMeans": [
+                  2.8712629779770618,
+                  2.8299736110056983,
+                  2.9926319445318463,
+                  3.2983093221091777,
+                  2.0846972222595164
+                ]
+              }
+            },
+            {
+              "failures": [],
+              "size": 300,
+              "seconds": 4.255610708336462,
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "penUpMs": 5.054999994172249,
+                  "proof": {
+                    "endedOnPenUp": true,
+                    "active": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": [],
+                  "readingsSent": 961
+                }
+              ],
+              "label": "largest200",
+              "intervals": {
+                "median": 16.680583328707144,
+                "p95": 16.719333332730457,
+                "max": 16.98404166381806
+              },
+              "appWork": {
+                "max": 7.888874999480322,
+                "secondMeans": [
+                  1.0243131937992682,
+                  1.1733423609257443,
+                  1.4981076389328034,
+                  1.5408493054565042,
+                  1.2596944434335455
+                ],
+                "reported": true,
+                "p95": 6.727125000907108,
+                "median": 0.45274999865796417
+              },
+              "passed": true,
+              "brush": "Smudge",
+              "hovers": [],
+              "warmUp": false,
+              "frames": 255,
+              "late": {
+                "frames": [],
+                "count": 0
+              }
+            },
+            {
+              "frames": 255,
+              "brush": "Blender",
+              "appWork": {
+                "p95": 7.131416663469281,
+                "secondMeans": [
+                  1.4591557380493319,
+                  1.5214972219837364,
+                  1.3363298616847412,
+                  1.5434597230826814,
+                  1.494708333276711
+                ],
+                "reported": true,
+                "max": 8.225083329307381,
+                "median": 0.4125833365833387
+              },
+              "failures": [],
+              "warmUp": false,
+              "passed": true,
+              "strokes": [
+                {
+                  "penUpMs": 8.225083329307381,
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "stroke": 0,
+                  "readingsSent": 961,
+                  "problems": []
+                }
+              ],
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "label": "largest200",
+              "hovers": [],
+              "seconds": 4.2542144583349,
+              "size": 300,
+              "intervals": {
+                "max": 16.89283333689673,
+                "median": 16.67858333530603,
+                "p95": 16.714458339265548
+              }
+            },
+            {
+              "intervals": {
+                "p95": 16.705458336218726,
+                "max": 16.865500001586042,
+                "median": 16.680124994309153
+              },
+              "failures": [],
+              "strokes": [
+                {
+                  "readingsSent": 961,
+                  "proof": {
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "active": true,
+                    "revisionStep": 1
+                  },
+                  "penUpMs": 4.664541665988509,
+                  "problems": [],
+                  "stroke": 0
+                }
+              ],
+              "warmUp": false,
+              "brush": "Eraser",
+              "passed": true,
+              "appWork": {
+                "median": 0.4392916671349667,
+                "p95": 3.7100833287695423,
+                "reported": true,
+                "max": 4.974083334673196,
+                "secondMeans": [
+                  0.9452172134693743,
+                  0.8887394070694365,
+                  1.1865138892365696,
+                  0.9080340273309654,
+                  0.8777805555534238
+                ]
+              },
+              "size": 300,
+              "label": "largest200",
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "seconds": 4.2540848333374015,
+              "hovers": [],
+              "frames": 255
+            }
+          ],
+          "appWorkReported": true,
+          "passed": true,
+          "heap": {
+            "before": 194592768,
+            "after": 251101184,
+            "scope": "process peak RSS bytes"
+          },
+          "failures": [],
+          "trial": 1,
+          "revisionReported": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "afterSwitch",
+      "label": "The first stroke after switching brush",
+      "recording": "fast",
+      "trials": [
+        {
+          "failures": [],
+          "revisionReported": true,
+          "appWorkReported": true,
+          "trial": 1,
+          "passed": true,
+          "heap": {
+            "scope": "process peak RSS bytes",
+            "after": 251346944,
+            "before": 194920448
+          },
+          "segments": [
+            {
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "failures": [],
+              "frames": 44,
+              "appWork": {
+                "secondMeans": [
+                  1.0507821971259546
+                ],
+                "max": 10.85600000078557,
+                "p95": 1.777458339347504,
+                "reported": true,
+                "median": 0.9201249995385297
+              },
+              "hovers": [],
+              "intervals": {
+                "p95": 16.699624997272622,
+                "max": 16.707374998077285,
+                "median": 16.681666667864192
+              },
+              "brush": "Round",
+              "seconds": 0.7381499166658614,
+              "warmUp": true,
+              "size": 16,
+              "passed": true,
+              "strokes": [
+                {
+                  "readingsSent": 90,
+                  "penUpMs": 10.85600000078557,
+                  "stroke": 0,
+                  "proof": {
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "active": true,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "label": "warm-up"
+            },
+            {
+              "label": "afterSwitch",
+              "seconds": 0.7475717083361815,
+              "passed": true,
+              "warmUp": false,
+              "firstIntervals": [
+                16.70324999577133,
+                16.67375000397442,
+                16.66704166564159,
+                16.68891666486161,
+                16.672291669237893,
+                16.680041662766598,
+                16.682041670719627,
+                16.682666668202728,
+                16.67795833054697,
+                16.682375004165806,
+                16.6613333276473,
+                16.696541671990417,
+                16.670083328790497,
+                16.682583336660173,
+                16.6747083349037
+              ],
+              "hovers": [],
+              "brush": "Airbrush",
+              "size": 80,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "appWork": {
+                "max": 9.58537500264356,
+                "median": 1.9400000019231811,
+                "secondMeans": [
+                  2.0956074078437976
+                ],
+                "p95": 5.576958334131632,
+                "reported": true
+              },
+              "intervals": {
+                "p95": 16.69558333378518,
+                "max": 16.70324999577133,
+                "median": 16.680083332175855
+              },
+              "failures": [],
+              "strokes": [
+                {
+                  "readingsSent": 90,
+                  "stroke": 0,
+                  "penUpMs": 9.58537500264356,
+                  "proof": {
+                    "endedOnPenUp": true,
+                    "active": true,
+                    "keptFocus": true,
+                    "revisionStep": 1
+                  },
+                  "problems": []
+                }
+              ],
+              "frames": 45
+            },
+            {
+              "brush": "Round",
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "seconds": 0.7469399583351333,
+              "intervals": {
+                "p95": 16.700541666068602,
+                "median": 16.680708329658955,
+                "max": 16.708708331862
+              },
+              "firstIntervals": [
+                16.708708331862,
+                16.663791669998318,
+                16.685083333868533,
+                16.664083326759282,
+                16.675333339662757,
+                16.685916663846,
+                16.67608333082171,
+                16.68495833291672,
+                16.683624999132007,
+                16.685083333868533,
+                16.67237500078045,
+                16.68200000131037,
+                16.679916669090744,
+                16.687208335497417,
+                16.674458333000075
+              ],
+              "warmUp": false,
+              "strokes": [
+                {
+                  "problems": [],
+                  "readingsSent": 90,
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "stroke": 0,
+                  "penUpMs": 11.912041671166662
+                }
+              ],
+              "passed": true,
+              "failures": [],
+              "label": "afterSwitch",
+              "hovers": [],
+              "appWork": {
+                "p95": 2.0193749951431528,
+                "median": 1.3003333369852044,
+                "max": 11.912041671166662,
+                "secondMeans": [
+                  1.4301950752930928
+                ],
+                "reported": true
+              },
+              "frames": 44,
+              "size": 16
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "sustained",
+      "label": "A sustained minute: drawing and hovering in turn",
+      "recording": "long",
+      "trials": [
+        {
+          "appWorkReported": true,
+          "revisionReported": true,
+          "passed": true,
+          "segments": [
+            {
+              "label": "warm-up",
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "hovers": [],
+              "warmUp": true,
+              "intervals": {
+                "median": 16.67954166623531,
+                "p95": 16.705666668713093,
+                "max": 16.77012499567354
+              },
+              "frames": 44,
+              "brush": "Round",
+              "size": 16,
+              "appWork": {
+                "p95": 1.8702916640904732,
+                "median": 1.103500006138347,
+                "secondMeans": [
+                  1.1636410986697725
+                ],
+                "reported": true,
+                "max": 11.56858333706623
+              },
+              "passed": true,
+              "failures": [],
+              "seconds": 0.7375180000017281,
+              "strokes": [
+                {
+                  "readingsSent": 90,
+                  "penUpMs": 11.56858333706623,
+                  "stroke": 0,
+                  "proof": {
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "active": true
+                  },
+                  "problems": []
+                }
+              ]
+            },
+            {
+              "warmUp": false,
+              "intervals": {
+                "median": 16.680666667525657,
+                "p95": 16.712833334167954,
+                "p99": 16.74562499829335,
+                "max": 16.857958333275747
+              },
+              "appWork": {
+                "max": 9.599416662240401,
+                "secondMeans": [
+                  0.43658196704736985,
+                  0.6510937500327904,
+                  0.6318611115906,
+                  0.5865395836735843,
+                  0.58086388889933,
+                  0.6245451974899555,
+                  0.6231756952426318,
+                  0.5197756947988333,
+                  0.7252902775993183,
+                  0.5334124996200748,
+                  0.8449000015389174
+                ],
+                "reported": true,
+                "median": 0.5777500045951456,
+                "p95": 1.487250003265217,
+                "p99": 1.8201666680397466
+              },
+              "brush": "Round",
+              "seconds": 10.170668500002648,
+              "frames": 610,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "size": 16,
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "problems": [],
+                  "penUpMs": 9.599416662240401,
+                  "readingsSent": 1602,
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  }
+                },
+                {
+                  "readingsSent": 711,
+                  "proof": {
+                    "keptFocus": true,
+                    "active": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true
+                  },
+                  "problems": [],
+                  "penUpMs": 8.409624999330845,
+                  "stroke": 1
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "label": "draw 1",
+              "failures": []
+            },
+            {
+              "seconds": 10.001459958330088,
+              "appWork": {
+                "p95": 0.5413333346950822,
+                "max": 0.6547083321493119,
+                "median": 0.2926250017480925,
+                "secondMeans": [
+                  0.25943263911661535,
+                  0.2872888881635542,
+                  0.22531597242050339,
+                  0.24557013869828856,
+                  0.23564861148770433,
+                  0.25904513883385033,
+                  0.23876874984125607,
+                  0.24159027731608754,
+                  0.2007868048773768,
+                  0.2098305082299857
+                ],
+                "reported": true
+              },
+              "frames": 599,
+              "strokes": [],
+              "failures": [],
+              "size": 16,
+              "passed": true,
+              "label": "hover 1",
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "hovers": [
+                {
+                  "revisionStep": 0,
+                  "seconds": 10.001092458333005
+                }
+              ],
+              "intervals": {
+                "median": 16.6806249981164,
+                "p95": 16.704583336832002,
+                "max": 16.76904166379245
+              },
+              "warmUp": false,
+              "brush": "Round"
+            },
+            {
+              "warmUp": false,
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "failures": [],
+              "passed": true,
+              "intervals": {
+                "max": 16.804666665848345,
+                "median": 16.680708329658955,
+                "p95": 16.70354166708421,
+                "p99": 16.725416666304227
+              },
+              "appWork": {
+                "p99": 1.7402916710125282,
+                "secondMeans": [
+                  0.521124317215328,
+                  0.5424687496997649,
+                  0.671115971878559,
+                  0.6418465283786645,
+                  0.5272666669043247,
+                  0.6302736115079218,
+                  0.6751145840098616,
+                  0.5912819443134746,
+                  0.7412451387305433,
+                  0.7126270826120162,
+                  0.9178333332076565
+                ],
+                "reported": true,
+                "max": 10.204583333688788,
+                "median": 0.7314583344850689,
+                "p95": 1.5112916662474163
+              },
+              "strokes": [
+                {
+                  "problems": [],
+                  "readingsSent": 1602,
+                  "stroke": 0,
+                  "penUpMs": 10.204583333688788,
+                  "proof": {
+                    "revisionStep": 1,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "active": true
+                  }
+                },
+                {
+                  "problems": [],
+                  "readingsSent": 711,
+                  "stroke": 1,
+                  "penUpMs": 8.212374996219296,
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  }
+                }
+              ],
+              "size": 16,
+              "label": "draw 2",
+              "frames": 610,
+              "hovers": [],
+              "brush": "Round",
+              "seconds": 10.169240166665986
+            },
+            {
+              "seconds": 10.001574375004566,
+              "hovers": [
+                {
+                  "seconds": 10.001123583337176,
+                  "revisionStep": 0
+                }
+              ],
+              "frames": 599,
+              "label": "hover 2",
+              "appWork": {
+                "p95": 0.5319166666595265,
+                "max": 0.7484166635549627,
+                "secondMeans": [
+                  0.23912978165336413,
+                  0.256322222048766,
+                  0.23090347203833517,
+                  0.2152930551043634,
+                  0.24266944443904018,
+                  0.22621468975804587,
+                  0.25451527787178446,
+                  0.26426180471996,
+                  0.24118194487527944,
+                  0.2534964681263634
+                ],
+                "reported": true,
+                "median": 0.3166666647302918
+              },
+              "failures": [],
+              "brush": "Round",
+              "passed": true,
+              "warmUp": false,
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "strokes": [],
+              "intervals": {
+                "median": 16.680833330610767,
+                "p95": 16.707249997125473,
+                "max": 16.991958327707835
+              },
+              "size": 16
+            },
+            {
+              "appWork": {
+                "p99": 1.7189166610478424,
+                "reported": true,
+                "p95": 1.4973750003264286,
+                "median": 0.46320832916535437,
+                "secondMeans": [
+                  0.5334344255732235,
+                  0.6020923608351344,
+                  0.57784861116185,
+                  0.5676298608401945,
+                  0.5352638894692063,
+                  0.5711555552503947,
+                  0.6548631943587679,
+                  0.3225874998558235,
+                  0.6421777773842526,
+                  0.6422513884899672,
+                  0.8990185192993118
+                ],
+                "max": 10.721999999077525
+              },
+              "passed": true,
+              "seconds": 10.169925499998499,
+              "size": 16,
+              "brush": "Round",
+              "warmUp": false,
+              "hovers": [],
+              "frames": 610,
+              "label": "draw 3",
+              "intervals": {
+                "p99": 16.72895833326038,
+                "p95": 16.700916668924037,
+                "median": 16.680333334079478,
+                "max": 16.7760833282955
+              },
+              "failures": [],
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "strokes": [
+                {
+                  "problems": [],
+                  "stroke": 0,
+                  "readingsSent": 1602,
+                  "proof": {
+                    "active": true,
+                    "revisionStep": 1,
+                    "endedOnPenUp": true,
+                    "keptFocus": true
+                  },
+                  "penUpMs": 10.721999999077525
+                },
+                {
+                  "penUpMs": 8.032791665755212,
+                  "stroke": 1,
+                  "readingsSent": 711,
+                  "proof": {
+                    "active": true,
+                    "keptFocus": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1
+                  },
+                  "problems": []
+                }
+              ]
+            },
+            {
+              "hovers": [
+                {
+                  "seconds": 10.001170250005089,
+                  "revisionStep": 0
+                }
+              ],
+              "size": 16,
+              "frames": 600,
+              "failures": [],
+              "passed": true,
+              "strokes": [],
+              "late": {
+                "frames": [],
+                "count": 0
+              },
+              "intervals": {
+                "median": 16.680833337886725,
+                "p95": 16.707333335943986,
+                "p99": 16.7554583385936,
+                "max": 16.845791666128207
+              },
+              "brush": "Round",
+              "appWork": {
+                "max": 0.6984166611800902,
+                "p95": 0.5390416627051309,
+                "median": 0.28120833303546533,
+                "p99": 0.5742083376389928,
+                "secondMeans": [
+                  0.30139071013316604,
+                  0.2834715277761764,
+                  0.2051784723638169,
+                  0.21619166691380087,
+                  0.2282930558673494,
+                  0.21472013928966285,
+                  0.2377722231661513,
+                  0.2458618051605299,
+                  0.2523104173936493,
+                  0.24377824938402243
+                ],
+                "reported": true
+              },
+              "label": "hover 3",
+              "warmUp": false,
+              "seconds": 10.001721125001495
+            }
+          ],
+          "failures": [],
+          "trial": 1,
+          "heap": {
+            "before": 195067904,
+            "scope": "process peak RSS bytes",
+            "after": 252624896
+          }
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "setup": {
+    "power": "not reported",
+    "window": {
+      "height": 800,
+      "width": 1240
+    },
+    "buildType": "Release",
+    "inputPath": "Canvas.send, in-process",
+    "os": {
+      "name": "macOS",
+      "version": "Version 27.2.1 (Build 26B131)"
+    },
+    "framework": {
+      "headless": false,
+      "name": "AppKit",
+      "version": "NSAppKitVersion(rawValue: 2775.2)"
+    },
+    "graphics": {
+      "backend": "Metal",
+      "vendor": "Apple M4 Pro",
+      "driver": "not reported separately"
+    },
+    "gpuKind": "integrated",
+    "refresh": {
+      "source": "median 90 idle view link callbacks",
+      "hz": 59.94814485764378,
+      "periodMs": 16.68108333251439
+    },
+    "display": "Wacom DTH246",
+    "displayScale": 1,
+    "presentation": "callback starts, not scanout. Metal 3 sync on transaction off"
+  },
+  "endedAt": "2026-12-16T02:14:34+00:00"
+}

@@ -42,3 +42,43 @@ Automated checks passed. Seven confirmed tilt and rotation on the Cintiq. Other 
 [Checks and limitations](STAGE1.md) · [Automated runner](run-checks.sh) · [Performance](PERFORMANCE.md) · [Spec](https://github.com/TheSevenPens/devnotes/blob/dc55a6572796baa0312613b188d98682723e1634/docs/build-a-pen-web-app/specs/stage-1-pen-tester.md)
 
 Additional reading in the pinned guide, under docs/build-a-pen-web-app. Reviewed stage-1-pen-tester, checklist, 6-live-input, performance, the applicable check tables for Layers 0–5, and implementation-order. No other implementation used.
+
+## [Stage 2A · Studio](stage-2a/README.md)
+
+Use `./mac studio` for the native AppKit window, `./mac studio --gallery` for the control gallery and `./mac studio --selftest` for unattended checks. Build a standalone copy with `./mac bundle`. The 2A engine checkpoint at 995da7b continues from the Stage 1 working tree. The Mac shell was built locally at Seven’s request because the pinned guide supplied only web and Windows implementations. It reads the pinned shell JSON files unchanged. Shell and canvas regression checks passed. Full qualification remains open. Physical testing waits until after 2B.
+
+## [Stage 2B · Painting](stage-2b/README.md)
+
+Run `./mac paint` for the editor, `./mac paint --selftest` for functional checks and `./mac paint --selftest --stress` for accelerated workload measurements. Use `./mac painting-bundle` to package the local app. Studio remains available separately.
+
+Painting exports a flat PNG. Closing loses the layer stack and history. Touch input, blend modes, layer groups, masks, selections, transforms and fill are unavailable. [Performance results](PERFORMANCE.md) are separate from the [combined pen session](PEN-SESSION.md).
+
+## [Stage 3A · Depth](stage-3a/README.md)
+
+Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`. The signed local app is `.build/Depth.app`. The previous Painting configuration remains available. See the [combined pen session](PEN-SESSION.md).
+
+## [Stage 3B · Brushes](stage-3b/README.md)
+
+Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --stress`. See the [combined pen session](PEN-SESSION.md).
+
+## [Stage 3C · Selections](stage-3c/README.md)
+
+Use `./mac selections` for the current editor, `./mac selections --selftest` for the native workflow or `./mac selections --selftest --stress` for 4000 × 3000 timings. Build the standalone local app with `./mac selections-bundle`. The other configurations remain available separately.
+
+Stage 3 paints on one target at a time and has no touch gestures. Applying a transform clips pixels beyond the canvas, even if they were visible while dragging. PNG export flattens the artwork. Closing discards the editable layer stack, masks and undo history.
+
+## [Stage 4A · Tabs](stage-4a/README.md)
+
+Use `./mac tabs`, `./mac tabs-bundle` or `./mac tabs --selftest`. Command-N creates documents and Command-W closes a tab. Export PNG before closing this configuration.
+
+## [Stage 4B · Documents](stage-4b/README.md)
+
+Launch the current editor with `./mac documents`, package it with `./mac documents-bundle`, or run `./mac documents --selftest`. Command-O opens OpenRaster, PNG, JPEG and WebP files. Command-S writes editable OpenRaster. Use Help → Storage for local recovery information. Opening external files can clip pixels outside the page. Other apps may show simplified layers. Selections and history are session-only.
+
+## [Stage 5A · Vectors](stage-5a/README.md)
+
+Use `./mac vectors`, `./mac vectors-bundle`, or `./mac vectors --selftest`. The vector eraser follows center lines. See the [combined pen session](PEN-SESSION.md).
+
+## [Stage 5B · Editing](stage-5b/README.md)
+
+Use `./mac editing` for the latest painter, `./mac editing-bundle` for Editing.app or `./mac editing --selftest` for the automated workflow. Choose a vector layer before using Object or Control point.

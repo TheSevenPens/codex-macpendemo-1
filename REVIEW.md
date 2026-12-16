@@ -46,3 +46,37 @@ The functional checks passed, including cancellation, 30 partial versus full bac
 ## Is a Mac pen library worthwhile?
 
 Build a small AppKit adapter first. It should centralize coalescing policy, event carrier selection, tool identity and proximity, axis validity, timestamps, coordinate conversion, cancellation and diagnostic recording. Keep the guided participant experience and replay fixtures portable. The measured peaks of 120/s, 180/s and 232/s make a raw HID replacement premature. Revisit it if simultaneous, permissioned hardware and AppKit captures reveal missing samples or useful axes. Avoid requiring Input Monitoring for ordinary painting.
+
+## Stage 3 review on the Mac
+
+Depth added compositing and editable masks, Brushes added wet sampling and dynamics, and Selections combines those systems with clipping, region editing and transforms. Each configuration is still launchable. A shared byte mask lets the fill search cross unselected corridors while restricting its writes to selected islands. Wet deposition and dry brush coverage obey that same boundary.
+
+Three checks changed the implementation. Repeated quarter turns moved odd boxes because a fresh half-pixel tie always rounded up. The transform history now carries the previous corner when it remains a nearest corner. A deliberate broken forward flip initially passed the output tests because resampling uses the inverse mapping. The new test also checks transformed handle positions. The large fill check found and fixed a faint canvas border. See [timings and measurement limitations](PERFORMANCE.md#selections-on-wacom-dth246).
+
+The scripted workflow covers mirrored and rotated views and six zoom settings. Trusted physical input, hardware latency, the full five-trial gates and final artist review are outstanding. No completion tags were created. The [guided pen session](probe/GUIDED-SESSION.md) should stay on the mapped Cintiq. Seven completed these painting workflows in the [final Cintiq session](PEN-SESSION.md). Keep eraser checks skippable for pens without an eraser.
+
+## Stage 4 review on the Mac
+
+The Tabs checkpoint is e79acc6. The Documents build adds editable local files. A unique token follows every committed step through undo, redo and branches. A save captures its token and a copy-on-write document on the main thread. A serial worker encodes the captured layers. On success, the saved token advances even if the artist has moved elsewhere in history. The native test holds the worker until another stroke has landed, reads back the disk copy, then checks that undo clears the dot.
+
+On first testing, a recovery path appeared under both /var and /private/var on macOS. The test now resolves these aliases. A small paste destination also exposed premature cropping. The floating source now has its own dimensions, so off-page marks can be moved back before Apply.
+
+The reader preserves unknown layer data and checks fallback CRCs. A changed fallback for a future layer opens as an additional hidden pixel layer. A future layer may have a negative offset, so the original PNG needs its original coordinates even though the local preview has already been cropped. Plain pixel layers use the edited fallback when it has changed externally.
+
+### Interoperability
+
+Python's ZIP reader and the system unzip tool accepted the native writer's output. The separate fixture tests a deflated archive created without the Swift writer. Two Krita command-line attempts, one with a temporary profile, blocked in macOS security-scoped bookmark resolution during Krita startup. Neither produced a converted image. No conclusion about the appearance in Krita follows from these tests. No existing Krita documents or preferences were changed by the test harness.
+
+Seven checked transfer across documents, painting during save and reopening an editable file. A restart and interrupted-session recovery remain outside that physical session. The earlier five-trial performance and trusted-input qualifications remain separate. No stage completion tags were added.
+
+## Stage 5 · Vector layers and editing
+
+The two native launch modes share a painter, file reader and writer. Vectors captures the actual brush marks with a pressure-aware fitted path. Editing adds shapes, object selection and style, control points, endpoint joins and path-based reference fills. A layer's OpenRaster picture lets a reader display it without interpreting the private stroke data. The fallback conflict test preserves an external edit separately. Cross-engine editable interchange remains unverified.
+
+The most useful guide distinction was the difference between visible paint and a center line. The same distinction drives intersection cuts, joining, and fill barriers. For reproducible tests, specify which boundary pixels a diagonal must occupy, the expected behavior of expansion near mixed pixel and vector boundaries, and how far a dab may stretch after editing. The first version preserved a fixed number of dabs when a path stretched. That exposed gaps. The revised editor recalculates spacing from the edited curve while keeping the captured marks on untouched segments. It repaints the layer during a point drag, even though unaffected marks retain their values.
+
+The [timing results](PERFORMANCE.md) cover the requested 500-stroke restyle and a CPU preview exercise. They leave display latency and the five-trial gate open. The automated checks exercise selected guide cases. They do not establish complete conformance to every VS, VE or ED example.
+
+### Final Cintiq session
+
+The [20 operator checks](PEN-SESSION.md) cover painting through high-zoom vector editing. Brush Settings and group dragging were corrected and retested during the session. Temporary eraser routing, Connect feedback and curve-preserving simplification passed automated checks and a later Cintiq retest using Drag to connect. Seven also verified the nine panel and rendering revisions. The Object tool still needs a clearer indication that Simplify requires a selected stroke.

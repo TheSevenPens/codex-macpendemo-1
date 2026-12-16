@@ -19,7 +19,7 @@ root = Path(__file__).resolve().parent
 (root / ".cache").mkdir(exist_ok=True)
 with TemporaryDirectory(dir=root / ".cache") as folder:
     work = Path(folder)
-    for name in ["stage-0", "stage-1", "test", "shared", "shell"]:
+    for name in ["stage-5a","stage-5b","stage-4a","stage-4b","stage-3c","stage-3b", "stage-3a", "stage-0", "stage-2b", "stage-1", "stage-2a", "test", "shared", "shell"]:
         shutil.copytree(root / name, work / name)
     for name in ["Package.swift", "mac"]:
         shutil.copy2(root / name, work / name)
