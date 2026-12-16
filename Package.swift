@@ -13,5 +13,6 @@ let package = Package(
       name: "Studio", dependencies: ["Core", "MacShell", "Artwork"], path: "stage-2a",
       exclude: ["README.md"]),
     .testTarget(name: "DepthChecks", dependencies: ["Core", "Artwork"], path:"stage-3a", exclude:["README.md"]),
+    .testTarget(name: "MotionChecks", dependencies: ["Core"], path:"stage-3b", exclude:["README.md"]),
     .testTarget(name: "Checks", dependencies: ["Core", "Artwork"], path: "test"),
   ], swiftLanguageModes: [.v5])

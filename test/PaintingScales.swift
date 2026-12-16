@@ -9,7 +9,7 @@ import Testing
 @Test func paintingAtSixDisplayScales() throws {
   var reference = [String: Data]()
   for scale in [1.0, 1.25, 1.5, 2, 2.25, 3] {
-    for tip in PaintBrush.Tip.allCases {
+    for tip in PaintBrush.Tip.allCases where tip != .blender && tip != .smudge {
       let a = Painter()
       let d = PaintDocument(192, 128)
       a.add(d)

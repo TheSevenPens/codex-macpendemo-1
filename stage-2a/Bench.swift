@@ -238,7 +238,10 @@ struct Frame { let start: Double, ms: Double, work: Double }
       }
     } else if item["brush"] as? String == "each" {
       parts.append(await segment(id, strokes))
-      for name in painting ? ["Airbrush", "Pencil", "Eraser"] : ["Eraser"] {
+      for name in brushes
+        ? ["Airbrush", "Pencil", "Smudge", "Blender", "Eraser"]
+        : painting ? ["Airbrush", "Pencil", "Eraser"] : ["Eraser"]
+      {
         studio.setValue("brush.current", name, .end)
         studio.setValue("size", "300", .end)
         studio.shell.refresh()

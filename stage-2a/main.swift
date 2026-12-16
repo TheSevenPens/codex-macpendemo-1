@@ -29,6 +29,7 @@ func hexString(_ p: Pixel) -> String {
     }
     model.choose("Round")
   }
+  var output = 0
   var layerOnly = false
   func maskImage(_ index: Int) -> NSImage {
     NSImage(
@@ -53,6 +54,12 @@ func hexString(_ p: Pixel) -> String {
       d.loadPixels(
         Array(repeating: Pixel(82, 102, 134, 255), count: 260 * 88), width: 260, height: 88)
     }
+    if model.brush.wet && !erase {
+      let base = (0..<260 * 88).map {
+        $0 % 260 < 130 ? Pixel(198, 46, 87, 255) : Pixel(61, 103, 205, 255)
+      }
+      d.loadPixels(base, width: 260, height: 88)
+    }
     var brush = model.brush
     let scale = min(1, 48 / max(1, brush.size))
     brush.size *= scale
@@ -62,6 +69,12 @@ func hexString(_ p: Pixel) -> String {
       var s = raw
       s.p += P(6, 7)
       s.pressure = 0.03 + 0.97 * Double(index) / Double(max(1, previewStroke.count - 1))
+      if brushes {
+        let t = Double(index) / Double(max(1, previewStroke.count - 1))
+        s.tilt = P(60 * sin(t * 6.28), 40 * cos(t * 6.28))
+        s.twist = 360 * t
+        s.time = t * 0.2 + t * t * 1.5
+      }
       d.append(s)
     }
     d.commit()
@@ -77,6 +90,7 @@ func hexString(_ p: Pixel) -> String {
     model.eraser.smoothing = 1
     model.eraser.amount = 10
     model.eraser.pressureMode = 1
+    if brushes { loadMotion() }
     if painting && !testing && !measuring { restoreBrushes(from: .standard) }
     shell = Shell(self, test: testing || measuring)
     NSEvent.addLocalMonitorForEvents(matching: .tabletProximity) { [weak self] e in
@@ -182,6 +196,7 @@ func hexString(_ p: Pixel) -> String {
     s.values["flow"] = 100 * b.flow
     s.values["rate"] = b.rate
     s.values["spray"] = b.spray ? 1 : 0
+    if brushes { motionSnapshot(&s) }
     s.values["zoom"] = v.zoom * surface.scale
     let flip = (v.mirror ? " · Mirror H" : "") + (v.vertical ? " · Mirror V" : "")
     let memory = String(format: "%.1f MB", Double(doc.historyBytes) / 1e6)
@@ -291,6 +306,7 @@ func hexString(_ p: Pixel) -> String {
         changingBrush = true
       }
     }
+    if brushes && motionSetting(key, n) { return }
     let i = Int(value) ?? 0
     switch key {
     case "brush.current":

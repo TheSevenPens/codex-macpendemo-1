@@ -8,6 +8,8 @@ final class Canvas: NSView {
   var link: CADisplayLink?
   var scale = 1.0, oldSize = P.zero, pan = false, drag: P?, owner: Int?
   var picking = false
+  var movingAxis = false
+  let axes = CAShapeLayer()
   var previousTime: Double?
   var tools = [Int: Bool](), samples = [(Core.Phase, Sample)]()
   var center: P { P(bounds.midX, bounds.midY) }
@@ -18,6 +20,13 @@ final class Canvas: NSView {
     super.init(frame: frame)
     wantsLayer = true
     layer?.addSublayer(display.layer)
+    if brushes {
+      axes.strokeColor = NSColor.systemTeal.cgColor
+      axes.fillColor = nil
+      axes.lineDashPattern = [6, 4]
+      axes.lineWidth = 1.5
+      layer?.addSublayer(axes)
+    }
   }
   required init?(coder: NSCoder) { fatalError() }
   override func viewDidMoveToWindow() {
@@ -75,6 +84,7 @@ final class Canvas: NSView {
     let begin = CACurrentMediaTime()
     drain()
     if painting && doc.tick(begin) { display.pending = true }
+    if brushes && display.pending { drawGuides() }
     if bounds.width > 0 { display.render(doc, scale) }
     bench?.frame(begin, CACurrentMediaTime() - begin)
   }
@@ -114,6 +124,7 @@ final class Canvas: NSView {
     samples.removeAll()
     doc.cancel()
     owner = nil
+    movingAxis = false
     picking = false
     drag = nil
     display.pending = true
@@ -140,6 +151,17 @@ final class Canvas: NSView {
       tablet
       ? (!lift && (pressure > 0 || e.buttonMask.rawValue & 1 != 0))
       : e.type == .leftMouseDown || e.type == .leftMouseDragged
+    if brushes && doc.guides.symmetry != 0 && owner == nil && !pan {
+      let v = p - doc.view.screen(origin)
+      if movingAxis || (contact && hypot(v.x, v.y) < 11) {
+        movingAxis = contact
+        if contact {
+          doc.guides.center = doc.view.doc(p)
+          drawGuides()
+        }
+        return
+      }
+    }
     if let start = drag {
       if contact {
         doc.view.pan += p - start

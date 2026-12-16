@@ -56,3 +56,7 @@ Painting exports a flat PNG. Closing loses the layer stack and history. Touch in
 ## [Stage 3A · Depth](stage-3a/README.md)
 
 Run `./mac depth`, `./mac depth --selftest` or `./mac depth --selftest --stress`. The signed local app is `.build/Depth.app`. The previous Painting configuration remains available. Real-pen qualification is pending.
+
+## [Stage 3B · Brushes](stage-3b/README.md)
+
+Use `./mac brushes`, `./mac brushes --selftest` or `./mac brushes --selftest --stress`. Pen qualification is pending.

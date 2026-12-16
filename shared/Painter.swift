@@ -6,8 +6,12 @@ package struct PaintBrush: Codable, Equatable {
     case pencil = "Pencil"
     case airbrush = "Airbrush"
     case eraser = "Eraser"
+    case smudge = "Smudge"
+    case blender = "Blender"
   }
   package var tip = Tip.round
+  package var motion: Motion?
+  package var wet: Bool { tip == .smudge || tip == .blender }
   package var hardness = 1.0, grain = 0.45, flow = 0.05, rate = 60.0, spray = false, antialias = 2
 
   package var size = 16.0, opacity = 1.0, low = 0.0, high = 1.0, bend = 0.0, minimum = 0.0
@@ -50,8 +54,12 @@ final class PaintStroke {
   }
   // Cache only the unflattened layer result. Paper, lower layers and layer
   // opacity must never enter a history tile. A new dab invalidates its tile.
+  var wet: WetStroke?
+  var guides = Guides(), signals = Signals(), seed: UInt32 = 1
+  var stringPoint: P?
   private var rendered = [Int: Tile]()
   func resolved(_ id: Int, _ old: Tile?, _ mask: [UInt8], _ locked: Bool) -> Tile {
+    if let moved = wet?.live[id] { return moved }
     if let ready = rendered[id] { return ready }
     var tile = old ?? Tile(repeating: .zero, count: area)
     if old == nil && !locked {
@@ -76,7 +84,7 @@ final class PaintStroke {
   var remaining = 0.0, travel = 0.0
   var changed = Set<Int>()
   var lastTime: Double?, filtered: P?, filteredForce = 0.0, tip: P?
-  var points = [(P, Double, P, Bool)]()
+  var points = [(P, Double, P, Bool, Signals)]()
   var nib = P(0, 1), clockTime: Double?, clockRemainder = 0.0
   func tick(_ time: Double, width: Int, height: Int) -> Bool {
     guard brush.tip == .airbrush, brush.spray, let last else { return false }
@@ -95,7 +103,16 @@ final class PaintStroke {
   func receive(_ sample: Sample, view: ViewMap, width: Int, height: Int) {
     let f = sample.kind == "mouse" ? 1 : sample.pressure ?? 0
     guard f > 0, sample.p.x.isFinite, sample.p.y.isFinite else { return }
-    let p = view.doc(sample.p)
+    let raw = view.doc(sample.p)
+    var p = raw
+    if guides.string > 0 {
+      let start = stringPoint ?? p
+      let v = p - start
+      let dist = hypot(v.x, v.y)
+      let slack = guides.string / view.zoom
+      p = dist <= slack ? start : p - v * (slack / dist)
+      stringPoint = p
+    }
     if brush.tip == .pencil {
       if let orientation = view.documentSample(sample).orientation {
         nib = P(orientation.x * .pi / 180, 1 + 2 * cos(orientation.y * .pi / 180))
@@ -104,6 +121,7 @@ final class PaintStroke {
       }
     }
     let dt = max(0, sample.time - (lastTime ?? sample.time))
+    if brush.motion != nil { signals.update(sample, view, dt) }
     func gain(_ ms: Double, _ amount: Double) -> Double {
       if lastTime == nil || amount == 0 { return 1 }
       return 1 - exp(-dt / (ms * 0.001 * pow(amount / 100, 1.6)))
@@ -114,7 +132,7 @@ final class PaintStroke {
     filteredForce +=
       (f - filteredForce) * (brush.pressureMode == 1 ? gain(120, brush.pressureAmount) : 1)
     lastTime = sample.time
-    tip = p
+    tip = guides.string > 0 && guides.catchUp ? raw : p
     if brush.smoothing == 2 {
       let v = p - previous
       let length = hypot(v.x, v.y)
@@ -137,13 +155,17 @@ final class PaintStroke {
     // earlier dabs into those tiles preserves crossings with the stroke body.
     let limit = travel - brush.taper
     var tail = Set(lastCoverage.compactMap { $0.value >= limit ? $0.key : nil })
-    if fullRedraw { tail = Set(masks.keys) }
+    if fullRedraw || wet != nil { tail = Set(masks.keys) }
+    seed = 1
+    wet?.live.removeAll()
+    wet?.pickups.removeAll()
     redraw = tail
     changed.formUnion(tail)
     for id in tail { masks[id] = nil }
     last = nil
     travel = 0
-    for (p, f, axis, spray) in path {
+    for (p, f, axis, spray, signal) in path {
+      signals = signal
       nib = axis
       append(p, f, width: width, height: height, spray: spray)
     }
@@ -155,16 +177,59 @@ final class PaintStroke {
   }
   func append(_ point: P, _ force: Double, width: Int, height: Int, spray: Bool = false) {
     if brush.endTaper && brush.taper > 0 && total == nil {
-      points.append((point, force, nib, spray))
+      points.append((point, force, nib, spray, signals))
     }
     func dab(_ p: P, _ pressure: Double, _ distance: Double = 0) {
+      let fx = brush.motion
+      seed = 1_664_525 &* seed &+ 1_013_904_223
+      let random = Double(seed) / Double(UInt32.max)
+      func factor(_ index: Int) -> Double {
+        guard let fx else { return 1 }
+        return signals.output(fx.drivers[index], pressure, random)
+      }
       var d = brush.diameter(pressure)
+      if fx != nil {
+        let driven = brush.size * factor(0)
+        d = driven > 0 ? max(brush.minimum, driven) : 0
+      }
       if brush.taper > 0 && d > 0 {
         let arc = travel + distance
         let t = max(0, min(1, min(arc, (total ?? .infinity) - arc) / brush.taper))
         d = max(brush.minimum, max(min(1, d), d * t * t * (3 - 2 * t)))
       }
-      remaining = max(0.5, d * 0.15)
+      remaining = max(0.5, d * (fx?.spacing ?? 0.15))
+      let alpha = factor(1)
+      let flow = factor(2)
+      var angle = nib.x
+      var pos = p
+      if let fx {
+        angle += fx.angle * .pi / 180
+        if fx.angleMode == 1 { angle += signals.direction }
+        if fx.angleMode == 2 { angle += signals.bearing * 2 * Double.pi }
+        if fx.drivers[3].source != 0 { angle += factor(3) * 2 * Double.pi }
+        pos +=
+          P(-sin(signals.direction), cos(signals.direction))
+          * ((random * 2 - 1) * fx.scatter * factor(4))
+      }
+      let origin = guides.center ?? P(Double(width) / 2, Double(height) / 2)
+      let copies = guides.transforms(pos, angle, origin)
+      for (copy, pose) in copies.enumerated() {
+        if let wet, let fx {
+          wet.dab(
+            self, copy, pose.0, d / 2, fx.strength * factor(5) * alpha * brush.opacity, pose.1,
+            pose.2, fx)
+        } else {
+          stamp(pose.0, d, distance, pose.1, pose.2, alpha, flow)
+        }
+      }
+    }
+    func stamp(
+      _ p: P, _ d: Double, _ distance: Double, _ angle: Double, _ flip: Double, _ alpha: Double,
+      _ flow: Double
+    ) {
+      let fx = brush.motion
+      let shape = fx?.shape ?? 0
+      let image = shape > 0 ? Tips.images[shape - 1] : nil
       guard d > 0 else { return }
       let pencil = brush.tip == .pencil
       let air = brush.tip == .airbrush
@@ -172,8 +237,8 @@ final class PaintStroke {
       let aa = pencil || air ? 1.0 : [0.0, 0.5, 1, 2][brush.antialias]
       let radius = d / 2
       let r = radius + aa / 2
-      let c = cos(nib.x)
-      let s = sin(nib.x)
+      let c = cos(angle)
+      let s = sin(angle)
       // Project the two ellipse axes, including the antialias fringe.
       let rx = pencil ? r * hypot(nib.y * c, s) : r
       let ry = pencil ? r * hypot(nib.y * s, c) : r
@@ -201,14 +266,20 @@ final class PaintStroke {
               for x in max(left, tx * edge)..<min(right, (tx + 1) * edge) {
                 let dx = Double(x) + 0.5 - center.x
                 let dy = Double(y) + 0.5 - center.y
-                let u = pencil ? (dx * c + dy * s) / nib.y : dx
-                let v = pencil ? dy * c - dx * s : dy
+                let u = pencil || image != nil ? (dx * c + dy * s) / nib.y : dx
+                let v = pencil || image != nil ? flip * (dy * c - dx * s) : dy
                 let squared = u * u + v * v
                 guard squared <= (radius + aa / 2) * (radius + aa / 2) else { continue }
                 let dist = sqrt(squared)
                 var a = aa == 0 ? 1 : min(1, (radius - dist) / aa + 0.5)
                 if soften > 0 { a *= min(1, max(0, (radius - dist) / (soften * radius))) }
-                if pencil {
+                if let fx {
+                  a *=
+                    alpha * Tips.coverage(image, u / radius, v / radius)
+                    * Tips.texture(x, y, fx.texture, fx.textureScale)
+                  if !air { a *= flow }
+                }
+                if pencil && fx == nil {
                   var hash = UInt32(truncatingIfNeeded: x &* 0x9e37_79b1 ^ y &* 0x85eb_ca77)
                   hash = (hash ^ (hash >> 16)) &* 0x7feb_352d
                   a *= 1 - brush.grain * Double(hash >> 24) / 255
@@ -216,7 +287,9 @@ final class PaintStroke {
                 guard a > 0 else { continue }
 
                 let i = y % edge * edge + x % edge
-                if air { a = Double(mask[i]) / 255 + (1 - Double(mask[i]) / 255) * a * brush.flow }
+                if air {
+                  a = Double(mask[i]) / 255 + (1 - Double(mask[i]) / 255) * a * brush.flow * flow
+                }
                 let value = UInt8((min(1, a) * 255).rounded())
                 mask[i] = max(mask[i], value)
               }
@@ -327,6 +400,7 @@ package final class PaintDocument {
   package let width: Int, height: Int, budget: Int
   package var view = ViewMap()
   package private(set) var layers = (1...3).map { Layer(name: "Layer \($0)") }, selected = 1
+  package var guides = Guides()
   var stroke: PaintStroke?
   var advanced = false
   package var onMask = false
@@ -360,6 +434,11 @@ package final class PaintDocument {
     maskStroke = onMask && layers[selected].mask != nil
     prefix.removeAll()
     stroke = PaintStroke(brush, color, erase)
+    stroke?.guides = guides
+    if brush.wet && !erase && !maskStroke {
+      advanced = true
+      stroke?.wet = WetStroke(self)
+    }
   }
   package func tick(_ time: Double) -> Bool {
     stroke?.tick(time, width: width, height: height) ?? false
@@ -622,6 +701,8 @@ package final class Painter {
   package var pencil = PaintBrush(tip: .pencil, size: 8, smoothing: 1, pressureMode: 1, amount: 15)
   package var airbrush = PaintBrush(
     tip: .airbrush, size: 80, smoothing: 1, pressureMode: 1, amount: 10)
+  package var smudge = PaintBrush(tip: .smudge, motion: Motion(), size: 48)
+  package var blender = PaintBrush(tip: .blender, motion: Motion(), size: 48)
   package var selectedTip = PaintBrush.Tip.round, eraseWithBrush = false
   package func choose(_ name: String) {
     guard let tip = PaintBrush.Tip(rawValue: name) else { return }
@@ -632,6 +713,8 @@ package final class Painter {
     get {
       if erasing { return eraser }
       switch selectedTip {
+      case .smudge: return smudge
+      case .blender: return blender
       case .airbrush: return airbrush
       case .pencil: return pencil
       default: return round
@@ -643,6 +726,8 @@ package final class Painter {
         return
       }
       switch selectedTip {
+      case .smudge: smudge = newValue
+      case .blender: blender = newValue
       case .airbrush: airbrush = newValue
       case .pencil: pencil = newValue
       default: round = newValue

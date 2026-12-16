@@ -127,8 +127,33 @@ package struct Snapshot {
         Setting("Grain", "grain", 0, 100, "%"),
       ]
     }
-    settings[5].popup.toolTip = "Position smoothing"
-    settings[7].popup.toolTip = "Pressure smoothing"
+    if brushes {
+      settings.insert(
+        contentsOf: [
+          Setting(
+            "Drive", "output", choices: ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"]),
+          Setting(
+            "Using", "source",
+            choices: [
+              "Fixed", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
+            ]),
+        ], at: 2)
+      settings += [
+        Setting("Strength", "strength", 0, 100, "%"), Setting("Length", "carry", 0, 100, "%"),
+        Setting("Add color", "pigment", 0, 100, "%"), Setting("All layers", "allLayers"),
+        Setting("Tip", "shape", choices: ["Round", "Chisel", "Bristle", "Textured"]),
+        Setting("Follow", "follow", choices: ["Fixed", "Stroke", "Tilt"]),
+        Setting("Angle", "baseAngle", -180, 180, "°"),
+        Setting("Spacing", "spacing", 1, 100, "%"), Setting("Scatter", "scatter", 0, 150, "px"),
+        Setting("Texture", "texture", 0, 100, "%"), Setting("Scale", "textureScale", 1, 32, "px"),
+        Setting("Stabilizer", "string", 0, 150, "px"), Setting("Catch up", "catchUp"),
+        Setting(
+          "Symmetry", "symmetry", choices: ["Off", "Left–right", "Top–bottom", "Both", "Radial"]),
+        Setting("Copies", "spokes", 2, 12),
+      ]
+    }
+    settings[brushes ? 7 : 5].popup.toolTip = "Position smoothing"
+    settings[brushes ? 9 : 7].popup.toolTip = "Pressure smoothing"
     for s in settings + [opacity] {
       (s === opacity ? right : left).addSubview(s)
       let key = s.path

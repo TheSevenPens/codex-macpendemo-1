@@ -20,3 +20,7 @@ Use `./mac paint` or build Painting.app with `./mac painting-bundle`. See [brush
 ## Stage 3A · Depth
 
 Launch with `./mac depth` or package with `./mac depth-bundle`. See [compositing controls and tests](stage-3a/README.md).
+
+## Stage 3B · Brushes
+
+Use `./mac brushes` for [wet brushes, dynamics, stabilizer and symmetry](stage-3b/README.md).

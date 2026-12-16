@@ -11,11 +11,11 @@ spec = json.loads((root/"shell/spec/benchmark.json").read_text())
 def stamp():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 parser = argparse.ArgumentParser()
-parser.add_argument("--stage", choices=["2A", "2B", "3A"], default="2A")
+parser.add_argument("--stage", choices=["2A", "2B", "3A", "3B"], default="2A")
 parser.add_argument("--single", action="store_true", help="Run the one-trial stage check")
 args = parser.parse_args()
 count = spec["trials"]["stage" if args.single else "gate"]
-flags = {"2A": [], "2B": ["--painting"], "3A": ["--depth"]}[args.stage]
+flags = {"2A": [], "2B": ["--painting"], "3A": ["--depth"], "3B": ["--brushes"]}[args.stage]
 report = dict(schema="pen-bench-result/1",tool=dict(name="Studio",version="1"),
     benchmarkVersion=spec["version"],recordingsVersion=spec["recordingsVersion"],
     app=dict(project="codex-macpendemo-1",stage=args.stage),startedAt=stamp(),

@@ -74,12 +74,32 @@ extension Studio {
     func trial(_ name: String, _ mode: String, _ zoom: Double) {
       let d = PaintDocument()
       model.add(d)
-      if depth { buildDepthScene(d) }
+      if depth && !brushes { buildDepthScene(d) }
+      if brushes && mode != "radial" {
+        let half =
+          Array(repeating: Pixel(183, 28, 69, 255), count: 2000)
+          + Array(repeating: Pixel(45, 73, 217, 255), count: 2000)
+        var base = [Pixel]()
+        base.reserveCapacity(12_000_000)
+        for _ in 0..<3000 { base.append(contentsOf: half) }
+        d.loadPixels(base, width: 4000, height: 3000)
+        if mode == "empty" { d.addLayer() }
+      }
       surface.fit()
       if zoom == 2 { d.view.adjust(about: surface.center, scale: scale, zoom: 2) }
       model.choose(name)
-      let big = mode == "max" || mode == "upright" || mode == "still" || mode == "taper"
+      let big =
+        (brushes && mode != "radial") || mode == "max" || mode == "upright" || mode == "still"
+        || mode == "taper"
       model.brush.size = big ? 300 : name == "Pencil" ? 8 : name == "Airbrush" ? 80 : 16
+      if brushes {
+        model.brush.motion?.shape = name == "Round" && big ? 3 : 0
+        model.brush.motion?.visible = mode == "empty" && name == "Smudge"
+        if mode == "radial" {
+          d.guides.symmetry = 4
+          d.guides.copies = 12
+        }
+      }
       model.brush.spray = mode == "still"
       model.brush.endTaper = mode == "taper"
       model.brush.taper = mode == "taper" ? 1000 : 0
@@ -88,7 +108,7 @@ extension Studio {
       var samples = recording(big ? "figureEight" : "fast", [0], surface.center * 2)[0]
       if depth && name == "Eraser" {
         d.begin(PaintBrush.roundTip(300), color: Pixel(50, 80, 180, 255), erase: false)
-        for sample in samples {d.append(sample)}
+        for sample in samples { d.append(sample) }
         d.commit()
       } else if name == "Eraser" || mode == "import" {
         d.importLayer(Array(repeating: Pixel(190, 140, 55, 255), count: 12_000_000), named: "Base")
@@ -105,7 +125,7 @@ extension Studio {
       var warm = 0.0
       var priorOps = 0
       var warmOps = 0
-      if depth {
+      if depth && !brushes {
         let p = Sample(surface.center, 0, 1)
         model.begin(p)
         let t = now()
@@ -137,7 +157,7 @@ extension Studio {
           times.append(frame(end))
         }
       }
-      if depth {
+      if depth && !brushes {
         print(
           "3A setup", setup, "cold tile", cold, "warm tile", warm, "ops", priorOps, warmOps,
           "prefix bytes", d.cacheBytes)
@@ -150,12 +170,22 @@ extension Studio {
       }
       let passed = lift < 150 && means.allSatisfy { $0 < 1000 / 60 } && d.revision == rev + 1
       print(
-        depth ? "3A" : "2B", mode, name, zoom == 2 ? "200%" : "Fit", "seconds", means, "p95",
+        brushes ? "3B" : depth ? "3A" : "2B", mode, name, zoom == 2 ? "200%" : "Fit", "seconds",
+        means, "p95",
         stats(times)["p95"]!,
         "lift", lift, "history", d.revision - rev, "pass", passed)
       precondition(d.revision == rev + 1)
       model.removeTestDocument()
       thumbnails.removeAll()
+    }
+    if brushes {
+      for tip in ["Smudge", "Blender", "Round"] {
+        for z in [1.0, 2.0] {
+          for mode in ["boundary", "empty"] { autoreleasepool { trial(tip, mode, z) } }
+        }
+      }
+      trial("Round", "radial", 1)
+      return
     }
     for tip in ["Round", "Eraser", "Airbrush", "Pencil"] {
       for z in [1.0, 2.0] {

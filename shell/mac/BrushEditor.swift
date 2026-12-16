@@ -51,7 +51,11 @@ final class Curve: Box {
   let title = label(), caption = label("Pressure curve"), open = Button("Settings…") {},
     dismiss = Button("") {}, reset = Button("Reset") {}
   var choices = [Button](), copies = [Setting](), eyes = [Button]()
-  let names = ["Round", "Airbrush", "Pencil", "Eraser", "Paint", "Erase"]
+  let names =
+    ["Round", "Airbrush", "Pencil", "Eraser"] + (brushes ? ["Smudge", "Blender"] : []) + [
+      "Paint", "Erase",
+    ]
+  var toolCount: Int { names.count - 2 }
   var key: String { "studio.promoted." + shell.current.brush }
   var defaults: [String] {
     var paths = ["size", "opacity"]
@@ -82,8 +86,10 @@ final class Curve: Box {
     }
     for (i, name) in names.enumerated() {
       let b = Button("") { [weak self] in
-        self?.shell.set(
-          i < 4 ? "brush.current" : "brush.paintOrErase", i < 4 ? name : name.lowercased(), .end)
+        guard let self else { return }
+        self.shell.set(
+          i < self.toolCount ? "brush.current" : "brush.paintOrErase",
+          i < self.toolCount ? name : name.lowercased(), .end)
       }
       b.toolTip = name + (i == 3 ? " (E)" : i == 0 ? " (B)" : "")
       b.setAccessibilityLabel(b.toolTip)
@@ -117,7 +123,11 @@ final class Curve: Box {
   }
   func applicable(_ path: String) -> Bool {
     switch path {
-    case "grain": return shell.current.brush == "Pencil"
+    case "grain": return !brushes && shell.current.brush == "Pencil"
+    case "strength", "carry", "allLayers":
+      return ["Smudge", "Blender"].contains(shell.current.brush)
+    case "pigment": return shell.current.brush == "Blender"
+    case "spokes": return shell.current.values["symmetry"] == 4
     case "flow", "rate", "spray": return shell.current.brush == "Airbrush"
     case "antialias", "hardness": return ["Round", "Eraser"].contains(shell.current.brush)
     default: return true
@@ -128,11 +138,11 @@ final class Curve: Box {
     let w = leftWidth - 2 * pad
     s.left.place(open, leftWidth - pad - 76, y - header + 2, 76, 24)
     for (i, b) in choices.enumerated() {
-      b.isHidden = !visible || (i >= 4 && s.current.brush == "Eraser")
-      let x = i < 4 ? CGFloat(i) * 34 : w - Double(6 - i) * 28
-      s.left.place(b, pad + x, y, 28, 28)
+      b.isHidden = !visible || (i >= toolCount && s.current.brush == "Eraser")
+      let x = i < toolCount ? CGFloat(i) * 34 : w - Double(names.count - i) * 28
+      s.left.place(b, pad + x, y + (brushes && i >= toolCount ? 32 : 0), 28, 28)
     }
-    if visible { y += 34 }
+    if visible { y += brushes ? 66 : 34 }
     if panel.isHidden { return }
     let width = size("flyoutWidth")
     let h = s.root.bounds.height - strip - bar
@@ -177,7 +187,8 @@ final class Curve: Box {
     s.style(open, false)
     for (i, b) in choices.enumerated() {
       b.image = s.icon(names[i].lowercased())
-      s.style(b, i < 4 ? state.brush == names[i] : (i == 5) == state.eraseWith)
+      s.style(
+        b, i < toolCount ? state.brush == names[i] : (i == names.count - 1) == state.eraseWith)
     }
     if panel.isHidden { return }
     title.stringValue = state.brush.uppercased() + " SETTINGS"
@@ -185,6 +196,11 @@ final class Curve: Box {
       title.stringValue += " · Preview " + String(Int((4800 / size).rounded())) + "%"
     }
     title.textColor = s.color("text")
+    if brushes {
+      let index = Int(state.values["output"] ?? 0)
+      caption.stringValue =
+        ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"][index] + " curve"
+    }
     caption.textColor = s.color("textMuted")
     panel.layer?.backgroundColor = s.color("panelRaised").cgColor
     panel.layer?.borderColor = s.color("border").cgColor

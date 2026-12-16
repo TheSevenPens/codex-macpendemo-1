@@ -4,8 +4,11 @@ import Core
 let tokens = read("tokens.json")
 let commands = read("commands.json")
 let artwork = read("icons.json")
+package let brushes =
+  CommandLine.arguments.contains("--brushes")
+  || Bundle.main.object(forInfoDictionaryKey: "BrushesMode") as? Bool == true
 package let depth =
-  CommandLine.arguments.contains("--depth")
+  brushes || CommandLine.arguments.contains("--depth")
   || Bundle.main.object(forInfoDictionaryKey: "DepthMode") as? Bool == true
 package let painting =
   depth || CommandLine.arguments.contains("--painting")
@@ -179,7 +182,7 @@ final class Setting: Box {
       popup.target = self
       popup.action = #selector(pick)
       place(popup, x, 2, w - x, h)
-    } else if key == "endTaper" || key == "spray" {
+    } else if ["endTaper", "spray", "allLayers", "catchUp"].contains(key) {
       check.target = self
       check.action = #selector(pick)
       place(check, x, 2, 24, h)
@@ -202,7 +205,7 @@ final class Setting: Box {
   required init?(coder: NSCoder) { fatalError() }
   @objc func pick() {
     send(
-      path == "endTaper" || path == "spray"
+      ["endTaper", "spray", "allLayers", "catchUp"].contains(path)
         ? (check.state == .on ? 1 : 0) : Double(popup.indexOfSelectedItem), .end)
   }
   override func layout() {

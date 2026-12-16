@@ -11,3 +11,4 @@ fi
 ./mac studio --selftest
 ./mac paint --selftest
 ./mac depth --selftest
+./mac brushes --selftest

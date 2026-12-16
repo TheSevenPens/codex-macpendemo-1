@@ -74,6 +74,10 @@ package enum Blend: String, CaseIterable {
     if src.w == 0 || strength <= 0 { return base }
     if self == .normal || base.w == 0 {
       if strength == 1 && (src.w == 255 || base.w == 0) { return src }
+      if strength == 1 {
+        let v = SIMD4<UInt16>(truncatingIfNeeded: base) &* UInt16(255 - src.w) &+ 128
+        return src &+ Pixel(truncatingIfNeeded: (v &+ (v &>> 8)) &>> 8)
+      }
       return composite(base, src, strength, erase: false)
     }
     let a = Double(base.w) / 255
