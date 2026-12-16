@@ -121,50 +121,75 @@ extension Shell {
             v.name.intrinsicContentSize.width <= v.name.frame.width + 1,
             "Brush label fits " + v.path)
         }
-        if ["Basics", "Dynamics", "Smoothing"].contains(editor.groups[i].name) {
+        if ["Basics", "Smoothing"].contains(editor.groups[i].name) {
           capture(".cache/group-" + editor.groups[i].name + theme + ".png")
         }
       }
-      editor.tabs[editor.groups.firstIndex { $0.name == "Dynamics" }!].click()
       if brushes {
-        let source = editor.copies.first { $0.path == "source" }!
-        let output = editor.copies.first { $0.path == "output" }!
-        let arrow = editor.mappingArrow
+        editor.tabs[0].click()
+        root.layoutSubtreeIfNeeded()
+        let source = editor.sensor
+        let size = editor.copies[0].dynamics!
         check(
-          !arrow.isHidden && arrow.stringValue == "←" && output.frame.maxX <= arrow.frame.minX
-            && source.frame.minX >= arrow.frame.maxX && source.frame.midY == output.frame.midY,
-          "Characteristic ← Sensor")
-        let sizeBend = editor.curve.bend
-        let old = source.popup.indexOfSelectedItem
-        output.popup.selectItem(at: 3)
-        output.pick()
-        let angleBend = editor.curve.bend
-        let angle = source.popup.indexOfSelectedItem
+          size.title == settings[0].dynamics?.title
+            && !editor.copies.contains { $0.path == "output" }, "Size and dock agree")
+        for (index, path) in editor.properties.enumerated() {
+          let row = settings.first { $0.path == path }!
+          check(
+            row.dynamics != nil
+              && row.dynamics?.title == (current.drivers[index].source == 0 ? "DYN" : "DYN ✓"),
+            "Sensor state " + path)
+        }
+        check(editor.copies.first { $0.path == "hardness" }?.dynamics == nil, "No DYN for hardness")
+        let old = current.drivers[0]
+        size.click()
+        check(
+          !editor.dynamics.isHidden && editor.caption.stringValue == "Size dynamics",
+          "Open size editor")
         source.popup.selectItem(at: 0)
         source.pick()
         check(
-          source.popup.titleOfSelectedItem == "Dynamics off" && current.values["source"] == 0,
-          "Dynamics off keeps the original sensor value")
-        capture(".cache/group-Off" + theme + ".png")
+          source.popup.titleOfSelectedItem == "Dynamics off" && size.title == "DYN"
+            && settings[0].dynamics?.title == "DYN", "Off state")
+        source.popup.selectItem(at: 1)
+        source.pick()
+        check(size.title == "DYN ✓" && settings[0].dynamics?.title == "DYN ✓", "Enabled state")
+        source.popup.selectItem(at: old.source)
+        source.pick()
+        capture(".cache/dyn-Size" + theme + ".png")
+        let opacityButton = editor.copies[1].dynamics!
+        let rect = root.convert(opacityButton.bounds, from: opacityButton)
+        let p = NSPoint(x: rect.midX, y: rect.midY)
+        check(
+          root.hitTest(root.convert(p, to: root.superview)) === opacityButton
+            && !consume(.leftMouseDown, p),
+          "Switch DYN in one click")
+        opacityButton.click()
+        check(
+          current.values["output"] == 1 && editor.caption.stringValue == "Opacity dynamics",
+          "Opacity popup")
+        editor.closeDynamicsButton.click()
+        editor.tabs[editor.groups.firstIndex { $0.name == "Tip & texture" }!].click()
+        root.layoutSubtreeIfNeeded()
+        let angle = current.drivers[3]
+        editor.copies.first { $0.path == "baseAngle" }!.dynamics!.click()
         source.popup.selectItem(at: 3)
         source.pick()
         set("bend", "35", .end)
-        capture(".cache/group-Tilt" + theme + ".png")
-        output.popup.selectItem(at: 0)
-        output.pick()
         check(
-          source.popup.indexOfSelectedItem == old && editor.curve.bend == sizeBend,
-          "Size sensor and curve retained")
-        output.popup.selectItem(at: 3)
-        output.pick()
-        check(
-          source.popup.indexOfSelectedItem == 3 && editor.curve.bend == 0.35,
-          "Angle sensor and curve retained")
-        set("bend", String(angleBend * 100), .end)
-        source.popup.selectItem(at: angle)
+          current.drivers[0] == old && current.drivers[3].source == 3 && editor.curve.bend == 0.35,
+          "Independent sensor and bend")
+        set("bend", String(angle.bend * 100), .end)
+        source.popup.selectItem(at: angle.source)
         source.pick()
-        output.popup.selectItem(at: 0)
-        output.pick()
+        editor.closeDynamics()
+        editor.tabs[0].click()
+        size.click()
+        check(
+          source.popup.indexOfSelectedItem == old.source && editor.curve.bend == old.bend,
+          "Recall size")
+      } else {
+        editor.tabs[editor.groups.firstIndex { $0.name == "Pressure" }!].click()
       }
       let graph = editor.curve
       check(
@@ -172,7 +197,9 @@ extension Shell {
           && graph.frame.width > 100, "T6 preview")
       check(
         !settings.contains { ["low", "high"].contains($0.path) }
-          && editor.copies.contains { $0.path == "bend" && !$0.isHidden },
+          && (brushes
+            ? editor.bend.superview === editor.dynamics
+            : editor.copies.contains { $0.path == "bend" && !$0.isHidden }),
         "Direct endpoints and Bend")
       let initialPreview = editor.previewKey
       graph.lower = false
@@ -185,9 +212,11 @@ extension Shell {
       check(editor.previewKey != upperPreview && graph.low == 0.69, "Lower endpoint preview")
       editor.reset.click()
       check(graph.low == 0 && graph.high == 1 && graph.bend == 0, "Curve reset")
+      editor.closeDynamics()
       let hard = settings.firstIndex { $0.path == "hardness" }!
       editor.tabs[0].click()
-      check(editor.curve.isHidden && !editor.eyes[hard].isHidden, "Basics controls")
+      check(
+        editor.curve.isHiddenOrHasHiddenAncestor && !editor.eyes[hard].isHidden, "Basics controls")
       editor.eyes[hard].click()
       editor.eyes[1].click()
       check(!settings[hard].isHidden && settings[1].isHidden, "promote hardness")
@@ -207,6 +236,27 @@ extension Shell {
       check(
         consume(.leftMouseDown, outside) && editor.panel.isHidden
           && consume(.leftMouseDragged, outside) && consume(.leftMouseUp, outside), "C8 brush")
+      if brushes {
+        root.layoutSubtreeIfNeeded()
+        let dock = settings[0].dynamics!
+        let rect = root.convert(dock.bounds, from: dock)
+        check(
+          root.hitTest(root.convert(NSPoint(x: rect.midX, y: rect.midY), to: root.superview))
+            === dock
+            && dock.frame.minX > settings[0].field.frame.maxX, "DYN beside dock value")
+        dock.click()
+        check(editor.panel.isHidden && !editor.dynamics.isHidden, "Open dynamics from dock")
+        let original = current.drivers[0].source
+        editor.sensor.popup.selectItem(at: original == 0 ? 1 : 0)
+        editor.sensor.pick()
+        check(dock.title == (original == 0 ? "DYN ✓" : "DYN"), "Dock sensor edit")
+        editor.sensor.popup.selectItem(at: original)
+        editor.sensor.pick()
+        capture(".cache/dyn-Dock" + theme + ".png")
+        check(
+          consume(.leftMouseDown, outside) && editor.dynamics.isHidden
+            && consume(.leftMouseUp, outside), "Dismiss dock editor without painting")
+      }
       for i in [1, 2, 3, 0] {
         editor.choices[i].click()
         check(current.brush == editor.names[i], "brush choice")

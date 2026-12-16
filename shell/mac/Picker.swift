@@ -23,6 +23,25 @@ extension Shell {
   }
   func consume(_ type: NSEvent.EventType, _ p: NSPoint) -> Bool {
     if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type) {
+      if brushes && picker.isHidden && type == .leftMouseDown,
+        let button = root.hitTest(root.convert(p, to: root.superview)) as? Button,
+        let row = button.superview as? Setting, row.dynamics === button,
+        button !== editor.anchor
+      {
+        if !editor.panel.isHidden && row.superview === left {
+          editor.close()
+        } else {
+          editor.closeDynamics()
+        }
+        blocking = false
+        return false
+      }
+      if brushes && !editor.dynamics.isHidden {
+        if editor.dynamics.frame.contains(p) { return false }
+        editor.closeDynamics()
+        blocking = true
+        return true
+      }
       if painting && !editor.panel.isHidden && !editor.panel.frame.contains(p) {
         editor.close()
         blocking = true
@@ -35,7 +54,9 @@ extension Shell {
       if [.leftMouseUp, .rightMouseUp, .otherMouseUp].contains(type) { blocking = false }
       return true
     }
-    return type == .tabletPoint && (!picker.isHidden || (painting && !editor.panel.isHidden))
+    return type == .tabletPoint
+      && ((brushes && !editor.dynamics.isHidden) || !picker.isHidden
+        || (painting && !editor.panel.isHidden))
   }
   func positionPicker() {
     let fg = colorTarget != "paper.color"

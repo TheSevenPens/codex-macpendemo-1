@@ -119,7 +119,7 @@ final class Canvas: NSView {
         doc.commit()
         if doc.zeroTwistSize {
           host.shell.message(
-            "Twist gave zero width. Try Size → Pressure."
+            "Twist gave zero width. Size DYN → Pressure."
           )
         }
         finished = true

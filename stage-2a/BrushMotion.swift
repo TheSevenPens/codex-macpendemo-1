@@ -15,6 +15,7 @@ extension Studio {
   }
   func motionSnapshot(_ s: inout Snapshot) {
     guard let m = model.brush.motion else { return }
+    s.drivers = m.drivers
     let driver = m.drivers[output]
     let g = doc.guides
     let fields: [String: Double] = [

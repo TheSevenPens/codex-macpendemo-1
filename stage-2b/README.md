@@ -13,7 +13,7 @@ Launch with `./mac paint` or build the local `.build/Painting.app` with `./mac p
 
 ## Brushes and color
 
-Choose Round, Airbrush, Pencil or Eraser in Brush Options. Airbrush can continue spraying while stationary. Pencil projects tilt through the current view and anchors grain in document coordinates. Settings opens a recorded stroke preview and categories for the current brush. Dynamics contains the pressure curve. Use the eye beside a setting to show it in the dock. The preview has its own temporary document.
+Choose Round, Airbrush, Pencil or Eraser in Brush Options. Airbrush can continue spraying while stationary. Pencil projects tilt through the current view and anchors grain in document coordinates. Settings opens a recorded stroke preview and categories for the current brush. Open Pressure for the curve in Painting, or Size’s DYN button in Brushes and later stages. Use the eye beside a setting to show it in the dock. The preview has its own temporary document.
 
 Use the outer ring for hue and the triangle for saturation and value. The RGB and hex fields edit the same foreground color. Click an empty favorite to store the current color, click a filled one to recall it, drag to reorder or use the context menu to clear it.
 

@@ -5,6 +5,7 @@ package struct Snapshot {
   package var names = [String](), front = 0
   package var regionTool = "", regionNote = ""
   package var nodes = [PaintDocument.Layer](), onMask = false, layerOnly = false
+  package var drivers = [Driver]()
   package var brush = "Round", eraseWith = false
   package var title = "Untitled", dirty = false, width = 0, height = 0, status = "", angle = 0.0,
     fg = "#000000", paper = "#ffffff", paperVisible = true
@@ -148,17 +149,7 @@ package struct Snapshot {
       ]
     }
     if brushes {
-      settings.insert(
-        contentsOf: [
-          Setting(
-            "Aspect", "output",
-            choices: ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"]),
-          Setting(
-            "Sensor", "source",
-            choices: [
-              "Dynamics off", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
-            ]),
-        ], at: 2)
+      settings.removeAll { $0.path == "bend" }
       settings += [
         Setting("Strength", "strength", 0, 100, "%"), Setting("Length", "carry", 0, 100, "%"),
         Setting("Add color", "pigment", 0, 100, "%"), Setting("All layers", "allLayers"),

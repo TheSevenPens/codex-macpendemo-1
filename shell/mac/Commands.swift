@@ -78,6 +78,10 @@ extension Shell {
       window.performClose(nil)
       return true
     }
+    if brushes && !editor.dynamics.isHidden && e.keyCode == 53 {
+      editor.closeDynamics()
+      return true
+    }
     if painting && !editor.panel.isHidden && e.keyCode == 53 {
       editor.close()
       return true

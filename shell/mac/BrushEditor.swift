@@ -63,13 +63,25 @@ final class Curve: Box {
     ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
     ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
-    ("Dynamics", ["output", "source", "bend"]),
+    ("Pressure", ["bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
   var tabs = [Button]()
   var group = 0
   let hint = label("", small: true)
-  let mappingArrow = label("←")
+  let dynamics = Box(), closeDynamicsButton = Button("") {}
+  let sensor = Setting(
+    "Sensor", "source",
+    choices: [
+      "Dynamics off", "Pressure", "Tilt amount", "Tilt direction", "Twist", "Speed", "Random",
+    ])
+  let bend = Setting("Bend", "bend", -100, 100, "%")
+  let curveHint = label("Drag the dots to set limits.", small: true)
+  weak var anchor: Button?
+  var editingBrush = ""
+  // Index in Motion.drivers. Keep the file format independent of the row order.
+  let properties = ["size", "opacity", "flow", "baseAngle", "scatter", "strength"]
+  let propertyNames = ["Size", "Opacity", "Flow", "Tip angle", "Scatter", "Strength"]
   func rows(_ index: Int) -> [Int] {
     groups[index].paths.compactMap { path in
       applicable(path) ? copies.firstIndex { $0.path == path } : nil
@@ -101,8 +113,18 @@ final class Curve: Box {
     s.root.addSubview(panel)
     panel.layer?.borderWidth = 1
     panel.addSubview(scroll)
-    mappingArrow.font = .systemFont(ofSize: 20, weight: .medium)
-    mappingArrow.alignment = .center
+    dynamics.isHidden = true
+    if brushes {
+      dynamics.layer?.cornerRadius = 10
+      dynamics.layer?.borderWidth = 1
+      closeDynamicsButton.toolTip = "Close dynamics"
+      closeDynamicsButton.setAccessibilityLabel(closeDynamicsButton.toolTip)
+      closeDynamicsButton.click = { [weak self] in self?.closeDynamics() }
+      for v in [sensor, bend] {
+        let path = v.path
+        v.send = { [weak self] value, phase in self?.shell.set(path, String(value), phase) }
+      }
+    }
     for (i, section) in groups.enumerated() {
       let b = Button(section.name) { [weak self] in self?.selectGroup(i) }
       b.setAccessibilityLabel(section.name)
@@ -137,7 +159,7 @@ final class Curve: Box {
     }
     curve.send = { [weak self] k, n in self?.shell.set(k, String(n), .end) }
     let labels = [
-      "output": "Characteristic", "amount": "Position amt.", "pressureMode": "Pressure",
+      "amount": "Position amt.", "pressureMode": "Pressure",
       "pressureAmount": "Pressure amt.", "baseAngle": "Tip angle",
     ]
     for source in s.settings {
@@ -147,8 +169,20 @@ final class Curve: Box {
         title, path, source.slider.minValue, source.slider.maxValue, source.unit,
         choices: source.popup.itemTitles)
       duplicate.labelWidth = 90
-      duplicate.stackedMenu = path == "source" || path == "output"
-      if duplicate.stackedMenu { duplicate.popup.toolTip = title }
+      if brushes, let index = properties.firstIndex(of: path) {
+        source.labelWidth = 52
+        duplicate.labelWidth = 62
+        for control in [source, duplicate] {
+          let button = Button("DYN") {}
+          button.font = .systemFont(ofSize: 10, weight: .semibold)
+          button.layer?.cornerRadius = 9
+          button.click = { [weak self, weak button] in
+            if let button { self?.showDynamics(index, button) }
+          }
+          control.dynamics = button
+          control.addSubview(button)
+        }
+      }
       duplicate.send = source.send
       copies.append(duplicate)
       let b = Button("") { [weak self] in
@@ -191,6 +225,7 @@ final class Curve: Box {
       s.left.place(b, pad + x, y + (brushes && i >= toolCount ? 32 : 0), 28, 28)
     }
     if visible { y += brushes ? 66 : 34 }
+    if !dynamics.isHidden { positionDynamics() }
     if panel.isHidden { return }
     let width = size("flyoutWidth")
     let h = s.root.bounds.height - strip - bar
@@ -208,8 +243,10 @@ final class Curve: Box {
       tab.toolTip = indices.map { copies[$0].name.stringValue }.joined(separator: ", ")
       tab.setAccessibilityValue(i == group ? 1 : 0)
       s.style(tab, i == group)
+      let lastSingle = i == tabs.count - 1 && count % 2 == 0
       panel.place(
-        tab, pad + CGFloat(count % 2) * (tabWidth + gap), 124 + CGFloat(count / 2) * 34, tabWidth,
+        tab, pad + CGFloat(count % 2) * (tabWidth + gap), 124 + CGFloat(count / 2) * 34,
+        lastSingle ? width - 2 * pad : tabWidth,
         30)
       count += 1
     }
@@ -224,26 +261,13 @@ final class Curve: Box {
     panel.place(scroll, 1, scrollY, width - 2, max(0, h - scrollY - 1))
     let indices = rows(group)
     let graph = groups[group].paths.contains("bend")
-    for v in [curve as NSView, caption, reset] { v.isHidden = !graph }
+    if !brushes { for v in [curve as NSView, caption, reset] { v.isHidden = !graph } }
     for (i, v) in copies.enumerated() {
       v.isHidden = !indices.contains(i)
       eyes[i].isHidden = v.isHidden
     }
     var top: CGFloat = 0
-    mappingArrow.isHidden = !graph || !brushes
-    if !mappingArrow.isHidden {
-      let arrowWidth: CGFloat = 28
-      let menuWidth = (width - 2 * pad - 2 - arrowWidth) / 2
-      mappingArrow.textColor = s.color("text")
-      content.place(mappingArrow, pad + menuWidth, 25, arrowWidth, 26)
-      for i in indices where copies[i].stackedMenu {
-        let x = copies[i].path == "output" ? pad : pad + menuWidth + arrowWidth
-        content.place(copies[i], x, 0, menuWidth, 54)
-        content.place(eyes[i], x + menuWidth - 24, 0, 24, 24)
-      }
-      top = 58
-    }
-    for i in indices where !copies[i].stackedMenu {
+    for i in indices {
       let v = copies[i]
       if v.path == "bend" {
         content.place(caption, pad, top + 9, 160, 18)
@@ -269,6 +293,7 @@ final class Curve: Box {
     shell.layout()
   }
   func close() {
+    closeDynamics()
     panel.isHidden = true
     shell.window.makeFirstResponder(open)
   }
@@ -288,18 +313,14 @@ final class Curve: Box {
           ? names[i] == "Eraser"
           : i < toolCount ? state.brush == names[i] : (i == names.count - 1) == state.eraseWith)
     }
-    if panel.isHidden { return }
+    if brushes { refreshDynamics() }
+    if panel.isHidden && dynamics.isHidden { return }
     title.stringValue = state.brush.uppercased() + " SETTINGS"
     if let size = state.values["size"], size > 48 {
       title.stringValue += " · Preview " + String(Int((4800 / size).rounded())) + "%"
     }
     title.textColor = s.color("text")
-    if brushes {
-      let index = Int(state.values["output"] ?? 0)
-      caption.stringValue =
-        ["Size", "Opacity", "Flow", "Angle", "Scatter", "Strength"][index] + " curve"
-    }
-    caption.textColor = s.color("textMuted")
+    caption.textColor = s.color(brushes ? "text" : "textMuted")
     panel.layer?.backgroundColor = s.color("panelRaised").cgColor
     panel.layer?.borderColor = s.color("border").cgColor
     dismiss.image = s.icon("close")
@@ -312,7 +333,7 @@ final class Curve: Box {
     curve.ink = s.color("accent")
     curve.grid = s.color("border")
     curve.needsDisplay = true
-    for (i, v) in copies.enumerated() {
+    for v in copies + (brushes ? [sensor, bend] : []) {
       v.name.textColor = s.color("textMuted")
       v.field.textColor = s.color("text")
       v.field.drawsBackground = false
@@ -320,15 +341,95 @@ final class Curve: Box {
       v.field.layer?.borderColor = s.color("border").cgColor
       v.slider.trackFillColor = s.color("accent")
       v.show(values[v.path] ?? 0)
+    }
+    if panel.isHidden { return }
+    for (i, v) in copies.enumerated() {
       eyes[i].image = s.icon(promoted(v.path) ? "eye" : "eyeOff")
     }
     let stamp =
       state.brush + state.fg + String(state.eraseWith)
       + String(describing: copies.map { values[$0.path] ?? 0 })
-      + "|\(curve.low)|\(curve.high)"
+      + "|\(curve.low)|\(curve.high)|\(curve.bend)" + String(describing: state.drivers)
     if stamp != previewKey {
       previewKey = stamp
       image.image = s.client.preview()
     }
+  }
+}
+
+extension BrushEditor {
+  func showDynamics(_ index: Int, _ button: Button) {
+    shell.window.makeFirstResponder(button)
+    shell.set("output", String(index), .end)
+    guard shell.current.values["output"] == Double(index) else { return }
+    anchor = button
+    editingBrush = shell.current.brush
+    dynamics.isHidden = false
+    if dynamics.superview == nil {
+      shell.root.addSubview(dynamics, positioned: .above, relativeTo: nil)
+    }
+    refresh()
+    positionDynamics()
+    shell.window.makeFirstResponder(closeDynamicsButton)
+  }
+
+  func closeDynamics() {
+    guard !dynamics.isHidden else { return }
+    dynamics.isHidden = true
+    shell.window.makeFirstResponder(anchor)
+    anchor = nil
+  }
+
+  func positionDynamics() {
+    guard let anchor, !anchor.isHiddenOrHasHiddenAncestor else {
+      closeDynamics()
+      return
+    }
+    let r = shell.root.convert(anchor.bounds, from: anchor)
+    let w: CGFloat = 280
+    let h: CGFloat = 354
+    let x = min(
+      shell.root.bounds.width - w - pad, (panel.isHidden ? shell.leftWidth : panel.frame.maxX) + 6)
+    let y = max(strip, min(shell.root.bounds.height - bar - h, r.midY - 46))
+    shell.root.place(dynamics, x, y, w, h)
+    dynamics.place(caption, 14, 10, w - 52, 20)
+    dynamics.place(closeDynamicsButton, w - 36, 8, 24, 24)
+    dynamics.place(sensor, 14, 42, w - 28, row)
+    dynamics.place(curve, (w - 190) / 2, 80, 190, 190)
+    dynamics.place(bend, 14, 280, w - 28, row)
+    dynamics.place(curveHint, 14, 318, w - 86, 20)
+    dynamics.place(reset, w - 68, 316, 56, 24)
+  }
+
+  func refreshDynamics() {
+    let s = shell
+    for row in s.settings + copies {
+      guard let b = row.dynamics, let i = properties.firstIndex(of: row.path),
+        s.current.drivers.indices.contains(i)
+      else { continue }
+      let source = s.current.drivers[i].source
+      let active = source != 0
+      b.title = active ? "DYN ✓" : "DYN"
+      b.toolTip = propertyNames[i] + " dynamics · " + sensor.popup.itemTitles[source]
+      b.setAccessibilityLabel(b.toolTip)
+      s.style(b, active)
+      if !active {
+        b.layer?.borderWidth = 1
+        b.layer?.borderColor = s.color("border").cgColor
+        b.contentTintColor = s.color("textMuted")
+      }
+    }
+    guard !dynamics.isHidden else { return }
+    guard editingBrush == s.current.brush, let value = s.current.values["output"] else {
+      closeDynamics()
+      return
+    }
+    caption.stringValue = propertyNames[Int(value)] + " dynamics"
+    caption.font = .systemFont(ofSize: 14, weight: .semibold)
+    dynamics.layer?.backgroundColor = s.color("panelRaised").cgColor
+    dynamics.layer?.borderColor = s.color("border").cgColor
+    curveHint.textColor = s.color("textMuted")
+    closeDynamicsButton.image = s.icon("close")
+    s.style(closeDynamicsButton, false)
   }
 }
