@@ -23,3 +23,11 @@ SaveProbe starts a separate process for each interruption. After the temporary f
 The Stage 4 fault run caught all 23 mutations including five new ones. Those five break saved-position identity, ignore a changed file, drop clipping, reuse stale encoded pixels and make a conflicting external layer visible.
 
 The recovery check also injects ENOSPC between file synchronization and replacement and verifies the prior bytes. This tests error handling without filling the user's disk. Both the recovery failure and external-change cases must leave the existing destination intact.
+
+## Stage 5 · Vector ink and editing
+
+The [ink tests](stage-5a/InkTests.swift) compare three brushes against pixel painting, repaint cached tiles, exercise the three eraser modes and check transform and history. The [editing tests](stage-5b/EditTests.swift) cover ellipse accuracy, exact insertion, edits outside the affected area, eight join orientations, 20 crowded ends, reopening edited strokes, erasing and reconnecting a rectangle, scattered ink around a path fill, simplification, corrupt stroke data and a replaced fallback PNG.
+
+The editing self-test drives the shell commands and editing input handler. It draws a rectangle, selects it, changes size, copies, checks blocked paste, pastes and deletes, transforms, moves a closed anchor, inserts and drags with one undo, joins two lines and reopens the result. It bypasses the physical event source. The two packaged app modes also accept `--selftest`.
+
+The isolated fault run caught 28 mutations. The five new faults disable touched-part cutting, distort cubic ellipses, reverse the wrong end, omit the path boundary and change the saved brush engine identifier. The full earlier-stage run also checked save interruption and the foreign archive. The final Swift run passed 78 tests after adding a separate pixel-locality check.

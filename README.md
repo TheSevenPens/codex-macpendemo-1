@@ -32,3 +32,7 @@ Run `./mac selections` for the combined painter or build `.build/Selections.app`
 ## Stage 4 · Documents
 
 Build the current native editor with `./mac documents-bundle` or run `./mac documents`. See [tabs and reference images](stage-4a/README.md) and [editable OpenRaster saves, file compatibility and recovery](stage-4b/README.md). Use Command-S to keep layers. Export PNG makes a flat image.
+
+## Stage 5 · Vector layers and editing
+
+Run `./mac editing` or build `.build/Editing.app` with `./mac editing-bundle`. This includes [vector strokes and erasing](stage-5a/README.md) and [shapes, control points, joining, restyling and path fill](stage-5b/README.md).

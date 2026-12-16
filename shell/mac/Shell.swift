@@ -29,6 +29,7 @@ package struct Snapshot {
 }
 @MainActor package final class Shell: NSObject, NSWindowDelegate {
   let client: Client
+  lazy var editingPanel = EditingPanel(self)
   lazy var inkPanel = InkPanel(self)
   lazy var pages = TabStrip(self)
   lazy var regions = SelectionPanel(self)
@@ -309,9 +310,10 @@ package struct Snapshot {
           let btn = buttons[id]!
           let side = size("iconButton")
           btn.isHidden = !open
-          left.place(btn, pad + CGFloat(i) * (side + gap), y, side, side)
+          left.place(
+            btn, pad + CGFloat(i % 6) * (side + gap), y + CGFloat(i / 6) * (side + gap), side, side)
         }
-        if open { y += size("iconButton") }
+        if open { y += size("iconButton") + (editingMode ? size("iconButton") + gap : 0) }
       case "Brush options":
         if vectorMode { inkPanel.layout(&y, open) }
         if selections {
@@ -321,8 +323,16 @@ package struct Snapshot {
             ? (current.regionTool == "tool.move"
               ? "TRANSFORM" : current.regionTool == "tool.fill" ? "FILL OPTIONS" : "SELECT OPTIONS")
             : "BRUSH OPTIONS"
+          if editingMode {
+            if editTools.contains(current.regionTool) {
+              b.title =
+                current.regionTool == "tool.shape"
+                ? "SHAPE" : current.regionTool == "tool.object" ? "OBJECT" : "POINTS"
+            }
+            editingPanel.layout(&y, open)
+          }
           editor.open.isHidden = other
-          regions.layout(&y, open)
+          regions.layout(&y, open && !editTools.contains(current.regionTool))
           if other {
             editor.choices.forEach { $0.isHidden = true }
             settings.forEach { $0.isHidden = true }

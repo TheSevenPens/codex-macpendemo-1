@@ -246,5 +246,6 @@ extension InkUI {
     d.eraseMode = 1
     swipe("180 px intersection erase", P(1900, 1000), P(1, 0))
     precondition(d.lastSwipeRedraws == 1)
+    if editingMode { host.editUI.stress(lines) }
   }
 }

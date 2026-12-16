@@ -68,3 +68,15 @@ The reader preserves unknown layer data and checks fallback CRCs. A changed fall
 Python's ZIP reader and the system unzip tool accepted the native writer's output. The separate fixture tests a deflated archive created without the Swift writer. Two Krita command-line attempts, one with a temporary profile, blocked in macOS security-scoped bookmark resolution during Krita startup. Neither produced a converted image. No conclusion about the appearance in Krita follows from these tests. No existing Krita documents or preferences were changed by the test harness.
 
 Final artist qualification remains pending. Use the mapped Cintiq at the end of development. Check a reference-to-drawing transfer, saving while painting, reopening layers after restarting Documents and recovering an interrupted session using a disposable drawing. The earlier five-trial performance and trusted-input qualifications remain separate. No stage completion tags were added.
+
+## Stage 5 · Vector layers and editing
+
+The two native launch modes share a painter, file reader and writer. Vectors captures the actual brush marks with a pressure-aware fitted path. Editing adds shapes, object selection and style, control points, endpoint joins and path-based reference fills. A layer's OpenRaster picture lets a reader display it without interpreting the private stroke data. The fallback conflict test preserves an external edit separately. Cross-engine editable interchange remains unverified.
+
+The most useful guide distinction was the difference between visible paint and a center line. The same distinction drives intersection cuts, joining, and fill barriers. For reproducible tests, specify which boundary pixels a diagonal must occupy, the expected behavior of expansion near mixed pixel and vector boundaries, and how far a dab may stretch after editing. The native editor preserves dab positions relative to the changed curve. Extreme stretching can leave extra space between marks. It repaints the layer during a point drag, even though unaffected marks retain their values.
+
+The [timing results](PERFORMANCE.md) cover the requested 500-stroke restyle and a CPU preview exercise. They leave display latency and the five-trial gate open. The automated checks exercise selected guide cases. They do not establish complete conformance to every VS, VE or ED example.
+
+### Final Cintiq session
+
+Use Editing on the mapped Cintiq only. In a disposable document, ink a figure on a reference vector layer. Try intersection erasing, draw a rectangle and ellipse, move and thin the ellipse, then insert, move and taper an anchor at high zoom. Join hair ends both ways and simplify one line. Fill beneath scattered ink up to its path. Save, close, reopen and check that the controls still edit the same shapes. Combine this with the pending earlier-stage checks. Skip hardware features absent from the pen in use.

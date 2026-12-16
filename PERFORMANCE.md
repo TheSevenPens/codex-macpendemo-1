@@ -136,3 +136,7 @@ The [4B single-trial painting run](bench-results/4B-2026-12-16T02-12-14+00-00.js
 ## Vectors on Wacom DTH246
 
 The [5A release exercise](bench-results/5A-swipe.txt) fits 4000 samples in 1.21 ms. The 120-sample rub over one 180 px stroke needed one preview redraw. The 2000-line sweep removed 50 lines. The first frame is separate. Repeated synchronous canvas ticks include waiting for Metal drawables at the display cadence. P95 tick durations of 17.25 to 18.72 ms exceed a 16.67 ms interval, so this is not a frame-budget pass. A lift reuses the cached tiles but still commits history and invalidates display caches.
+
+## Editing on Wacom DTH246
+
+In the [5B release run](bench-results/5B-editing.txt), changing size and opacity and repainting 500 selected strokes took 53.39 ms against a one-second target. A 200-anchor stroke took 1.62 ms median and 1.71 ms p95 to move one anchor and rebuild the preview tiles over 120 iterations. This measures CPU work only. It excludes presentation, the overlay and tablet delivery. The 2000-line pan and erase ticks including display waits measured 17.52 and 17.58 ms p95 respectively. Frame-rate qualification is still open.

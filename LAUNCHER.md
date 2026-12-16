@@ -78,3 +78,7 @@ Launch the current editor with `./mac documents`, package it with `./mac documen
 ## [Stage 5A · Vectors](stage-5a/README.md)
 
 Use `./mac vectors`, `./mac vectors-bundle`, or `./mac vectors --selftest`. The vector eraser follows center lines. Physical testing is pending.
+
+## [Stage 5B · Editing](stage-5b/README.md)
+
+Use `./mac editing` for the latest painter, `./mac editing-bundle` for Editing.app or `./mac editing --selftest` for the automated workflow. Choose a vector layer before using Object or Control point.

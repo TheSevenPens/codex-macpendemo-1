@@ -5,7 +5,10 @@ import Cocoa
   let fields = [
     Setting(
       "Shape", "sel.shape", choices: ["Rectangle", "Ellipse", "Lasso", "Polygon", "Magic wand"]),
-    Setting("Sample", "sel.all", choices: ["Current layer", "All visible"]),
+    Setting(
+      "Sample", "sel.all",
+      choices: editingMode
+        ? ["Current layer", "All visible", "References"] : ["Current layer", "All visible"]),
     Setting("Tolerance", "sel.tolerance", 0, 255),
     Setting("Contiguous", "sel.connected", choices: ["No", "Yes"]),
     Setting("Close gaps", "sel.gap", 0, 16, "px"),

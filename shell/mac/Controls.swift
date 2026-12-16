@@ -20,7 +20,8 @@ package let tabMode =
 package let selections =
   tabMode || CommandLine.arguments.contains("--selections")
   || Bundle.main.object(forInfoDictionaryKey: "SelectionsMode") as? Bool == true
-let regionTools = selections ? ["tool.select", "tool.fill", "tool.move"] : []
+let editTools = editingMode ? ["tool.shape", "tool.object", "tool.controlPoint"] : []
+let regionTools = (selections ? ["tool.select", "tool.fill", "tool.move"] : []) + editTools
 package let brushes =
   selections || CommandLine.arguments.contains("--brushes")
   || Bundle.main.object(forInfoDictionaryKey: "BrushesMode") as? Bool == true

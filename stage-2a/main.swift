@@ -10,6 +10,7 @@ func hexString(_ p: Pixel) -> String {
   String(format: "#%02X%02X%02X", Int(p.x), Int(p.y), Int(p.z))
 }
 @MainActor final class Studio: NSObject, Client, NSApplicationDelegate {
+  lazy var editUI = EditingUI(self)
   lazy var inkUI = InkUI(self)
   lazy var files = Files(self)
   var nextPage = 2
@@ -229,6 +230,7 @@ func hexString(_ p: Pixel) -> String {
     }
     if selections { regionUI.snapshot(&s) }
     if vectorMode { inkUI.snapshot(&s) }
+    if editingMode { editUI.snapshot(&s) }
     if tabMode { tabSnapshot(&s) }
     return s
   }
@@ -259,6 +261,10 @@ func hexString(_ p: Pixel) -> String {
     if doc.active { return }
     if fileMode && files.command(id) { return }
     if tabMode && tabCommand(id) { return }
+    if editingMode && editUI.run(id) {
+      surface.display.pending = true
+      return
+    }
     if vectorMode && inkUI.run(id) {
       surface.display.pending = true
       return
@@ -325,6 +331,7 @@ func hexString(_ p: Pixel) -> String {
     surface.drain()
     let n = Double(value.replacingOccurrences(of: "°", with: "")) ?? 0
     guard n.isFinite, !doc.active else { return }
+    if editingMode && editUI.set(key, n, phase) { return }
     if vectorMode && inkUI.set(key, n, phase) { return }
     if selections && regionUI.set(key, n, phase) { return }
     let before = model.brush

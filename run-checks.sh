@@ -18,3 +18,4 @@ fi
 swift run --build-system native -c release SaveProbe
 python3 shell/foreign-ora.py
 ./mac vectors --selftest
+./mac editing --selftest

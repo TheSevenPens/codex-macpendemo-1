@@ -136,7 +136,7 @@ package enum Regions {
   }
   package static func flood(
     _ pixels: [Pixel], _ width: Int, _ seed: Int, _ tolerance: Int, connected: Bool = true,
-    gap: Int = 0, expand: Int = 0, aa: Bool = false
+    gap: Int = 0, expand: Int = 0, aa: Bool = false, walls: [UInt8]? = nil
   ) -> [UInt8] {
     let size = pixels.count
     var allowed = [UInt8](repeating: 0, count: size)
@@ -144,6 +144,10 @@ package enum Regions {
     let v = pixels[seed]
     var barrier = false
     for i in pixels.indices {
+      if walls?[i] == 255 {
+        barrier = true
+        continue
+      }
       let p = pixels[i]
       if max(
         abs(Int(p.x) - Int(v.x)), abs(Int(p.y) - Int(v.y)), abs(Int(p.z) - Int(v.z)),
@@ -196,6 +200,7 @@ package enum Regions {
       result = filter(result, width, radius, 1)
       for i in result.indices where allowed[i] == 0 { result[i] = 0 }
     }
+    if walls != nil { return result }
     result = filter(result, width, expand, 1)
     return aa ? filter(result, width, 1, 0) : result
   }

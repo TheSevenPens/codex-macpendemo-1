@@ -1,4 +1,4 @@
-"""Exercise Stage 2B through Stage 4 regressions in an isolated SwiftPM build."""
+"""Exercise Stage 2B through Stage 5 regressions in an isolated SwiftPM build."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -6,11 +6,16 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 faults = [
+    ("shared/vectors/Eraser.swift", "if mode == 2 { return hits }", "if false { return hits }", "eraseSwipes"),
+    ("shared/vectors/Editing.swift", "let k = 4 * (sqrt(2.0) - 1) / 3", "let k = 0.3", "shapeAndSplit"),
+    ("shared/vectors/Editing.swift", "if first.y == 0", "if first.y == 1", "eightConnections"),
+    ("shared/vectors/PathFill.swift", "include && edge", "false && edge", "pathFill"),
+    ("stage-4b/Writer.swift", 'a["pw:engine"] = "studio-1"', 'a["pw:engine"] = "future"', 'fittedBrushes'),
     ("shared/Painter.swift", "position != savedPosition", "!past.isEmpty", "savedPositions"),
     ("stage-4b/Storage.swift", "DiskStamp(url) == expected", "true", "fileConflictAndRecovery"),
     ("stage-4b/Reader.swift", "l.clipped = extra", "l.clipped = false && extra", "editableRoundTrip"),
     ("stage-4b/Writer.swift", "old.version == l.version", "true", "oneChangedLayer"),
-    ("stage-4b/Reader.swift", "conflict?.visible = false", "conflict?.visible = true", "unknownAndForeignLayers"),
+    ("stage-4b/Reader.swift", "conflict?.visible = false\n                conflict?.parent", "conflict?.visible = true\n                conflict?.parent", "unknownAndForeignLayers"),
     ("shared/Dynamics.swift", "speed / 2000", "speed / 1000", "dynamicsAndSpeed"),
     ("shared/Wet.swift", "fx.visible ? sample(id)", "false ? sample(id)", "samplingScope"),
     ("shared/Dynamics.swift", "0..<copies", "0..<(copies-1)", "quarterTurnAndTilt"),

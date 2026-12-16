@@ -238,6 +238,18 @@ import MacShell
         host.shell.layerWarning(block)
         return
       }
+      if editingMode && (n("all") == 2 || fill && host.editUI.option("barrier") == 1) {
+        if let region = doc.pathRegion(
+          p, reference: n("all"), paths: fill && host.editUI.option("barrier") == 1,
+          include: host.editUI.option("include") == 1, tolerance: n("tolerance"),
+          gap: fill ? n("gap") : 0, expand: fill ? n("expand") : 0, aa: n("aa") == 1,
+          connected: fill || n("connected") == 1)
+        {
+          if fill { doc.fill(region, color: host.model.color) } else { choose(region) }
+          refresh()
+        }
+        return
+      }
       if let region = doc.region(
         p, all: n("all") == 1, tolerance: n("tolerance"), connected: fill || n("connected") == 1,
         gap: fill ? n("gap") : 0, expand: fill ? n("expand") : 0, aa: n("aa") == 1)

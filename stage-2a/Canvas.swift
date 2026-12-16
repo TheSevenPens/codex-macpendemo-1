@@ -84,6 +84,7 @@ final class Canvas: NSView {
     let begin = CACurrentMediaTime()
     drain()
     if painting && doc.tick(begin) { display.pending = true }
+    if editingMode && display.pending { host.editUI.draw() }
     if vectorMode && display.pending { host.inkUI.draw() }
     if selections && display.pending { host.regionUI.draw() }
     if brushes && display.pending { drawGuides() }
@@ -126,6 +127,7 @@ final class Canvas: NSView {
     if finished { host.shell.refresh() }
   }
   @objc func cancel() {
+    if editingMode && host != nil { host.editUI.interrupt() }
     if selections && host != nil { host.regionUI.interrupt() }
     cancels += 1
     samples.removeAll()
@@ -159,6 +161,10 @@ final class Canvas: NSView {
       ? (!lift && (pressure > 0 || e.buttonMask.rawValue & 1 != 0))
       : e.type == .leftMouseDown || e.type == .leftMouseDragged
     if selections && owner == nil && !pan && drag == nil && !host.regionUI.tool.isEmpty {
+      if editingMode && host.editUI.active {
+        host.editUI.input(p, contact, e.modifierFlags, e.type == .leftMouseDown && e.clickCount > 1)
+        return
+      }
       host.regionUI.input(p, contact, e.modifierFlags, e.type == .leftMouseDown && e.clickCount > 1)
       return
     }
