@@ -43,3 +43,7 @@ The revised suite passed 85 Swift tests. The combined shell check covers foregro
 The stroke checks stretch a two-anchor line from 8 to 540 pixels, reshape it with both handles, sample the rendered center at 2001 positions, reopen and shorten it. They also check a collapsed dot, width changes and scaling, preservation of unrelated dabs and deliberate spacing, and exact equivalence of solid round coverage and general coverage at four antialias settings.
 
 The isolated painting fault script rejected 30 mutations, including breaking arc spacing and disabling continuous ink. The shell fault script rejected five changes to controls, geometry, shortcuts and theme. No new physical pen session was performed for these changes.
+
+## Freehand curve reconstruction
+
+The 89-test Swift suite includes a synthetic circle of radius 100 document pixels with 16 sample intervals and stabilization off. Peak radial deviation at dab centers was 0.185 px. The analytical midpoint deviation of the original straight chords was 1.921 px. The pixel and vector layers matched exactly, including after OpenRaster round trips and vector repaint. Additional checks cover coordinate bounds at reversals, zoom subdivision, isolated jumps, short strokes, immediate contact, pause, cancellation, pressure endpoints, lift and undo. This test measures geometry, not physical input latency.

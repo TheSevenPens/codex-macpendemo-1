@@ -84,6 +84,8 @@ final class PaintStroke {
   }
   var masks = [Int: [UInt8]]()
   var last: (P, Double)?
+  var previousPoint: P?, head: StrokeKnot?, pending: StrokeKnot?
+  var curveZoom = 1.0
   var hasDiameter = false
   var remaining = 0.0, travel = 0.0
   var changed = Set<Int>()
@@ -91,14 +93,16 @@ final class PaintStroke {
   var points = [(P, Double, P, Bool, Signals)]()
   var nib = P(0, 1), clockTime: Double?, clockRemainder = 0.0
   func tick(_ time: Double, width: Int, height: Int) -> Bool {
-    guard brush.tip == .airbrush, brush.spray, let last else { return false }
+    let idle = pending != nil && time - (lastTime ?? time) >= 0.035
+    if idle { flushCurve(width: width, height: height) }
+    guard brush.tip == .airbrush, brush.spray, let last else { return idle }
     defer { clockTime = time }
-    guard let start = clockTime else { return false }
+    guard let start = clockTime else { return idle }
     let elapsed = max(0, time - start) * brush.rate + clockRemainder
     let n = min(10, Int(elapsed))
     clockRemainder = elapsed.rounded(.towardZero) == elapsed ? 0 : elapsed - floor(elapsed)
     for _ in 0..<n { append(last.0, last.1, width: width, height: height, spray: true) }
-    return n > 0
+    return idle || n > 0
   }
   var total: Double?
   var lastCoverage = [Int: Double]()
@@ -148,10 +152,14 @@ final class PaintStroke {
       q = p - v * (slack / length)
     }
     filtered = q
-    append(q, filteredForce, width: width, height: height)
+    feedCurve(q, filteredForce, zoom: view.zoom, width: width, height: height)
+    if dt >= 0.1 { flushCurve(width: width, height: height) }
   }
   func finish(width: Int, height: Int) {
-    if let tip, tip != last?.0 { append(tip, filteredForce, width: width, height: height) }
+    if let tip, tip != (pending?.p ?? last?.0) {
+      feedCurve(tip, filteredForce, zoom: curveZoom, width: width, height: height)
+    }
+    flushCurve(width: width, height: height)
     guard brush.endTaper, brush.taper > 0, travel > 0 else { return }
     total = travel
     let path = points
