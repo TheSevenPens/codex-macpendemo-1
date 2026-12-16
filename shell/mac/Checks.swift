@@ -131,22 +131,30 @@ extension Shell {
         let output = editor.copies.first { $0.path == "output" }!
         let arrow = editor.mappingArrow
         check(
-          !arrow.isHidden && source.frame.maxX <= arrow.frame.minX
-            && output.frame.minX >= arrow.frame.maxX && source.frame.midY == output.frame.midY,
-          "Sensor → Characteristic")
+          !arrow.isHidden && arrow.stringValue == "←" && output.frame.maxX <= arrow.frame.minX
+            && source.frame.minX >= arrow.frame.maxX && source.frame.midY == output.frame.midY,
+          "Characteristic ← Sensor")
+        let sizeBend = editor.curve.bend
         let old = source.popup.indexOfSelectedItem
         output.popup.selectItem(at: 3)
         output.pick()
+        let angleBend = editor.curve.bend
         let angle = source.popup.indexOfSelectedItem
         source.popup.selectItem(at: 3)
         source.pick()
+        set("bend", "35", .end)
         capture(".cache/group-Tilt" + theme + ".png")
         output.popup.selectItem(at: 0)
         output.pick()
-        check(source.popup.indexOfSelectedItem == old, "Size sensor retained")
+        check(
+          source.popup.indexOfSelectedItem == old && editor.curve.bend == sizeBend,
+          "Size sensor and curve retained")
         output.popup.selectItem(at: 3)
         output.pick()
-        check(source.popup.indexOfSelectedItem == 3, "Angle sensor retained")
+        check(
+          source.popup.indexOfSelectedItem == 3 && editor.curve.bend == 0.35,
+          "Angle sensor and curve retained")
+        set("bend", String(angleBend * 100), .end)
         source.popup.selectItem(at: angle)
         source.pick()
         output.popup.selectItem(at: 0)

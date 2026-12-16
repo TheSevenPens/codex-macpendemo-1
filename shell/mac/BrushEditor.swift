@@ -63,13 +63,13 @@ final class Curve: Box {
     ("Stroke", ["spacing", "scatter", "minimum", "taper", "endTaper"]),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
     ("Smoothing", ["smoothing", "amount", "pressureMode", "pressureAmount", "string", "catchUp"]),
-    ("Dynamics", ["source", "output", "low", "high", "bend"]),
+    ("Dynamics", ["output", "source", "low", "high", "bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
   var tabs = [Button]()
   var group = 0
   let hint = label("", small: true)
-  let mappingArrow = label("→")
+  let mappingArrow = label("←")
   func rows(_ index: Int) -> [Int] {
     groups[index].paths.compactMap { path in
       applicable(path) ? copies.firstIndex { $0.path == path } : nil
@@ -234,7 +234,7 @@ final class Curve: Box {
       mappingArrow.textColor = s.color("text")
       content.place(mappingArrow, pad + menuWidth, 25, arrowWidth, 26)
       for i in indices where copies[i].stackedMenu {
-        let x = copies[i].path == "source" ? pad : pad + menuWidth + arrowWidth
+        let x = copies[i].path == "output" ? pad : pad + menuWidth + arrowWidth
         content.place(copies[i], x, 0, menuWidth, 54)
         content.place(eyes[i], x + menuWidth - 24, 0, 24, 24)
       }
