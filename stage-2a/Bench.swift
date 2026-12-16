@@ -1,5 +1,6 @@
 import Cocoa
 import Core
+import MacShell
 
 let limits = spec["limits"] as! JSON
 let options = spec["replay"] as! JSON
@@ -29,7 +30,7 @@ struct Frame { let start: Double, ms: Double, work: Double }
   var win: NSWindow { studio.shell.window }
   var frames = [Frame](), start = 0.0, work = 0.0, period = 0.0, blur = 0
   var revision: Int { studio.doc.revision }
-  var brush: String { studio.model.erasing ? "Eraser" : "Round" }
+  var brush: String { studio.model.brush.tip.rawValue }
   var size: P { canvas.center * 2 }
   init(_ studio: Studio) {
     self.studio = studio
@@ -151,7 +152,7 @@ struct Frame { let start: Double, ms: Double, work: Double }
     var fail = [String]()
     if let switchTo {
       let t = now()
-      studio.run(switchTo == "Eraser" ? "tool.eraser" : "tool.brush")
+      studio.setValue("brush.current", switchTo, .end)
       studio.shell.refresh()
       work += now() - t
     }
@@ -236,13 +237,17 @@ struct Frame { let start: Double, ms: Double, work: Double }
       }
     } else if item["brush"] as? String == "each" {
       parts.append(await segment(id, strokes))
-      studio.run("tool.eraser")
-      studio.setValue("size", "300", .end)
-      studio.shell.refresh()
-      await next(3)
-      parts.append(await segment(id, strokes))
+      for name in painting ? ["Airbrush", "Pencil", "Eraser"] : ["Eraser"] {
+        studio.setValue("brush.current", name, .end)
+        studio.setValue("size", "300", .end)
+        studio.shell.refresh()
+        await next(3)
+        parts.append(await segment(id, strokes))
+      }
     } else if id == "afterSwitch" {
-      for color in ["Eraser", "Round"] { parts.append(await segment(id, strokes, switchTo: color)) }
+      for name in [painting ? "Airbrush" : "Eraser", "Round"] {
+        parts.append(await segment(id, strokes, switchTo: name))
+      }
     } else {
       parts.append(
         await segment(id, Array(repeating: strokes, count: item["repeat"] as! Int).flatMap { $0 }))

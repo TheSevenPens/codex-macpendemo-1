@@ -54,7 +54,10 @@ final class Curve: Box {
   let names = ["Round", "Airbrush", "Pencil", "Eraser", "Paint", "Erase"]
   var key: String { "studio.promoted." + shell.current.brush }
   var defaults: [String] {
-    ["size", "opacity"] + (shell.current.brush == "Airbrush" ? ["spray"] : [])
+    var paths = ["size", "opacity"]
+    if applicable("antialias") { paths.append("antialias") }
+    if applicable("spray") { paths.append("spray") }
+    return paths
   }
   var previewKey = ""
   init(_ shell: Shell) { self.shell = shell }
@@ -178,6 +181,9 @@ final class Curve: Box {
     }
     if panel.isHidden { return }
     title.stringValue = state.brush.uppercased() + " SETTINGS"
+    if let size = state.values["size"], size > 48 {
+      title.stringValue += " · Preview " + String(Int((4800 / size).rounded())) + "%"
+    }
     title.textColor = s.color("text")
     caption.textColor = s.color("textMuted")
     panel.layer?.backgroundColor = s.color("panelRaised").cgColor

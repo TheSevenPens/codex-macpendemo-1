@@ -1,4 +1,5 @@
-"""Run each 2A benchmark trial in a fresh Studio process and preserve every result."""
+"""Run each painting benchmark trial in a fresh Studio process and preserve every result."""
+import argparse
 import datetime
 import json
 import subprocess
@@ -9,12 +10,17 @@ root = Path(__file__).resolve().parents[1]
 spec = json.loads((root/"shell/spec/benchmark.json").read_text())
 def stamp():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-count = spec["trials"]["gate"]
+parser = argparse.ArgumentParser()
+parser.add_argument("--stage", choices=["2A", "2B"], default="2A")
+parser.add_argument("--single", action="store_true", help="Run the one-trial stage check")
+args = parser.parse_args()
+count = spec["trials"]["stage" if args.single else "gate"]
+flags = ["--painting"] if args.stage == "2B" else []
 report = dict(schema="pen-bench-result/1",tool=dict(name="Studio",version="1"),
     benchmarkVersion=spec["version"],recordingsVersion=spec["recordingsVersion"],
-    app=dict(project="codex-macpendemo-1",stage="2A"),startedAt=stamp(),
+    app=dict(project="codex-macpendemo-1",stage=args.stage),startedAt=stamp(),
     trialsAsked=count,workloads=[],passed=False)
-path=root/"bench-results"/("2A-"+stamp().replace(":","-")+".json")
+path=root/"bench-results"/(args.stage+"-"+stamp().replace(":","-")+".json")
 period=0
 with TemporaryDirectory() as folder:
     out=Path(folder)/"trial.json"
@@ -26,7 +32,8 @@ with TemporaryDirectory() as folder:
         row.update(trials=[],passed=False)
         report["workloads"].append(row)
         for i in range(1,count+1):
-            subprocess.run([binary,"--measure",item["id"],str(i),str(period),out],cwd=root,timeout=130,check=True)
+            out.unlink(missing_ok=True)
+            subprocess.run([binary,*flags,"--measure",item["id"],str(i),str(period),out],cwd=root,timeout=130,check=True)
             result=json.loads(out.read_text())
             report.setdefault("setup",result["setup"])
             period=report["setup"]["refresh"]["periodMs"]

@@ -85,3 +85,88 @@ import Testing
   let committed = live.indices.map { d.pixel($0 % 128, $0 / 128) }
   #expect(committed == reference)
 }
+
+@Test func pressureWidthsAndEraserEnd() {
+  let a = Painter()
+  let d = PaintDocument(128, 96)
+  a.add(d)
+  a.round = PaintBrush(size: 32, low: 0.1, high: 0.8)
+  a.choose("Pencil")
+  a.brush.size = 32
+  let pencil = a.brush
+  a.choose("Round")
+  for (x, force, expected) in [(24, 0.05, 0), (64, 0.45, 16), (104, 0.8, 32)] {
+    a.begin(Sample(P(Double(x), 40), 0, force))
+    d.commit()
+    let width = (x - 18...x + 18).filter { d.pixel($0, 40).x < 255 }.count
+    #expect(width == expected)
+  }
+  a.choose("Pencil")
+  a.begin(Sample(P(24, 40), 1, 0.05))
+  d.commit()
+  #expect(d.pixel(24, 40).x < 255)
+  a.begin(Sample(P(24, 40), 2, 1, nil, nil, 32, "eraser", 1))
+  d.commit()
+  #expect(d.pixel(24, 40).x == 255 && a.brush == pencil && !a.erasing)
+}
+
+@Test func pencilInkAndEraseWorkflow() {
+  let a = Painter()
+  let d = PaintDocument(128, 96)
+  a.add(d)
+  a.choose("Pencil")
+  a.brush.low = 0.12
+  a.brush.high = 0.75
+  a.brush.size = 26
+  let pencil = a.brush
+  let p = P(50, 50)
+  a.begin(Sample(p, 0, 1))
+  d.commit()
+  let sketch = d.layers[d.selected]
+  d.addLayer()
+  for (name, erase) in [("Round", false), ("Pencil", true), ("Eraser", false), ("Pencil", false)] {
+    a.choose(name)
+    a.eraseWithBrush = erase
+    let rev = d.revision
+    a.begin(Sample(p, 0, 1))
+    d.commit()
+    #expect(d.layers[1] == sketch && d.revision == rev + 1)
+    if name == "Pencil" { #expect(a.brush == pencil) }
+  }
+}
+
+@Test func liveTileReuseAcrossEdits() {
+  // An unpresented stroke is an independent reference for the cached path.
+  func replay(_ present: Bool) -> [[Pixel]] {
+    let a = Painter()
+    let d = PaintDocument(256, 192)
+    a.add(d)
+    var states = [[Pixel]]()
+    func save() { states.append(d.flattened(transparent: true)) }
+    for (i, name) in ["Round", "Airbrush", "Pencil", "Eraser", "Round"].enumerated() {
+      a.choose(name)
+      if i == 4 { d.lock(alpha: true) }
+      a.color = Pixel(UInt8(i * 50), 172, 25, 255)
+      a.brush.size = 64
+      a.brush.opacity = 0.7
+      a.brush.endTaper = i == 2
+      a.brush.taper = i == 2 ? 85 : 0
+      for j in 0..<36 {
+        let t = Double(j) / 35
+        let s = Sample(P(20 + 215 * t, 96 + 30 * sin(9 * t)), t, 0.7 + t * 0.2, P(33, 31))
+        if j == 0 { a.begin(s) } else { d.append(s) }
+        if present && j % 3 == 0 { d.flush { _, _, _, _, _ in } }
+      }
+      d.commit()
+      save()
+      d.undo()
+      save()
+      d.redo()
+      save()
+    }
+    return states
+  }
+  let expected = replay(false)
+  let result = replay(true)
+  #expect(result == expected)
+}

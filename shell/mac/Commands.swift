@@ -91,7 +91,7 @@ extension Shell {
       run("edit.clear")
       return true
     }
-    if painting && k == "?" {
+    if painting && (k == "?" || e.characters == "?") && flags.subtracting(.shift).isEmpty {
       run("help.shortcuts")
       return true
     }
@@ -141,7 +141,7 @@ extension Shell {
         "Use B for Round. Tap E to switch to Eraser or hold it for one stroke. Hold Space and drag to pan. Use the wheel to zoom.\n\nThis build has no file saving. Closing the window discards the painting."
       if painting {
         a.informativeText =
-          "B paints, E erases and I picks color. Tab hides panels. Exported PNGs flatten layers and omit undo history. Closing discards the editable painting."
+          "B paints, E erases and I picks color. Tab hides panels. Exported PNGs flatten layers and omit undo history. Closing discards the editable painting.\n\nThis version has no touch input, blend modes, groups, masks, selections, layer transforms or fill tool."
       }
       a.beginSheetModal(for: window)
     case "view.themeLight", "view.themeDark", "view.themeSystem":
@@ -216,6 +216,10 @@ extension Shell {
     b.layer?.borderColor = color("accent").cgColor
   }
   func layerMenu(_ index: Int) {
+    let menu = contextMenu(for: index)
+    menu.popUp(positioning: nil, at: .zero, in: layers[index])
+  }
+  func contextMenu(for index: Int) -> NSMenu {
     set("layer.current", String(index), .end)
     let menu = NSMenu()
     menu.autoenablesItems = false
@@ -226,9 +230,14 @@ extension Shell {
         "layer.alphaLock", "layer.clear", "layer.delete",
       ] : ["layer.delete", "layer.toggleVisible"])
     {
-      menu.addItem(items[id]!.copy() as! NSMenuItem)
+      let action = items[id]!.copy() as! NSMenuItem
+      if id == "layer.toggleVisible" {
+        action.title = current.layers[index].visible ? "Hide" : "Show"
+      }
+      if id == "layer.toggleLock" { action.title = current.locks[index].0 ? "Unlock" : "Lock" }
+      menu.addItem(action)
     }
-    menu.popUp(positioning: nil, at: .zero, in: layers[index])
+    return menu
   }
   func updateRows() {
     let n = current.layers.count

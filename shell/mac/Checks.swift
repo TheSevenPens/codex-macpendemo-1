@@ -92,6 +92,23 @@ extension Shell {
         check(current.brush == editor.names[i], "brush choice")
       }
       let start = current.selected
+      let original = current.layers.map { $0.name }
+      let other = start == 0 ? 1 : 0
+      let menu = contextMenu(for: other)
+      check(current.selected == other && menu.items.count == 7, "Layer menu selection")
+      guard
+        let delete = menu.items.firstIndex(where: {
+          $0.representedObject as? String == "layer.delete"
+        })
+      else { fatalError("No Delete") }
+      menu.performActionForItem(at: delete)
+      var expected = original
+      expected.remove(at: other)
+      check(current.layers.map { $0.name } == expected, "Layer menu delete")
+      run("edit.undo")
+      check(
+        current.layers.map { $0.name } == original && current.selected == other, "Layer menu undo")
+      set("layer.current", String(start), .end)
       run("layer.duplicate")
       check(current.selected == start + 1 && current.layers.count == 4, "Duplicate")
       run("layer.toggleLock")
@@ -171,5 +188,44 @@ extension Shell {
   package func themeForTest(_ name: String) {
     precondition(testing)
     run("view.theme" + name)
+  }
+}
+
+extension Shell {
+  package func checkShortcutSheet() async {
+    precondition(testing && painting)
+    func event(_ w: NSWindow, _ code: UInt16, _ text: String, _ up: Bool = false) -> NSEvent {
+      NSEvent.keyEvent(
+        with: up ? .keyUp : .keyDown, location: .zero, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+        context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false,
+        keyCode: code)!
+    }
+    run("help.shortcuts")
+    for _ in 0..<50 {
+      if let sheet = window.attachedSheet, sheet.isKeyWindow, sheet.firstResponder is NSTextView {
+        break
+      }
+      try? await Task.sleep(for: .milliseconds(20))
+    }
+    guard let sheet = window.attachedSheet, let field = sheet.firstResponder as? NSTextView else {
+      NSLog("FAILED shortcut search focus")
+      exit(1)
+    }
+    field.insertText("layer", replacementRange: field.selectedRange())
+    sheet.sendEvent(event(sheet, 53, "\u{1b}"))
+    for _ in 0..<50 {
+      if window.attachedSheet == nil && window.isKeyWindow { break }
+      try? await Task.sleep(for: .milliseconds(20))
+    }
+    guard window.attachedSheet == nil, key(event(window, 14, "e")),
+      key(event(window, 14, "e", true)),
+      current.brush == "Eraser"
+    else {
+      NSLog("FAILED shortcut Escape and E")
+      exit(1)
+    }
+    run("tool.brush")
+    print("Shortcut search dismissed with Escape and restored E")
   }
 }

@@ -1,10 +1,14 @@
 """Run the release shell against mutated specs in a private working directory."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import argparse
 import json
 import shutil
 import subprocess
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--painting", action="store_true")
+flags = ["--painting"] if parser.parse_args().painting else []
 root = Path(__file__).resolve().parents[1]
 binary = root / ".build/release/Studio"
 with TemporaryDirectory() as directory:
@@ -29,7 +33,7 @@ with TemporaryDirectory() as directory:
                 node = node[part]
         node[path[-1]] = value
         target.write_text(json.dumps(data))
-        result = subprocess.run([binary, "--selftest"], cwd=work, text=True,
+        result = subprocess.run([binary, *flags, "--selftest"], cwd=work, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode != 1 or "FAILED " + expected not in result.stdout:
             raise SystemExit(result.stdout)

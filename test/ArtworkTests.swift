@@ -71,3 +71,80 @@ import Testing
   d.undo()
   #expect(d.thumbnail(0) == now)
 }
+
+@Test func preferencesAreIndependentAcrossLaunches() throws {
+  let name = "painting.tests." + UUID().uuidString
+  defer { UserDefaults.standard.removePersistentDomain(forName: name) }
+  let store = UserDefaults(suiteName: name)!
+  var round = PaintBrush(size: 32, low: 0.1, high: 0.8)
+  let pencil = PaintBrush(tip: .pencil, grain: 0.37, size: 8)
+  BrushPreferences.save(round, to: store)
+  BrushPreferences.save(pencil, to: store)
+  let reopened = UserDefaults(suiteName: name)!
+  #expect(BrushPreferences.load(.round, from: reopened) == round)
+  #expect(BrushPreferences.load(.pencil, from: reopened) == pencil)
+  round.antialias = 999
+  BrushPreferences.save(round, to: store)
+  #expect(BrushPreferences.load(.round, from: reopened) == nil)
+  #expect(BrushPreferences.load(.pencil, from: reopened) == pencil)
+}
+
+@Test func historyRestoresEveryLayerAndThumbnail() {
+  let a = Painter()
+  let d = PaintDocument(128, 96)
+  a.add(d)
+  func snapshot() -> ([PaintDocument.Layer], Int, [[Pixel]]) {
+    (d.layers, d.selected, d.layers.indices.map { d.thumbnail($0) })
+  }
+  var history = [snapshot()]
+  a.begin(Sample(P(45, 45), 0, 1))
+  d.commit()
+  history.append(snapshot())
+  d.duplicate()
+  history.append(snapshot())
+  d.move(to: 0)
+  history.append(snapshot())
+  a.choose("Eraser")
+  a.begin(Sample(P(45, 45), 0, 1))
+  d.commit()
+  history.append(snapshot())
+  #expect(d.layers[2] == history[1].0[1])
+  for expected in history.dropLast().reversed() {
+    d.undo()
+    let actual = snapshot()
+    #expect(actual == expected)
+  }
+  for expected in history.dropFirst() {
+    d.redo()
+    let actual = snapshot()
+    #expect(actual == expected)
+  }
+}
+
+@Test func centeredImportAndPaperExport() throws {
+  let src = PaintDocument(16, 8)
+  let blue = Pixel(0, 40, 199, 255)
+  src.importLayer([Pixel](repeating: blue, count: 128), named: "Blue")
+  let data = try Artwork.png(src, transparent: true)
+  for width in [8, 32] {
+    let dest = PaintDocument(width, width)
+    let scaled = try Artwork.insert(data, into: dest, name: "Imported")
+    #expect(scaled == (width == 8))
+    let pixels = dest.flattened(transparent: true)
+    let w = min(16, width)
+    #expect(pixels.filter { $0 == blue }.count == w * w / 2)
+    #expect(pixels[(width / 2 - w / 4) * width + (width - w) / 2] == blue)
+    #expect(pixels[(width / 2 - w / 4 - 1) * width + width / 2] == .zero)
+    let yellow = Pixel(255, 225, 80, 255)
+    dest.setPaper(yellow, visible: false)
+    let exported = PaintDocument(width, width)
+    try Artwork.insert(Artwork.png(dest, transparent: false), into: exported, name: "Opaque")
+    #expect(exported.pixel(0, 0) == yellow)
+    #expect(dest.flattened(transparent: true)[0] == .zero)
+    let revision = dest.revision
+    #expect(throws: (any Error).self) {
+      try Artwork.insert(Data([0, 1, 2]), into: dest, name: "Broken")
+    }
+    #expect(dest.revision == revision)
+  }
+}

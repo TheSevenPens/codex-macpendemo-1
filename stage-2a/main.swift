@@ -15,6 +15,20 @@ func hexString(_ p: Pixel) -> String {
   var canvas: NSView { surface }
   var doc: PaintDocument { model.current }
   var dropper = false, background = Pixel(repeating: 255)
+  var changingBrush = false
+  func saveBrush() {
+    guard painting && !testing && !measuring else { return }
+    BrushPreferences.save(model.brush, to: .standard)
+  }
+  func restoreBrushes(from store: UserDefaults) {
+    for tip in PaintBrush.Tip.allCases {
+      if let value = BrushPreferences.load(tip, from: store) {
+        model.choose(tip.rawValue)
+        model.brush = value
+      }
+    }
+    model.choose("Round")
+  }
   var noThumbnails = false
   var thumbnails = [UUID: (UUID, NSImage)]()
   func thumbnail(_ index: Int) -> NSImage {
@@ -58,6 +72,7 @@ func hexString(_ p: Pixel) -> String {
     model.eraser.smoothing = 1
     model.eraser.amount = 10
     model.eraser.pressureMode = 1
+    if painting && !testing && !measuring { restoreBrushes(from: .standard) }
     shell = Shell(self, test: testing || measuring)
     NSEvent.addLocalMonitorForEvents(matching: .tabletProximity) { [weak self] e in
       self?.surface.proximity(e)
@@ -209,6 +224,7 @@ func hexString(_ p: Pixel) -> String {
       dropper = false
       model.erasing = id == "tool.eraser"
     case "brush.smaller", "brush.larger":
+      defer { saveBrush() }
       let n = model.brush.size
       model.brush.size = min(
         300, max(1, n + (id == "brush.larger" ? 1 : -1) * max(1, (n * 0.125).rounded())))
@@ -220,6 +236,15 @@ func hexString(_ p: Pixel) -> String {
     surface.drain()
     let n = Double(value.replacingOccurrences(of: "°", with: "")) ?? 0
     guard n.isFinite, !doc.active else { return }
+    let before = model.brush
+    defer {
+      if phase == .end && key != "brush.current" && (before != model.brush || changingBrush) {
+        saveBrush()
+        changingBrush = false
+      } else if phase == .change && before != model.brush {
+        changingBrush = true
+      }
+    }
     let i = Int(value) ?? 0
     switch key {
     case "brush.current":

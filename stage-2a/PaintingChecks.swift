@@ -64,7 +64,7 @@ extension Studio {
       surface.fit()
       if zoom == 2 { d.view.adjust(about: surface.center, scale: scale, zoom: 2) }
       model.choose(name)
-      let big = mode == "max" || mode == "still" || mode == "taper"
+      let big = mode == "max" || mode == "upright" || mode == "still" || mode == "taper"
       model.brush.size = big ? 300 : name == "Pencil" ? 8 : name == "Airbrush" ? 80 : 16
       model.brush.spray = mode == "still"
       model.brush.endTaper = mode == "taper"
@@ -76,7 +76,9 @@ extension Studio {
         if name != "Eraser" { d.addLayer() }
       }
       var samples = recording(big ? "figureEight" : "fast", [0], surface.center * 2)[0]
-      if name == "Pencil" { for i in samples.indices { samples[i].tilt = P(65, 0) } }
+      if name == "Pencil" {
+        for i in samples.indices { samples[i].tilt = mode == "upright" ? .zero : P(65, 0) }
+      }
       let rev = d.revision
       noThumbnails = mode == "no-thumb"
       shell.refresh()
@@ -112,6 +114,7 @@ extension Studio {
     }
     for tip in ["Round", "Eraser", "Airbrush", "Pencil"] {
       for z in [1.0, 2.0] {
+        if tip == "Pencil" { autoreleasepool { trial(tip, "upright", z) } }
         for mode in ["fast", "no-thumb", "import", "max"] {
           autoreleasepool { trial(tip, mode, z) }
         }

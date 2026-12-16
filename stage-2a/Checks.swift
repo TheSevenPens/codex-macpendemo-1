@@ -90,6 +90,7 @@ extension Studio {
     shell.refresh()
     verify(doc === parent && !doc.dirty, "first document unchanged")
     if painting {
+      await shell.checkShortcutSheet()
       paintingChecks()
     } else {
       qualify()

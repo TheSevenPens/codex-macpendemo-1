@@ -35,6 +35,13 @@ private final class KeyList: NSObject, NSSearchFieldDelegate {
     scroll.documentView = output
     update()
   }
+  func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+    guard command == #selector(NSResponder.cancelOperation(_:)),
+      let sheet = search.window, let owner = sheet.sheetParent
+    else { return false }
+    owner.endSheet(sheet, returnCode: .cancel)
+    return true
+  }
   func controlTextDidChange(_ obj: Notification) { update() }
   func update() {
     output.string = table.map { c in
@@ -69,9 +76,12 @@ extension Shell {
     let a = NSAlert()
     a.messageText = "Keyboard shortcuts"
     a.accessoryView = list.view
-    a.addButton(withTitle: "Done")
+    a.addButton(withTitle: "Done").keyEquivalent = "\u{1b}"
     a.window.initialFirstResponder = list.search
-    a.beginSheetModal(for: window) { [list] _ in list.search.delegate = nil }
+    a.beginSheetModal(for: window) { [weak self, list] _ in
+      list.search.delegate = nil
+      if let self { self.window.makeFirstResponder(self.client.canvas) }
+    }
   }
   func layerTools(_ i: Int, _ y: CGFloat, _ eye: Button) {
     if rowTools.count == 4 * i {

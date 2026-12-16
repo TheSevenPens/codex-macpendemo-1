@@ -59,7 +59,7 @@ PF5 rows in the raw files give brush, frame work p95 in ms, arrival to ink submi
 
 Run `python3 shell/gate.py` for the timed replay and `python3 shell/report-gate.py <report.json>` for the summary. Both runs measured the Stage 2A configuration before the additional 2B brush work.
 
-The [first run](bench-results/2A-2026-12-16T00-11-29+00-00.json) missed every largest Fit trial and one switch trial. Committing an untapered stroke now reuses tiles already presented during contact. The [second run](bench-results/2A-2026-12-16T00-22-13+00-00.json) passed 34 of 35 trials. A 33.35 ms interval after switching documents, with 2.04 ms app work, was classified below the app. That classification does not establish a root cause. The gate remains failed.
+The [first run](bench-results/2A-2026-12-16T00-11-29+00-00.json) missed every largest Fit trial and one switch trial. Committing an untapered stroke now reuses tiles already presented during contact. The [second run](bench-results/2A-2026-12-16T00-22-13+00-00.json) passed 34 of 35 trials. A 33.35 ms interval after switching brushes, with 2.04 ms app work, was classified below the app. That classification does not establish a root cause. The gate remains failed.
 
 Workload | Passed trials | Late intervals | App | Below app | Strokes | Worst lift ms
 ---|---|---|---|---|---|---
@@ -72,3 +72,11 @@ afterSwitch | 4/5 | 1 | 0 | 1 | 10 | 6.2
 sustained | 5/5 | 0 | 0 | 0 | 30 | 6.73
 
 The [accelerated replay](bench-results/2A-after-lift.txt) measured PF6 three-layer 256 × 256 work at 4.83 ms median and diagonal commit at 0.75 ms across 124 tiles. PF7 full view and small updates had medians of 0.64 and 0.68 ms. PF8 Round figure eight at Fit had a 7.79 ms p95 and a 13.22 ms lift. With taper the lift took 27.44 ms. The log includes per-second means, Eraser and zoomed cases. These measurements use a synthetic frame clock and wait for GPU completion.
+
+## Painting on Wacom DTH246 · December 15
+
+Use `python3 shell/gate.py --stage 2B --single` for one trial per workload and omit `--single` for five consecutive trials each. First build with `./mac painting-bundle`. The runner launches an isolated release binary in Painting mode on this Mac. It tests Round, Airbrush, Pencil and Eraser at maximum size in the same document. The switch workload selects Airbrush and returns to Round. The analogous 2A workload switches to Eraser and back. The 2A miss described above was a **brush switch**.
+
+The [first stage run](bench-results/2B-2026-12-16T00-37-41+00-00.json) passed six of seven workloads. Unlike isolated accelerated trials, the maximum-size Fit sequence overlays the earlier marks. Round, Airbrush and Pencil missed one frame each during commit, with a worst lift of 67.91 ms. The renderer now keeps the active layer’s resolved pixels with each live mask tile. A subsequent dab invalidates that tile, and lift reuses the remaining results. This costs up to four extra bytes per covered tile pixel during contact. The cache never includes paper or underlying layers.
+
+The [one-trial rerun](bench-results/2B-2026-12-16T00-40-14+00-00.json) passed seven of seven, with zero late intervals and a worst lift of 8.67 ms. For the separate offscreen workload, see the [per-second means, p95 and lift](bench-results/2B-stress-reuse.txt). All timings are in ms. The 300 px Pencil at Fit measured 1.74 ms p95 upright and 3.89 ms at 65°.

@@ -1,7 +1,7 @@
 import Foundation
 
-package struct PaintBrush {
-  package enum Tip: String {
+package struct PaintBrush: Codable, Equatable {
+  package enum Tip: String, Codable, CaseIterable {
     case round = "Round"
     case pencil = "Pencil"
     case airbrush = "Airbrush"
@@ -47,6 +47,29 @@ private final class PaintStroke {
   // Empty, unlocked tiles have only 256 possible results for a given stroke.
   lazy var swatches: [Pixel] = (0...255).map {
     composite(.zero, color, brush.opacity * Double($0) / 255, erase: erase)
+  }
+  // Cache only the unflattened layer result. Paper, lower layers and layer
+  // opacity must never enter a history tile. A new dab invalidates its tile.
+  private var rendered = [Int: Tile]()
+  func resolved(_ id: Int, _ old: Tile?, _ mask: [UInt8], _ locked: Bool) -> Tile {
+    if let ready = rendered[id] { return ready }
+    var tile = old ?? Tile(repeating: .zero, count: area)
+    if old == nil && !locked {
+      let colors = swatches
+      for i in mask.indices { tile[i] = colors[Int(mask[i])] }
+    } else {
+      for i in mask.indices where mask[i] > 0 {
+        if mask[i] == 255 && brush.opacity == 1 && !locked && color.w == 255 {
+          tile[i] = erase ? .zero : color
+          continue
+        }
+        tile[i] = composite(
+          tile[i], color, brush.opacity * Double(mask[i]) / 255, erase: erase,
+          preserve: locked)
+      }
+    }
+    rendered[id] = tile
+    return tile
   }
   var masks = [Int: [UInt8]]()
   var last: (P, Double)?
@@ -170,6 +193,7 @@ private final class PaintStroke {
           } else if brush.endTaper && brush.taper > 0 {
             lastCoverage[id] = travel + distance
           }
+          rendered[id] = nil
           changed.insert(id)
           masks[id, default: Array(repeating: 0, count: area)].withUnsafeMutableBufferPointer {
             mask in
@@ -371,28 +395,29 @@ package final class PaintDocument {
         }
       }
       for (n, layer) in layers.enumerated() where layer.visible {
-        let tile = layer.tiles[id]
+        var tile = layer.tiles[id]
         let live = n == selected ? stroke : nil
         let mask = live?.masks[id]
         guard tile != nil || mask != nil else { continue }
         let opacity = n == selected ? previewOpacity ?? layer.opacity : layer.opacity
-        if let live, let mask, tile == nil, !layer.alphaLock {
-          if showPaper && !layers.prefix(n).contains(where: { $0.visible && $0.tiles[id] != nil }) {
-            if paperSwatches == nil {
-              paperSwatches = live.swatches.map { composite(paper, $0, opacity, erase: false) }
+        if let live, let mask {
+          let blank = tile == nil && !layer.alphaLock
+          tile = live.resolved(id, tile, mask, layer.alphaLock)
+          if blank {
+            if showPaper && !layers.prefix(n).contains(where: { $0.visible && $0.tiles[id] != nil })
+            {
+              if paperSwatches == nil {
+                paperSwatches = live.swatches.map { composite(paper, $0, opacity, erase: false) }
+              }
+              let colors = paperSwatches!
+              for i in 0..<area { buffer[i] = colors[Int(mask[i])] }
+              continue
             }
-            let colors = paperSwatches!
-            for i in 0..<area { buffer[i] = colors[Int(mask[i])] }
-            continue
           }
         }
+        guard let tile else { continue }
         for i in 0..<area {
-          var c = tile?[i] ?? .zero
-          if let live, let mask, mask[i] > 0 {
-            c = composite(
-              c, live.color, live.brush.opacity * Double(mask[i]) / 255, erase: live.erase,
-              preserve: layer.alphaLock)
-          }
+          let c = tile[i]
           if c.w > 0 { buffer[i] = composite(buffer[i], c, opacity, erase: false) }
         }
       }
@@ -421,22 +446,7 @@ package final class PaintDocument {
     for (id, mask) in s.masks {
       let old = layers[selected].tiles[id]
       if s.erase && old == nil { continue }
-      var tile = old ?? Tile(repeating: .zero, count: area)
-      let locked = layers[selected].alphaLock
-      if old == nil && !locked {
-        let colors = s.swatches
-        for i in mask.indices { tile[i] = colors[Int(mask[i])] }
-      } else {
-        for i in mask.indices where mask[i] > 0 {
-          if mask[i] == 255 && s.brush.opacity == 1 && !locked && s.color.w == 255 {
-            tile[i] = s.erase ? .zero : s.color
-            continue
-          }
-          tile[i] = composite(
-            tile[i], s.color, s.brush.opacity * Double(mask[i]) / 255, erase: s.erase,
-            preserve: layers[selected].alphaLock)
-        }
-      }
+      let tile = s.resolved(id, old, mask, layers[selected].alphaLock)
       let next = tile.allSatisfy { $0 == .zero } ? nil : tile
       if next != old { changes.append(Change(index: id, before: old, after: next)) }
     }

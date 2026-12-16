@@ -28,3 +28,17 @@ The workload covers four brushes at Fit and 200%, large tips, imported pixels, a
 ## Remaining qualification
 
 The real-time 2B gate, broader shell conformance and physical acceptance remain open. Save pen input for the end. There is no editable document format. Export finished images before closing.
+
+## Brush preferences and keyboard controls
+
+Each brush now keeps its own settings between launches. Painting starts on Round. A damaged saved brush falls back to defaults independently. Round and Eraser show anti-aliasing in the dock by default, and Airbrush shows stationary spray. The preview header reports its scale for larger brushes. Brush settings are stored locally on this Mac. Self-tests and benchmarks ignore those preferences and leave them untouched.
+
+Use ? to search shortcuts. Escape closes the sheet even when the search field contains text. The layer menu describes what clicking the command will do, such as Hide or Unlock. It acts on the layer under the pointer.
+
+## Additional verification
+
+* [Workflow regressions](../test/BrushTests.swift) check the 32 px Round curve at 5%, 45% and 80% by counting covered pixels, switching to Pencil, using the eraser end and protecting the underlying sketch. The cached and uncached paths must produce identical pixels after every commit, undo and redo for overlapping marks, taper, erasing and alpha lock.
+* [Artwork checks](../test/ArtworkTests.swift) compare order, selection and thumbnails after each history operation, verify PNG centering and scaling, test hidden paper export and check malformed input.
+* `python3 shell/painting-faults.py` mutates private copies to verify the tests reject unwanted stationary spray, a round tilted Pencil, an ignored eraser end, stale rendered tiles, incorrect selection after reorder and lost export transparency.
+* `python3 shell/check-faults.py --painting` runs the shell fault checks in 2B mode. The native checks also exercise Delete from an unselected layer’s context menu and Escape in shortcut search followed by E.
+* The [expanded stress run](../bench-results/2B-stress-reuse.txt) passed all 36 cases. It adds the upright 300 px Pencil at both zooms to the previous 65° cases.
