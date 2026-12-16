@@ -27,7 +27,7 @@ Run `./run-checks.sh` for the core suite, the Stage 0 and 1 native self-tests an
 * [Long history](History.swift) replays a fixed sequence of 50 placed strokes four times from 17 source recordings, with three opacity changes. After 203 edits, undoing 50 restored the entire layer array at edit 153. Redo restored the final layer array. The 512 MiB run peaked at 39,715,200 accounted bytes and kept all 203 edits. The 20 MiB run peaked at 20,955,392 bytes and kept 90, dropping 113. Figures count tile payloads and estimates for layer edits, excluding process overhead.
 
 * [Additional engine tests](../test/Qualification.swift) exercise smoothing, catch-up, recording cadence and bursts, crossing tapers, mixed history, transformed pen angles and avoiding redundant uploads at lift. The test runner also rejects platform dependencies in shared code.
-* [Performance and both gate reports](../PERFORMANCE.md#studio-on-wacom-dth246--december-15) include the Fit fix and one remaining late interval after a document switch.
+* [Performance and both gate reports](../PERFORMANCE.md#studio-on-wacom-dth246--december-15) include the Fit fix and one remaining late interval after a brush switch.
 
 ## Qualification still open
 

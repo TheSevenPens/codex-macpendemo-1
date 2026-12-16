@@ -32,10 +32,23 @@ extension Studio {
       let encoded = try! Artwork.png(d, transparent: true)
       precondition(png == encoded)
     }
+    // Clear through the shell key path, then undo exactly once.
+    shell.backspaceForTest()
+    precondition(d.revision == rev + 1 && d.flattened(transparent: true).allSatisfy { $0.w == 0 })
+    d.undo()
+    let restored = try! Artwork.png(d, transparent: true)
+    precondition(restored == png)
+    d.lock(alpha: false)
+    shell.refresh()
+    let locked = d.revision
+    shell.backspaceForTest()
+    precondition(d.revision == locked)
+    d.undo()
+    let previewRevision = d.revision
     for tip in ["Pencil", "Round", "Airbrush", "Eraser"] {
       model.choose(tip)
       let result = preview()
-      precondition(result.size.width > 0 && d.revision == rev && d.layers.count == 3)
+      precondition(result.size.width > 0 && d.revision == previewRevision && d.layers.count == 3)
     }
     model.choose("Round")
     model.focus(original)

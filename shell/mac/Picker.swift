@@ -47,7 +47,7 @@ extension Shell {
   }
   func positionPicker() {
     let fg = colorTarget != "paper.color"
-    let opener = fg ? swatch : paper
+    let opener = fg ? (colorTarget == "color.bg" ? backSwatch : swatch) : paper
     let p = root.convert(opener.bounds, from: opener)
     let h = 2 * pad + 3 * row
     let w = leftWidth
@@ -68,6 +68,7 @@ extension Shell {
   }
   func closePicker() {
     picker.isHidden = true
-    window.makeFirstResponder(colorTarget == "color.fg" ? swatch : paper)
+    window.makeFirstResponder(
+      colorTarget == "color.fg" ? swatch : colorTarget == "color.bg" ? backSwatch : paper)
   }
 }

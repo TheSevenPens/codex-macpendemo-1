@@ -80,3 +80,21 @@ Use `python3 shell/gate.py --stage 2B --single` for one trial per workload and o
 The [first stage run](bench-results/2B-2026-12-16T00-37-41+00-00.json) passed six of seven workloads. Unlike isolated accelerated trials, the maximum-size Fit sequence overlays the earlier marks. Round, Airbrush and Pencil missed one frame each during commit, with a worst lift of 67.91 ms. The renderer now keeps the active layer’s resolved pixels with each live mask tile. A subsequent dab invalidates that tile, and lift reuses the remaining results. This costs up to four extra bytes per covered tile pixel during contact. The cache never includes paper or underlying layers.
 
 The [one-trial rerun](bench-results/2B-2026-12-16T00-40-14+00-00.json) passed seven of seven, with zero late intervals and a worst lift of 8.67 ms. For the separate offscreen workload, see the [per-second means, p95 and lift](bench-results/2B-stress-reuse.txt). All timings are in ms. The 300 px Pencil at Fit measured 1.74 ms p95 upright and 3.89 ms at 65°.
+
+The [five-trial release run](bench-results/2B-2026-12-16T00-43-24+00-00.json) passed 34 of 35 trials on the Cintiq. The fifth brush-switch trial recorded one 33.38 ms interval straddling the return to Round from Airbrush. App work was 4.52 ms. The runner classified it below the app. The gate requires all trials to pass. No trial was excluded.
+
+Workload | Passed trials | Late intervals | App | Below app | Strokes | Worst lift ms
+---|---|---|---|---|---|---
+fast | 5/5 | 0 | 0 | 0 | 15 | 7.16
+slowLight | 5/5 | 0 | 0 | 0 | 5 | 5.75
+loops | 5/5 | 0 | 0 | 0 | 20 | 5.55
+largestFit | 5/5 | 0 | 0 | 0 | 20 | 19.16
+largest200 | 5/5 | 0 | 0 | 0 | 20 | 9.42
+afterSwitch | 4/5 | 1 | 0 | 1 | 10 | 7.87
+sustained | 5/5 | 0 | 0 | 0 | 30 | 6.57
+
+The benchmark used the isolated release build at 523cde0. The final shortcut validation, blocked-layer warning, menu targets and picker focus changes received native functional tests separately.
+
+### Timing of this 2B follow-up
+
+December 15, local Pacific time. The two single-trial runs took 2 min 2 s each. The five-trial gate took 10 min 6 s from 16:43:24 to 16:53:30. Building and checking overlapped. Approximate active time was four minutes adding the brush and shell changes and test cases, one minute investigating the lift and switch intervals and one minute revising the tile path. These estimates exclude the earlier 2B checkpoint and are not additive with automated run time.

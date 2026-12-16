@@ -2,6 +2,8 @@ import Cocoa
 
 let zoomLevels: [Double] = [0.25, 1 / 3, 0.5, 2 / 3, 1, 1.5, 2, 3, 4, 8]
 private final class Grip: NSView {
+  var context: () -> Void = {}
+  override func rightMouseDown(with event: NSEvent) { context() }
   var move: (CGFloat) -> Void = { _ in }
   override func mouseDown(with event: NSEvent) {
     while let e = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
@@ -87,6 +89,8 @@ extension Shell {
     if rowTools.count == 4 * i {
       let grip = Grip()
       grip.toolTip = "Drag to reorder"
+      grip.setAccessibilityLabel(grip.toolTip)
+      grip.context = { [weak self] in self?.layerMenu(i) }
       grip.move = { [weak self] dy in
         guard let self else { return }
         let target = min(

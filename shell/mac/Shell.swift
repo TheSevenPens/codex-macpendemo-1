@@ -326,6 +326,20 @@ package struct Snapshot {
     if !picker.isHidden { positionPicker() }
     root.place(notice, frame.midX - 180, strip + 14, 360, 30)
   }
+  package func layerWarning(_ text: String) {
+    message(text)
+    guard layers.indices.contains(current.selected) else { return }
+    let row = layers[current.selected]
+    row.scrollToVisible(row.bounds)
+    // A refresh on pen-up restores the normal style. Keep the warning
+    // independent of it, including when contact and lift share one frame.
+    let pulse = CABasicAnimation(keyPath: "borderColor")
+    pulse.fromValue = color("warning").cgColor
+    pulse.toValue = color("accent").cgColor
+    pulse.duration = 0.7
+    pulse.repeatCount = 2
+    row.layer?.add(pulse, forKey: "blockedStroke")
+  }
   package func message(_ text: String) {
     hide?.invalidate()
     notice.stringValue = text

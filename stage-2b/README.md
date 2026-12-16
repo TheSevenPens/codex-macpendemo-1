@@ -27,7 +27,7 @@ The workload covers four brushes at Fit and 200%, large tips, imported pixels, a
 
 ## Remaining qualification
 
-The real-time 2B gate, broader shell conformance and physical acceptance remain open. Save pen input for the end. There is no editable document format. Export finished images before closing.
+The [five-trial speed gate](../PERFORMANCE.md#painting-on-wacom-dth246--december-15) passed 34 of 35 trials. The brush-switch miss keeps the gate open. OS-owned menu geometry, larger accessibility text and physical acceptance remain unverified. Save pen input for the end. There is no editable document format. Export finished images before closing.
 
 ## Brush preferences and keyboard controls
 
@@ -42,3 +42,5 @@ Use ? to search shortcuts. Escape closes the sheet even when the search field co
 * `python3 shell/painting-faults.py` mutates private copies to verify the tests reject unwanted stationary spray, a round tilted Pencil, an ignored eraser end, stale rendered tiles, incorrect selection after reorder and lost export transparency.
 * `python3 shell/check-faults.py --painting` runs the shell fault checks in 2B mode. The native checks also exercise Delete from an unselected layer’s context menu and Escape in shortcut search followed by E.
 * The [expanded stress run](../bench-results/2B-stress-reuse.txt) passed all 36 cases. It adds the upright 300 px Pencil at both zooms to the previous 65° cases.
+* The [six-scale workflow](../test/PaintingScales.swift) paints through a mirrored and rotated view with each brush, checks locked layers and thumbnails and compares the encoded PNG at simulated backing scales 1, 1.25, 1.5, 2, 2.25 and 3. AppKit controls were exercised at the physical display’s actual scale.
+* Startup checks shortcut collisions after converting names to AppKit keys. The injected lower-case b clashes with B. Native checks also cover ring and triangle drags, retained settings across brush switches, Backspace clearing a layer in one undo step and rejection on a locked layer.

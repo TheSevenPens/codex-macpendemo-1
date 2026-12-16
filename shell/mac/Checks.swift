@@ -60,6 +60,30 @@ extension Shell {
       colors.favorite(0, 1)
       colors.favorite(1, 1)
       check(current.fg == "#AABBCC", "K5")
+      let saved = store.stringArray(forKey: "studio.favorites")
+      let wheel = colors.wheel
+      func drag(_ from: NSPoint, _ to: NSPoint) {
+        for (type, point) in [
+          (NSEvent.EventType.leftMouseDown, from), (.leftMouseDragged, to), (.leftMouseUp, to),
+        ] {
+          let mouse = NSEvent.mouseEvent(
+            with: type, location: wheel.convert(point, to: nil),
+            modifierFlags: [], timestamp: 5, windowNumber: window.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: 0)!
+          window.sendEvent(mouse)
+        }
+      }
+      let saturation = wheel.selected.saturation
+      let value = wheel.selected.value
+      drag(NSPoint(x: 100, y: 10), NSPoint(x: 100, y: 140))
+      check(
+        wheel.selected.hue == 240 && wheel.selected.saturation == saturation
+          && wheel.selected.value == value, "K4 ring drag")
+      drag(NSPoint(x: 100, y: 100), NSPoint(x: 190, y: 100))
+      check(current.fg == "#0000FF" && !current.dirty, "K4 triangle drag")
+      check(
+        saved?[1] == "#AABBCC" && store.stringArray(forKey: "studio.favorites") == saved,
+        "K6 unchanged favorites")
       colors.favorite(1, -1)
       set("color.fg", "#000000", .end)
       run("brush.settings")
@@ -79,6 +103,12 @@ extension Shell {
       check(!settings[hard].isHidden && settings[1].isHidden, "promote hardness")
       editor.copies[hard].send(65, .end)
       check(settings[hard].slider.doubleValue == 65, "dock setting sync")
+      editor.choices[2].click()
+      check(settings[hard].isHidden && !settings[1].isHidden, "Pencil promoted settings")
+      editor.choices[0].click()
+      check(
+        !settings[hard].isHidden && settings[1].isHidden && settings[hard].slider.doubleValue == 65,
+        "Round promotions retained")
       settings[hard].send(100, .end)
       editor.eyes[hard].click()
       editor.eyes[1].click()
@@ -227,5 +257,17 @@ extension Shell {
     }
     run("tool.brush")
     print("Shortcut search dismissed with Escape and restored E")
+  }
+}
+
+extension Shell {
+  package func backspaceForTest() {
+    precondition(testing && painting)
+    window.makeFirstResponder(client.canvas)
+    let e = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: [], timestamp: 7,
+      windowNumber: window.windowNumber, context: nil, characters: "\u{8}",
+      charactersIgnoringModifiers: "\u{8}", isARepeat: false, keyCode: 51)!
+    precondition(key(e))
   }
 }

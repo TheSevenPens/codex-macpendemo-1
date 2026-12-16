@@ -86,9 +86,9 @@ final class Canvas: NSView {
       switch phase {
       case .down:
         if doc.layers[doc.selected].locked {
-          host.shell.message("Unlock the selected layer before painting.")
+          host.shell.layerWarning("Unlock the selected layer before painting.")
         } else if !doc.layers[doc.selected].visible {
-          host.shell.message("Show the selected layer before painting.")
+          host.shell.layerWarning("Show the selected layer before painting.")
         } else {
           host.used = true
           host.model.begin(s)

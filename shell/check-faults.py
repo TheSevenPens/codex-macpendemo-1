@@ -20,7 +20,7 @@ with TemporaryDirectory() as directory:
         ("tokens", ("regions", "leftDock", "width"), 250, "C1"),
         ("tokens", ("controls", "layerRow"), 42, "C4"),
         ("tokens", ("controls", "numberField", "width"), 43, "C5"),
-        ("commands", ("commands", 0, "keys"), ["B"], "C9"),
+        ("commands", ("commands", 0, "keys"), ["b"], "C9"),
         ("tokens", ("colors", "light", "panel"), "#22262e", "C10"),
     ]:
         target = specs / (file + ".json")

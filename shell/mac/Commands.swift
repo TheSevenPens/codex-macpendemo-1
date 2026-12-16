@@ -13,7 +13,24 @@ extension Shell {
     if k == "delete" { return ("\u{7f}", flags) }
     return (k == "space" ? " " : k == "plus" ? "+" : k, flags)
   }
+  // Validate the actual AppKit bindings, including aliases and key case,
+  // before installing any shortcuts in the window.
+  func validateShortcuts() {
+    var bindings = [String: String]()
+    for command in table {
+      let id = command["id"] as! String
+      for raw in command["keys"] as! [String] {
+        let (key, flags) = shortcut(raw)
+        let binding = String(flags.rawValue) + "/" + key
+        if let previous = bindings.updateValue(id, forKey: binding) {
+          NSLog("FAILED C9 %@ assigned to both %@ and %@", raw, previous, id)
+          exit(1)
+        }
+      }
+    }
+  }
   func menus() {
+    validateShortcuts()
     let main = NSMenu()
     for title in ["Studio"] + (commands["menus"] as! [String]) {
       let group = table.filter {
@@ -119,7 +136,7 @@ extension Shell {
   func run(_ id: String) {
     notice.isHidden = true
     if let reason = current.disabled[id] {
-      message(reason)
+      if id == "layer.clear" || id == "edit.clear" { layerWarning(reason) } else { message(reason) }
       return
     }
     switch id {
@@ -265,6 +282,7 @@ extension Shell {
         let eye = Button("") { [weak self] in
           self?.set("layer.visible", i == n ? "paper" : String(i), .end)
         }
+        if i < n && painting { eye.context = btn.context }
         layers.append(btn)
         eyes.append(eye)
       }
