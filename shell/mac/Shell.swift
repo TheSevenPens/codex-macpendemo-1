@@ -136,8 +136,8 @@ package struct Snapshot {
       Setting("Size", "size", 1, 300, "px"), Setting("Opacity", "opacity", 0, 100, "%"),
       Setting("Bend", "bend", -100, 100, "%"),
       Setting("Position", "smoothing", choices: ["None", "Basic", "Pulled string"]),
-      Setting("Amount", "amount"), Setting("Pressure", "pressureMode", choices: ["None", "Basic"]),
-      Setting("Amount", "pressureAmount"), Setting("Taper", "taper", 0, 300, "px"),
+      Setting("Pressure", "pressureMode", choices: ["None", "Basic"]),
+      Setting("Taper", "taper", 0, 300, "px"),
       Setting("End taper", "endTaper"), Setting("Min width", "minimum", 0, 300, "px"),
     ]
     if painting {
@@ -158,7 +158,6 @@ package struct Snapshot {
         Setting("Angle", "baseAngle", -180, 180, "°"),
         Setting("Spacing", "spacing", 1, 100, "%"), Setting("Scatter", "scatter", 0, 150, "px"),
         Setting("Texture", "texture", 0, 100, "%"), Setting("Scale", "textureScale", 1, 32, "px"),
-        Setting("Stabilizer", "string", 0, 150, "px"), Setting("Catch up", "catchUp"),
         Setting(
           "Symmetry", "symmetry", choices: ["Off", "Left–right", "Top–bottom", "Both", "Radial"]),
         Setting("Copies", "spokes", 2, 12),
@@ -177,6 +176,9 @@ package struct Snapshot {
     for s in settings + [opacity] {
       (s === opacity ? right : left).addSubview(s)
       let key = s.path
+      if let amount = s.amountKey {
+        s.sendAmount = { [weak self] n, phase in self?.set(amount, String(n), phase) }
+      }
       s.send = { [weak self] n, phase in self?.set(key, String(n), phase) }
     }
     for id in [

@@ -32,7 +32,7 @@ Launch with `./mac depth` or package with `./mac depth-bundle`. See [compositing
 
 ## Stage 3B · Brushes
 
-Use `./mac brushes` for [wet brushes, dynamics, stabilizer and symmetry](stage-3b/README.md).
+Use `./mac brushes` for [wet brushes, dynamics, smoothing and symmetry](stage-3b/README.md).
 
 ## Stage 3C · Selections
 

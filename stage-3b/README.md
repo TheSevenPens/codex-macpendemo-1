@@ -7,7 +7,7 @@ Run `./mac brushes` or package `.build/Brushes.app` with `./mac brushes-bundle`.
 | Basics | Size, opacity and brush-specific controls such as hardness, flow or mixing |
 | Stroke | Spacing, scatter and taper |
 | Tip & texture | Tip shape, orientation, texture and scale |
-| Smoothing | Position and pressure smoothing, their amounts, stabilizer and catch-up |
+| Smoothing | Position and pressure, each with a mode and amount on one row |
 | Symmetry | Mirror modes and radial copies |
 
 **DYN** opens the sensor and curve for the value beside it. A highlighted **DYN ✓** means a sensor is assigned. The eye pins the whole row, including DYN, to Brush Options. Click another DYN button to switch directly. Escape closes the popup.
@@ -16,6 +16,8 @@ Size and Opacity are in Basics, along with Flow for Airbrush and Strength for Sm
 
 Smudge carries a premultiplied patch along the stroke. Length controls how much it retains and Strength controls how much is deposited. All layers samples the visible stack without paper. Blender adds foreground color. An empty layer with no source produces no edit with ordinary Smudge. Erasing and painting on masks use coverage instead of transporting color.
 
-The stabilizer distance is measured before smoothing in screen points. Catch up brings the brush to the last contact on lift. Symmetry lives in document space. Drag the circular handle at the center of the guides to reposition them. These stroke controls are shared across brushes in the current document.
+Each smoothing row has one eye that pins both controls. OFF keeps the amount for later. BAS applies Basic smoothing (0–100). Position also offers PULL for Pulled string. It shows the same position amount as a length in screen pixels (0–50 in half-pixel steps). The brush catches up to the pen on lift. The separate document stabilizer has been removed. Freehand curve reconstruction also runs with smoothing off.
+
+Symmetry lives in document space. Drag the circular handle at the center of the guides to reposition them. These stroke controls are shared across brushes in the current document.
 
 See [motion tests](MotionTests.swift) and [performance](../PERFORMANCE.md#brushes-on-wacom-dth246). See the [combined pen session](../PEN-SESSION.md). Trusted input checks remain separate. The app still exports flattened PNGs and has no editable file format.

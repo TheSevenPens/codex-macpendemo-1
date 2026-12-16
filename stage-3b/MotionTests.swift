@@ -66,7 +66,7 @@ private func stroke(
   #expect(abs(x.output(d, 0.45, 0) * 32 - 16) < 1e-8)
   #expect(x.output(Driver(5), 1, 0) * 0.5 == 0.25)
 }
-@Test func mirroredTipsAndStabilizer() {
+@Test func mirroredTipsAndPulledString() {
   let a = Painter()
   let d = PaintDocument(128, 128)
   a.add(d)
@@ -81,14 +81,14 @@ private func stroke(
   let same = pixels.indices.allSatisfy { pixels[$0] == pixels[$0 / 128 * 128 + 127 - $0 % 128] }
   #expect(same && pixels.contains { $0.w > 0 })
   d.guides.symmetry = 0
-  d.guides.string = 20
-  for catchUp in [false, true] {
-    d.guides.catchUp = catchUp
+  a.brush.amount = 40
+  for mode in [2, 0] {
+    a.brush.smoothing = mode
     a.begin(Sample(P(10, 90), 1, 1))
-    for x in 11...100 { d.append(Sample(P(Double(x), 90), Double(x), 1)) }
-    #expect(d.smoothed?.0.x == 80)
+    for x in 11...100 { d.append(Sample(P(Double(x), 90), 1 + Double(x) / 120, 1)) }
+    #expect(d.smoothed?.0.x == (mode == 2 ? 80 : 100))
     d.commit()
-    #expect(d.endpoint?.x == (catchUp ? 100 : 80))
+    #expect(d.endpoint?.x == 100)
   }
 }
 

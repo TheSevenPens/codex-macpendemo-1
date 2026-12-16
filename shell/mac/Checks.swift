@@ -140,19 +140,54 @@ extension Shell {
           editor.smoothingHeaders.values.allSatisfy { $0.isHidden != smoothing },
           "Smoothing headings visible only in Smoothing")
         if smoothing {
-          for (path, expected) in [
-            "smoothing": "Smoothing", "amount": "Amount", "pressureMode": "Smoothing",
-            "pressureAmount": "Amount",
-          ] {
+          check(active.count == 2, "One smoothing row per section")
+          for k in active {
+            let v = editor.copies[k]
             check(
-              editor.copies.first { $0.path == path }?.name.stringValue == expected,
-              "Smoothing label " + path)
+              v.name.stringValue == "Smoothing" && v.amountKey != nil && v.slider.frame.width >= 48
+                && v.slider.frame.minX > v.popup.frame.maxX
+                && v.field.frame.minX > v.slider.frame.maxX, "Smoothing row " + v.path)
           }
+          let i = editor.copies.firstIndex { $0.path == "smoothing" }!
+          let pos = editor.copies[i]
+          let force = editor.copies.first { $0.path == "pressureMode" }!
+          let savedPins = store.stringArray(forKey: editor.key)
+          let old = current.values
+          store.set(["amount", "pressureAmount"], forKey: editor.key)
+          refresh()
+          check(
+            !settings[i].isHidden && editor.promoted("pressureMode"),
+            "Carry over old smoothing pins")
+          editor.eyes[i].click()
+          check(settings[i].isHidden, "Unpin combined row")
+          editor.eyes[i].click()
+          pos.popup.selectItem(at: 2)
+          pos.pick()
+          pos.field.submit("17.5px")
+          force.popup.selectItem(at: 0)
+          force.pick()
+          root.layoutSubtreeIfNeeded()
+          check(
+            pos.popup.title == "PULL" && pos.popup.itemTitles == ["None", "Basic", "Pulled string"]
+              && current.values["amount"] == 35 && settings[i].field.stringValue == "17.5px",
+            "Pulled string length in both rows")
+          check(
+            force.popup.title == "OFF" && force.popup.numberOfItems == 2 && !force.field.isEnabled
+              && !force.slider.isEnabled
+              && current.values["pressureAmount"] == old["pressureAmount"],
+            "Pressure off keeps amount")
+          capture(".cache/dyn-Pull" + theme + ".png")
+          settings[i].popup.selectItem(at: 1)
+          settings[i].pick()
+          check(pos.popup.title == "BAS" && pos.field.stringValue == "35", "Shared position amount")
+          for key in ["smoothing", "amount", "pressureMode"] { set(key, String(old[key]!), .end) }
+          store.set(savedPins, forKey: editor.key)
+          refresh()
           let position = editor.smoothingHeaders["smoothing"]!.frame
           let pressure = editor.smoothingHeaders["pressureMode"]!.frame
           for k in active {
             let v = editor.copies[k]
-            let pressureRow = ["pressureMode", "pressureAmount"].contains(v.path)
+            let pressureRow = v.path == "pressureMode"
             check(
               pressureRow
                 ? v.frame.minY >= pressure.maxY

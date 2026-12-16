@@ -65,7 +65,7 @@ final class Curve: Box {
       brushes ? ["spacing", "scatter", "taper", "endTaper"] : ["minimum", "taper", "endTaper"]
     ),
     ("Tip & texture", ["shape", "follow", "baseAngle", "texture", "textureScale", "grain"]),
-    ("Smoothing", ["smoothing", "amount", "string", "catchUp", "pressureMode", "pressureAmount"]),
+    ("Smoothing", ["smoothing", "pressureMode"]),
     ("Pressure", ["bend"]),
     ("Symmetry", ["symmetry", "spokes"]),
   ]
@@ -168,7 +168,7 @@ final class Curve: Box {
     curve.send = { [weak self] k, n in self?.shell.set(k, String(n), .end) }
     let labels = [
       "smoothing": "Smoothing", "pressureMode": "Smoothing",
-      "amount": "Amount", "pressureAmount": "Amount", "baseAngle": "Tip angle",
+      "baseAngle": "Tip angle",
     ]
     for source in s.settings {
       let path = source.path
@@ -177,16 +177,17 @@ final class Curve: Box {
         title, path, source.slider.minValue, source.slider.maxValue, source.unit,
         choices: source.popup.itemTitles)
       duplicate.labelWidth = 90
+      duplicate.sendAmount = source.sendAmount
       var accessibleTitle = title
-      if title == "Smoothing" || title == "Amount" {
-        let pressure = path == "pressureMode" || path == "pressureAmount"
-        accessibleTitle = (pressure ? "Pressure " : "Position ") + title.lowercased()
-        if title == "Amount" { source.name.stringValue = pressure ? "Press. amt." : "Pos. amt." }
+      if source.amountKey != nil {
+        duplicate.labelWidth = 68
+        accessibleTitle = source.name.stringValue + " smoothing"
         for control in [source, duplicate] {
           control.name.toolTip = accessibleTitle
-          for input in [control.popup as NSControl, control.slider, control.field] {
-            input.setAccessibilityLabel(accessibleTitle)
-          }
+          control.popup.toolTip = accessibleTitle
+          control.popup.setAccessibilityLabel(accessibleTitle)
+          control.slider.setAccessibilityLabel(accessibleTitle + " amount")
+          control.field.setAccessibilityLabel(accessibleTitle + " amount")
         }
       }
       if brushes, let index = properties.firstIndex(of: path) {
@@ -207,7 +208,7 @@ final class Curve: Box {
       copies.append(duplicate)
       let b = Button("") { [weak self] in
         guard let self else { return }
-        var list = self.shell.store.stringArray(forKey: self.key) ?? self.defaults
+        var list = self.pinned
         if list.contains(path) { list.removeAll { $0 == path } } else { list.append(path) }
         self.shell.store.set(list, forKey: self.key)
         self.shell.refresh()
@@ -219,8 +220,16 @@ final class Curve: Box {
       content.addSubview(b)
     }
   }
+  var pinned: [String] {
+    var paths = shell.store.stringArray(forKey: key) ?? defaults
+    for (old, combined) in [("amount", "smoothing"), ("pressureAmount", "pressureMode")]
+    where paths.contains(old) {
+      if !paths.contains(combined) { paths.append(combined) }
+    }
+    return paths.filter { !["amount", "pressureAmount", "string", "catchUp"].contains($0) }
+  }
   func promoted(_ path: String) -> Bool {
-    applicable(path) && (shell.store.stringArray(forKey: key) ?? defaults).contains(path)
+    applicable(path) && pinned.contains(path)
   }
   func applicable(_ path: String) -> Bool {
     switch path {
@@ -371,7 +380,7 @@ final class Curve: Box {
       v.field.layer?.backgroundColor = s.color("bg").cgColor
       v.field.layer?.borderColor = s.color("border").cgColor
       v.slider.trackFillColor = s.color("accent")
-      v.show(values[v.path] ?? 0)
+      v.showBrushValues(values)
     }
     if panel.isHidden { return }
     for (i, v) in copies.enumerated() {
@@ -380,6 +389,7 @@ final class Curve: Box {
     let stamp =
       state.brush + state.fg + String(state.eraseWith)
       + String(describing: copies.map { values[$0.path] ?? 0 })
+      + "|\(values["amount"] ?? 0)|\(values["pressureAmount"] ?? 0)"
       + "|\(values["minimum"] ?? 0)|\(curve.low)|\(curve.high)|\(curve.bend)"
       + String(describing: state.drivers)
     if stamp != previewKey {

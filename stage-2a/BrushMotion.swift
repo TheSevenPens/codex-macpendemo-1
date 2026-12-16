@@ -24,8 +24,7 @@ extension Studio {
       "strength": m.strength * 100, "carry": m.length * 100, "pigment": m.pigment * 100,
       "allLayers": m.visible ? 1 : 0, "shape": Double(m.shape), "follow": Double(m.angleMode),
       "baseAngle": m.angle, "spacing": model.brush.spacingFraction * 100, "scatter": m.scatter,
-      "texture": 100 * m.texture, "textureScale": m.textureScale, "string": g.string,
-      "catchUp": g.catchUp ? 1 : 0,
+      "texture": 100 * m.texture, "textureScale": m.textureScale,
       "symmetry": Double(g.symmetry), "spokes": Double(g.copies),
     ]
     s.values.merge(fields) { _, n in n }
@@ -54,8 +53,6 @@ extension Studio {
     case "scatter": fx.scatter = n
     case "texture": fx.texture = n / 100
     case "textureScale": fx.textureScale = n
-    case "string": doc.guides.string = n
-    case "catchUp": doc.guides.catchUp = n > 0
     case "symmetry": doc.guides.symmetry = Int(n)
     case "spokes": doc.guides.copies = Int(n)
     default: return false

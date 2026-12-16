@@ -59,7 +59,6 @@ final class PaintStroke {
   var selection: CoverageMask?
   var wet: WetStroke?
   var guides = Guides(), signals = Signals(), seed: UInt32 = 1
-  var stringPoint: P?
   private var rendered = [Int: Tile]()
   func resolved(_ id: Int, _ old: Tile?, _ mask: [UInt8], _ locked: Bool) -> Tile {
     if let moved = wet?.live[id] { return moved }
@@ -111,16 +110,7 @@ final class PaintStroke {
   func receive(_ sample: Sample, view: ViewMap, width: Int, height: Int) {
     let f = sample.kind == "mouse" ? 1 : sample.pressure ?? 0
     guard f > 0, sample.p.x.isFinite, sample.p.y.isFinite else { return }
-    let raw = view.doc(sample.p)
-    var p = raw
-    if guides.string > 0 {
-      let start = stringPoint ?? p
-      let v = p - start
-      let dist = hypot(v.x, v.y)
-      let slack = guides.string / view.zoom
-      p = dist <= slack ? start : p - v * (slack / dist)
-      stringPoint = p
-    }
+    let p = view.doc(sample.p)
     if brush.tip == .pencil {
       if let orientation = view.documentSample(sample).orientation {
         nib = P(orientation.x * .pi / 180, 1 + 2 * cos(orientation.y * .pi / 180))
@@ -140,7 +130,7 @@ final class PaintStroke {
     filteredForce +=
       (f - filteredForce) * (brush.pressureMode == 1 ? gain(120, brush.pressureAmount) : 1)
     lastTime = sample.time
-    tip = guides.string > 0 && guides.catchUp ? raw : p
+    tip = p
     if brush.smoothing == 2 {
       let v = p - previous
       let length = hypot(v.x, v.y)

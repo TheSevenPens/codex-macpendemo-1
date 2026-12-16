@@ -440,7 +440,7 @@ extension Shell {
     if angle.currentEditor() == nil { angle.stringValue = "\(Int(current.angle.rounded()))°" }
     if hexField.currentEditor() == nil { hexField.stringValue = current.fg }
     swatch.layer?.backgroundColor = hex(current.fg).cgColor
-    for s in settings + [opacity] { s.show(current.values[s.path] ?? 0) }
+    for s in settings + [opacity] { s.showBrushValues(current.values) }
     for (id, b) in buttons {
       style(b, current.checked.contains(id))
       b.isEnabled = current.disabled[id] == nil

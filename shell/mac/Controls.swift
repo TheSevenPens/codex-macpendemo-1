@@ -212,6 +212,15 @@ final class Setting: Box {
   let path: String, unit: String
   var labelWidth = size("settingLabel")
   var dynamics: Button?
+  var amountKey: String? {
+    switch path {
+    case "smoothing": return "amount"
+    case "pressureMode": return "pressureAmount"
+    default: return nil
+    }
+  }
+  var sendAmount: (Double, Phase) -> Void = { _, _ in }
+  private var pulled: Bool { path == "smoothing" && popup.indexOfSelectedItem == 2 }
   var send: (Double, Phase) -> Void = { _, _ in }
   init(
     _ title: String, _ key: String, _ lo: Double = 0, _ hi: Double = 100, _ suffix: String = "",
@@ -233,7 +242,28 @@ final class Setting: Box {
       popup.target = self
       popup.action = #selector(pick)
       place(popup, x, 2, w - x, h)
-    } else if ["endTaper", "spray", "allLayers", "catchUp"].contains(key) {
+      if amountKey != nil {
+        labelWidth = 54
+        // The closed button has its own abbreviated title. Keep full menu item names.
+        if let cell = popup.cell as? NSPopUpButtonCell {
+          cell.usesItemFromMenu = false
+          cell.menuItem = NSMenuItem()
+        }
+        popup.font = .systemFont(ofSize: 10, weight: .medium)
+        slider.minValue = 0
+        slider.maxValue = 100
+        place(slider, x + 60, 2, 48, h)
+        place(field, w - fw, 2, fw, h)
+        slider.change = { [weak self] n, phase in self?.sendAmount(n.rounded(), phase) }
+        field.submit = { [weak self] text in
+          guard let self else { return }
+          let n = Double(text.trimmingCharacters(in: CharacterSet(charactersIn: " px")))
+          let value = n.map { $0 * (self.pulled ? 2 : 1) } ?? self.slider.doubleValue
+          self.sendAmount(
+            value.isFinite ? max(0, min(100, value.rounded())) : self.slider.doubleValue, .end)
+        }
+      }
+    } else if ["endTaper", "spray", "allLayers"].contains(key) {
       check.target = self
       check.action = #selector(pick)
       place(check, x, 2, 24, h)
@@ -256,7 +286,7 @@ final class Setting: Box {
   required init?(coder: NSCoder) { fatalError() }
   @objc func pick() {
     send(
-      ["endTaper", "spray", "allLayers", "catchUp"].contains(path)
+      ["endTaper", "spray", "allLayers"].contains(path)
         ? (check.state == .on ? 1 : 0) : Double(popup.indexOfSelectedItem), .end)
   }
   override func layout() {
@@ -268,13 +298,37 @@ final class Setting: Box {
     if let dynamics { place(dynamics, w + gap, 2, 48, 24) }
     let fw = size("numberField.width")
     guard w > x + fw + gap else { return }
+    if amountKey != nil {
+      popup.frame.size.width = 64
+      slider.frame.origin.x = popup.frame.maxX + 4
+      slider.frame.size.width = max(0, w - fw - 4 - slider.frame.minX)
+      field.frame.origin.x = w - fw
+      return
+    }
     slider.frame.size.width = w - fw - gap - x
     field.frame.origin.x = w - fw
     popup.frame.size.width = w - x
   }
+  func showBrushValues(_ values: [String: Double]) {
+    let mode = values[path] ?? 0
+    show(mode)
+    guard let amountKey else { return }
+    let amount = values[amountKey] ?? 0
+    slider.isEnabled = mode != 0
+    field.isEnabled = mode != 0
+    if !slider.dragging { slider.doubleValue = amount }
+    if field.currentEditor() == nil {
+      let length = amount / 2
+      field.stringValue =
+        pulled
+        ? (length.rounded() == length ? String(Int(length)) : String(length)) + "px"
+        : String(Int(amount.rounded()))
+    }
+  }
   func show(_ n: Double) {
     if popup.superview != nil {
       popup.selectItem(at: Int(n))
+      if amountKey != nil { popup.title = ["OFF", "BAS", "PULL"][Int(n)] }
     } else if check.superview != nil {
       check.state = n > 0 ? .on : .off
     } else {

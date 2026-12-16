@@ -17,7 +17,7 @@ package struct Motion: Codable, Equatable {
   package init() {}
 }
 package struct Guides: Equatable {
-  package var string = 0.0, catchUp = true, symmetry = 0, copies = 6
+  package var symmetry = 0, copies = 6
   package var center: P?
   package init() {}
   func transforms(_ p: P, _ angle: Double, _ center: P) -> [(P, Double, Double)] {
